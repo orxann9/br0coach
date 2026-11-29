@@ -5,7 +5,7 @@
 -- Admin = a Supabase auth user whose app_metadata.role = 'admin'.
 
 create or replace function public.is_admin() returns boolean
-language sql stable as $$
+language sql stable set search_path = '' as $$
   select coalesce((auth.jwt() -> 'app_metadata' ->> 'role') = 'admin', false)
 $$;
 

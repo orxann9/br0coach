@@ -5,3 +5,4 @@ docs/
 Thumbs.db
 .env
 .env.*
+.gstack/

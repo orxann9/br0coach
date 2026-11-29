@@ -1,0 +1,82 @@
+-- br0coach — Supabase schema (prototype backend)
+-- Two documents per person so coach and student never overwrite each other:
+--   user_docs  : written by the person (profile, food, workouts, check-ins, own chat messages, read flags, subscription request)
+--   coach_docs : written by the coach/admin (approval, payments, override, program, menu, check-in replies, notes, coach chat messages)
+-- Admin = a Supabase auth user whose app_metadata.role = 'admin'.
+
+create or replace function public.is_admin() returns boolean
+language sql stable as $$
+  select coalesce((auth.jwt() -> 'app_metadata' ->> 'role') = 'admin', false)
+$$;
+
+create table if not exists public.user_docs (
+  id uuid primary key references auth.users(id) on delete cascade,
+  short_id bigint generated always as identity (start with 10001) unique,
+  login text,
+  data jsonb not null default '{}'::jsonb,
+  updated_at timestamptz not null default now()
+);
+
+create table if not exists public.coach_docs (
+  id uuid primary key references auth.users(id) on delete cascade,
+  coach_id text not null default 'coach_1',
+  data jsonb not null default '{}'::jsonb,
+  updated_at timestamptz not null default now()
+);
+
+create table if not exists public.broadcasts (
+  id uuid primary key default gen_random_uuid(),
+  created_at timestamptz not null default now(),
+  audience text not null default 'all' check (audience in ('all', 'students', 'free', 'user')),
+  target uuid references auth.users(id) on delete cascade,
+  data jsonb not null default '{}'::jsonb
+);
+
+alter table public.user_docs enable row level security;
+alter table public.coach_docs enable row level security;
+alter table public.broadcasts enable row level security;
+
+-- user_docs: the person reads/writes their own row; admin reads all
+create policy "user_docs select own or admin" on public.user_docs
+  for select to authenticated using (id = auth.uid() or public.is_admin());
+create policy "user_docs insert own" on public.user_docs
+  for insert to authenticated with check (id = auth.uid());
+create policy "user_docs update own" on public.user_docs
+  for update to authenticated using (id = auth.uid()) with check (id = auth.uid());
+create policy "user_docs delete own or admin" on public.user_docs
+  for delete to authenticated using (id = auth.uid() or public.is_admin());
+
+-- coach_docs: the person can only read their own; only admin writes
+create policy "coach_docs select own or admin" on public.coach_docs
+  for select to authenticated using (id = auth.uid() or public.is_admin());
+create policy "coach_docs admin insert" on public.coach_docs
+  for insert to authenticated with check (public.is_admin());
+create policy "coach_docs admin update" on public.coach_docs
+  for update to authenticated using (public.is_admin()) with check (public.is_admin());
+create policy "coach_docs admin delete" on public.coach_docs
+  for delete to authenticated using (public.is_admin());
+
+-- broadcasts: everyone signed in reads (personal ones only by their target); only admin writes
+create policy "broadcasts read" on public.broadcasts
+  for select to authenticated using (audience <> 'user' or target = auth.uid() or public.is_admin());
+create policy "broadcasts admin write" on public.broadcasts
+  for all to authenticated using (public.is_admin()) with check (public.is_admin());
+
+-- private bucket for check-in photos: path = <auth uid>/<file>
+insert into storage.buckets (id, name, public)
+values ('checkins', 'checkins', false)
+on conflict (id) do nothing;
+
+create policy "checkin photos read own or admin" on storage.objects
+  for select to authenticated
+  using (bucket_id = 'checkins' and ((storage.foldername(name))[1] = auth.uid()::text or public.is_admin()));
+create policy "checkin photos upload own" on storage.objects
+  for insert to authenticated
+  with check (bucket_id = 'checkins' and (storage.foldername(name))[1] = auth.uid()::text);
+create policy "checkin photos delete own" on storage.objects
+  for delete to authenticated
+  using (bucket_id = 'checkins' and (storage.foldername(name))[1] = auth.uid()::text);
+
+-- After the admin user (admin@br0coach.app) is created in the dashboard, run:
+-- update auth.users set raw_app_meta_data = coalesce(raw_app_meta_data, '{}'::jsonb) || '{"role":"admin"}'::jsonb
+--   where email = 'admin@br0coach.app';

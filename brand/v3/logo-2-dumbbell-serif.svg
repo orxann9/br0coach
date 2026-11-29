@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 540 350" width="1080" height="700"><defs>
+<linearGradient id="gDark" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0b1714"/><stop offset="1" stop-color="#29473f"/></linearGradient>
+<linearGradient id="gLight" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e6ece8"/><stop offset="1" stop-color="#a7bab1"/></linearGradient>
+<radialGradient id="gSheen" cx="0.2" cy="0.1" r="0.9"><stop offset="0" stop-color="#ffffff" stop-opacity="0.22"/><stop offset="0.6" stop-color="#ffffff" stop-opacity="0"/></radialGradient>
+<linearGradient id="gIcon" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#16302a"/><stop offset="1" stop-color="#456a60"/></linearGradient>
+<linearGradient id="gGlass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity="0.30"/><stop offset="0.5" stop-color="#ffffff" stop-opacity="0.04"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/></linearGradient>
+<path id="seal3" d="M166,160 a104,104 0 1,1 208,0 a104,104 0 1,1 -208,0"/>
+</defs><rect width="540" height="350" rx="34" fill="url(#gLight)"/><rect width="540" height="350" rx="34" fill="url(#gSheen)"/><rect x="0.75" y="0.75" width="538.5" height="348.5" rx="33.5" fill="none" stroke="#ffffff" stroke-opacity="0.55"/>
+<circle cx="270" cy="118" r="62" fill="none" stroke="#10211c" stroke-opacity="0.75" stroke-width="1.2"/>
+<line x1="226" y1="118" x2="314" y2="118" stroke="#10211c" stroke-width="3.12" stroke-linecap="round"/><rect x="244.72" y="94.6" width="9.36" height="46.800000000000004" rx="3.12" fill="#10211c"/><rect x="233.02" y="102.4" width="7.800000000000001" height="31.200000000000003" rx="2.73" fill="#10211c"/><rect x="285.92" y="94.6" width="9.36" height="46.800000000000004" rx="3.12" fill="#10211c"/><rect x="299.18" y="102.4" width="7.800000000000001" height="31.200000000000003" rx="2.73" fill="#10211c"/>
+<text x="270" y="250" text-anchor="middle" font-family="'Didot','Bodoni 72','Times New Roman',serif" font-style="italic" font-size="62" fill="#10211c">br<tspan fill="#56766c">0</tspan>coach</text>
+<text x="270" y="282" text-anchor="middle" font-family="'Avenir Next','Helvetica Neue',Helvetica,Arial,sans-serif" font-weight="500" font-size="10.5" letter-spacing="8" fill="#3c574f">PERSONAL TRAINING</text></svg>

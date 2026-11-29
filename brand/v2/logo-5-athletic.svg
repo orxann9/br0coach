@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 540 350" width="1080" height="700"><defs>
+<linearGradient id="gDark" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0b1714"/><stop offset="1" stop-color="#29473f"/></linearGradient>
+<linearGradient id="gLight" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e6ece8"/><stop offset="1" stop-color="#a7bab1"/></linearGradient>
+<radialGradient id="gSheen" cx="0.2" cy="0.1" r="0.9"><stop offset="0" stop-color="#ffffff" stop-opacity="0.22"/><stop offset="0.6" stop-color="#ffffff" stop-opacity="0"/></radialGradient>
+<linearGradient id="gIcon" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1d3831"/><stop offset="1" stop-color="#4b6f65"/></linearGradient>
+<linearGradient id="gGlass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity="0.32"/><stop offset="0.5" stop-color="#ffffff" stop-opacity="0.04"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/></linearGradient>
+<linearGradient id="gIvory" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f4efe4"/><stop offset="1" stop-color="#bfc9bf"/></linearGradient>
+<path id="seal" d="M172,175 a98,98 0 1,1 196,0 a98,98 0 1,1 -196,0"/>
+</defs><rect width="540" height="350" rx="34" fill="url(#gDark)"/><rect width="540" height="350" rx="34" fill="url(#gSheen)"/><rect x="0.75" y="0.75" width="538.5" height="348.5" rx="33.5" fill="none" stroke="#ffffff" stroke-opacity="0.18"/>
+<text x="270" y="178" text-anchor="middle" font-family="'Avenir Next Condensed','Avenir Next','Helvetica Neue',sans-serif" font-weight="800" font-style="italic" font-size="104" letter-spacing="2" fill="#ece6da">BR<tspan fill="none" stroke="#b9d0c6" stroke-width="2.2">0</tspan></text>
+<text x="274" y="230" text-anchor="middle" font-family="'Avenir Next','Helvetica Neue',Helvetica,Arial,sans-serif" font-weight="600" font-size="24" letter-spacing="17" fill="#8fa79d">COACH</text></svg>

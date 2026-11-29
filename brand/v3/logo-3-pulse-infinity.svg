@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 540 350" width="1080" height="700"><defs>
+<linearGradient id="gDark" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0b1714"/><stop offset="1" stop-color="#29473f"/></linearGradient>
+<linearGradient id="gLight" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e6ece8"/><stop offset="1" stop-color="#a7bab1"/></linearGradient>
+<radialGradient id="gSheen" cx="0.2" cy="0.1" r="0.9"><stop offset="0" stop-color="#ffffff" stop-opacity="0.22"/><stop offset="0.6" stop-color="#ffffff" stop-opacity="0"/></radialGradient>
+<linearGradient id="gIcon" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#16302a"/><stop offset="1" stop-color="#456a60"/></linearGradient>
+<linearGradient id="gGlass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity="0.30"/><stop offset="0.5" stop-color="#ffffff" stop-opacity="0.04"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/></linearGradient>
+<path id="seal3" d="M166,160 a104,104 0 1,1 208,0 a104,104 0 1,1 -208,0"/>
+</defs><rect width="540" height="350" rx="34" fill="url(#gDark)"/><rect width="540" height="350" rx="34" fill="url(#gSheen)"/><rect x="0.75" y="0.75" width="538.5" height="348.5" rx="33.5" fill="none" stroke="#ffffff" stroke-opacity="0.18"/>
+<path d="M270 130 C 244 96 196 96 196 130 C 196 164 244 164 270 130 C 296 96 344 96 344 130 C 344 164 296 164 270 130 Z" fill="none" stroke="#ece6da" stroke-width="3.2" stroke-linejoin="round"/>
+<polyline points="150,130 226,130 246,130 256,106 270,158 282,114 290,130 314,130 390,130" fill="none" stroke="#b9d0c6" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="275" y="236" text-anchor="middle" font-family="'Avenir Next','Helvetica Neue',Helvetica,Arial,sans-serif" font-weight="500" font-size="22" letter-spacing="12" fill="#ece6da">BR0COACH</text>
+<text x="274" y="264" text-anchor="middle" font-family="'Avenir Next','Helvetica Neue',Helvetica,Arial,sans-serif" font-weight="500" font-size="10.5" letter-spacing="7" fill="#8fa79d">LONGEVITY · HEALTHY LIFE</text></svg>

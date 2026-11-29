@@ -1,0 +1,7 @@
+# Business plan stays out of the public repo
+docs/
+
+.DS_Store
+Thumbs.db
+.env
+.env.*

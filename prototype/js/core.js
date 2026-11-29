@@ -1,0 +1,503 @@
+/* br0coach prototype — core: storage, i18n, dates, hashing, calculations.
+   Local mode: all state in localStorage. Backend mode (js/config.js filled): see js/backend.js. */
+'use strict';
+
+/* backend mode when js/config.js has both values */
+const BACKEND = typeof SUPABASE_URL === 'string' && !!SUPABASE_URL.trim() && typeof SUPABASE_ANON_KEY === 'string' && !!SUPABASE_ANON_KEY.trim();
+
+/* ---------- tiny helpers ---------- */
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const num = (v) => { if (v === '' || v == null) return null; const n = parseFloat(String(v).replace(',', '.')); return isFinite(n) ? n : null; };
+const rid = (p) => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+const sum = (a) => a.reduce((x, y) => x + (y || 0), 0);
+const avg = (a) => (a.length ? sum(a) / a.length : null);
+
+/* ---------- SHA-256 (crypto.subtle when available, pure-JS fallback for file://) ---------- */
+const SHA_K = [0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5, 0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174, 0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da, 0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967, 0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85, 0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070, 0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3, 0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2];
+function sha256js(str) {
+  const bytes = new TextEncoder().encode(str);
+  const l = bytes.length, total = ((l + 9 + 63) >> 6) << 6;
+  const m = new Uint8Array(total); m.set(bytes); m[l] = 0x80;
+  const dv = new DataView(m.buffer);
+  dv.setUint32(total - 4, (l * 8) >>> 0); dv.setUint32(total - 8, Math.floor((l * 8) / 4294967296));
+  const H = [0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19];
+  const W = new Uint32Array(64);
+  const r = (x, n) => (x >>> n) | (x << (32 - n));
+  for (let i = 0; i < total; i += 64) {
+    for (let t = 0; t < 16; t++) W[t] = dv.getUint32(i + t * 4);
+    for (let t = 16; t < 64; t++) {
+      const x = W[t - 15], y = W[t - 2];
+      W[t] = (W[t - 16] + (r(x, 7) ^ r(x, 18) ^ (x >>> 3)) + W[t - 7] + (r(y, 17) ^ r(y, 19) ^ (y >>> 10))) >>> 0;
+    }
+    let [a, b, c, d, e, f, g, h] = H;
+    for (let t = 0; t < 64; t++) {
+      const t1 = (h + (r(e, 6) ^ r(e, 11) ^ r(e, 25)) + ((e & f) ^ (~e & g)) + SHA_K[t] + W[t]) >>> 0;
+      const t2 = ((r(a, 2) ^ r(a, 13) ^ r(a, 22)) + ((a & b) ^ (a & c) ^ (b & c))) >>> 0;
+      h = g; g = f; f = e; e = (d + t1) >>> 0; d = c; c = b; b = a; a = (t1 + t2) >>> 0;
+    }
+    H[0] = (H[0] + a) >>> 0; H[1] = (H[1] + b) >>> 0; H[2] = (H[2] + c) >>> 0; H[3] = (H[3] + d) >>> 0;
+    H[4] = (H[4] + e) >>> 0; H[5] = (H[5] + f) >>> 0; H[6] = (H[6] + g) >>> 0; H[7] = (H[7] + h) >>> 0;
+  }
+  return H.map((x) => x.toString(16).padStart(8, '0')).join('');
+}
+async function sha256(str) {
+  try {
+    if (window.isSecureContext && window.crypto && crypto.subtle) {
+      const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
+      return Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, '0')).join('');
+    }
+  } catch (e) { /* fall through */ }
+  return sha256js(str);
+}
+const ADMIN_HASH = '4d898171189b3b0fa3376f8dea318384ddc5acff405be566942aae751b27d947';
+const COACH_ID = 'coach_1';
+const WA_NUMBER = '+994 51 932 53 72';
+const WA_LINK = 'https://wa.me/994519325372';
+
+/* ---------- storage ---------- */
+const STORE_KEY = 'br0coach.v1';
+let S = null;
+let storageOk = true;
+function defaultState() {
+  return { v: 1, seq: 10000, users: [], broadcasts: [], requests: [], session: null,
+    prefs: { lang: 'az', theme: 'system' }, simToday: null, adminLock: { fails: 0, until: 0 }, demoSeeded: false };
+}
+/* backend mode keeps only per-device prefs here; users/broadcasts come from Supabase */
+const BE_STORE_KEY = 'br0coach.be.v1';
+function loadState() {
+  if (BACKEND) {
+    let loc = null;
+    try { loc = JSON.parse(localStorage.getItem(BE_STORE_KEY) || 'null'); } catch (e) { storageOk = false; }
+    const keep = S && S.users ? { users: S.users, broadcasts: S.broadcasts, session: S.session } : null;
+    S = defaultState();
+    if (loc && typeof loc === 'object') { if (loc.prefs) S.prefs = Object.assign(S.prefs, loc.prefs); S.simToday = loc.simToday || null; }
+    if (keep) Object.assign(S, keep);
+    return;
+  }
+  try { S = JSON.parse(localStorage.getItem(STORE_KEY) || 'null'); } catch (e) { S = null; storageOk = false; }
+  if (!S || typeof S !== 'object') S = defaultState();
+  const d = defaultState();
+  for (const k in d) if (S[k] === undefined) S[k] = d[k];
+}
+function save() {
+  if (BACKEND) {
+    try { localStorage.setItem(BE_STORE_KEY, JSON.stringify({ prefs: S.prefs, simToday: S.simToday })); storageOk = true; } catch (e) { storageOk = false; }
+    beSchedule();
+    return;
+  }
+  try { localStorage.setItem(STORE_KEY, JSON.stringify(S)); storageOk = true; }
+  catch (e) { storageOk = false; if (window.toast) toast(t('errStorage'), 'err'); }
+}
+
+/* ---------- i18n ---------- */
+const LOCALES = { az: 'az', ru: 'ru', en: 'en' };
+function lang() { return LOCALES[S && S.prefs.lang] || 'az'; }
+function t(key, vars) {
+  const L = lang();
+  let s = (I18N[L] && I18N[L][key]);
+  if (s == null) s = I18N.en[key];
+  if (s == null) { console.warn('i18n missing', key); s = key; }
+  if (Array.isArray(s)) s = s.join(', ');
+  if (vars) s = s.replace(/\{(\w+)\}/g, (m, k) => (vars[k] != null ? vars[k] : m));
+  return s;
+}
+function tArr(key) { const L = lang(); return (I18N[L] && I18N[L][key]) || I18N.en[key]; }
+function plural(n, key) {
+  const forms = tArr(key); const L = lang();
+  if (!Array.isArray(forms)) return forms;
+  if (L === 'ru') {
+    const a = Math.abs(n) % 100, b = a % 10;
+    if (a > 10 && a < 20) return forms[2];
+    if (b > 1 && b < 5) return forms[1];
+    if (b === 1) return forms[0];
+    return forms[2];
+  }
+  if (L === 'en') return Math.abs(n) === 1 ? forms[0] : forms[1];
+  return forms[0];
+}
+/* Azerbaijani ordinal suffix: 1-ci, 3-cü, 6-cı, 9-cu ... */
+function ordinal(n) {
+  const L = lang();
+  if (L === 'ru') return n + '-й';
+  if (L === 'en') { const s = ['th', 'st', 'nd', 'rd'], v = n % 100; return n + (s[(v - 20) % 10] || s[v] || s[0]); }
+  const units = { 1: 'ci', 2: 'ci', 3: 'cü', 4: 'cü', 5: 'ci', 6: 'cı', 7: 'ci', 8: 'ci', 9: 'cu' };
+  const tens = { 1: 'cu', 2: 'ci', 3: 'cu', 4: 'cı', 5: 'ci', 6: 'cı', 7: 'ci', 8: 'ci', 9: 'cı' };
+  let suf;
+  if (n % 10) suf = units[n % 10]; else if (n % 100) suf = tens[(n % 100) / 10]; else suf = 'cü';
+  return n + '-' + suf;
+}
+function fmtNum(n, dec) {
+  if (n == null || isNaN(n)) return '—';
+  const L = lang();
+  const d = dec == null ? 0 : dec;
+  let s = Math.abs(n).toFixed(d);
+  let [i, f] = s.split('.');
+  i = i.replace(/\B(?=(\d{3})+(?!\d))/g, L === 'en' ? ',' : ' ');
+  return (n < 0 ? '−' : '') + i + (f ? (L === 'en' ? '.' : ',') + f : '');
+}
+/* up to `dec` decimals, trailing zeros dropped (52.5 → "52,5", 50 → "50") */
+function fmtS(n, dec) {
+  if (n == null || isNaN(n)) return '—';
+  const d = dec == null ? 1 : dec;
+  const r = Math.round(n * Math.pow(10, d)) / Math.pow(10, d);
+  const dd = Number.isInteger(r) ? 0 : Math.min(d, (String(r).split('.')[1] || '').length);
+  return fmtNum(r, dd);
+}
+
+/* number for an <input> value: locale decimal mark, no grouping */
+function inNum(v) { if (v == null || v === '') return ''; const n = Number(String(v).replace(',', '.')); if (!isFinite(n)) return String(v); const r = String(Math.round(n * 100) / 100); return lang() === 'en' ? r : r.replace('.', ','); }
+
+/* ---------- dates (YYYY-MM-DD strings, UTC math) ---------- */
+function isoLocal(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+function realToday() { return isoLocal(new Date()); }
+function today() { return (S && S.simToday) || realToday(); }
+function dParse(s) { const [y, m, d] = s.split('-').map(Number); return Date.UTC(y, m - 1, d); }
+function addDays(s, n) { const d = new Date(dParse(s) + n * 86400000); return d.getUTCFullYear() + '-' + String(d.getUTCMonth() + 1).padStart(2, '0') + '-' + String(d.getUTCDate()).padStart(2, '0'); }
+function diffDays(a, b) { return Math.round((dParse(a) - dParse(b)) / 86400000); } // a - b
+function weekday(s) { return (new Date(dParse(s)).getUTCDay() + 6) % 7; } // Mon=0
+function fmtDate(s, opts) {
+  if (!s) return '—';
+  const o = opts || {};
+  const [y, m, d] = s.split('-').map(Number);
+  const L = lang();
+  const months = tArr(L === 'ru' ? 'monthsGen' : 'months');
+  let out;
+  if (o.short) {
+    const ms = tArr('monthsShort');
+    out = L === 'en' ? ms[m - 1] + ' ' + d : d + ' ' + ms[m - 1];
+  } else {
+    out = L === 'en' ? months[m - 1] + ' ' + d : d + ' ' + months[m - 1];
+  }
+  if (o.year) out += L === 'en' ? ', ' + y : ' ' + y;
+  if (o.wd) {
+    const w = tArr('weekdays')[weekday(s)];
+    out = w + ', ' + out;
+  }
+  return out;
+}
+function fmtTime(iso) { const d = new Date(iso); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); }
+function fmtNumDate(s) { if (!s) return '—'; const [y, m, d] = s.split('-'); return lang() === 'en' ? m + '/' + d + '/' + y : d + '.' + m + '.' + y; }
+
+/* ---------- phone / identity ---------- */
+function normPhone(s) {
+  let d = String(s || '').replace(/\D/g, '');
+  if (d.startsWith('994')) d = d.slice(3);
+  if (d.startsWith('0')) d = d.slice(1);
+  if (d.length !== 9) return null;
+  return '+994' + d;
+}
+function fmtPhone(p) {
+  if (!p) return '';
+  const d = p.replace(/\D/g, '').replace(/^994/, '');
+  return '+994 ' + d.slice(0, 2) + ' ' + d.slice(2, 5) + ' ' + d.slice(5, 7) + ' ' + d.slice(7, 9);
+}
+function maskLocal(raw) { // "0501234567" / "501234567" → "50 123 45 67"
+  let d = String(raw || '').replace(/\D/g, '');
+  if (d.startsWith('994')) d = d.slice(3);
+  if (d.startsWith('0')) d = d.slice(1);
+  d = d.slice(0, 9);
+  const parts = [d.slice(0, 2), d.slice(2, 5), d.slice(5, 7), d.slice(7, 9)].filter(Boolean);
+  return parts.join(' ');
+}
+const isEmail = (s) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(s || '').trim());
+function findUserByLogin(id) {
+  const s = String(id || '').trim();
+  if (!s) return null;
+  if (s.includes('@')) return S.users.find((u) => u.email && u.email === s.toLowerCase()) || null;
+  const up = s.toUpperCase();
+  const byId = S.users.find((u) => u.id === up);
+  if (byId) return byId;
+  const ph = normPhone(s);
+  if (ph) return S.users.find((u) => u.phone === ph) || null;
+  return null;
+}
+async function hashPw(salt, pw) { return sha256(salt + ':' + pw); }
+
+/* ---------- users ---------- */
+function blankUser() {
+  return {
+    id: null, createdAt: today(), phone: null, email: null, method: 'phone', salt: '', pw: '',
+    profile: { first: '', last: '', sex: 'f', dob: '', height: 165, weight: 65, activity: 1, goal: 'maintain', pace: 0.5, meas: {} },
+    consents: { data: false, photos: false },
+    coach_id: null, approved: false, approvedAt: null, payments: [], override: null,
+    program: { days: [], schedule: [-1, -1, -1, -1, -1, -1, -1] }, menu: {}, menuChecks: {},
+    food: {}, favs: [], recent: [], workouts: [], checkins: [], weights: [], notes: [], read: {}, chat: [],
+    notif: true
+  };
+}
+function newUser(fields) {
+  S.seq += 1;
+  return Object.assign(blankUser(), { id: 'BC' + S.seq, salt: rid('s') }, fields || {});
+}
+function getUser(id) { return S.users.find((u) => u.id === id) || null; }
+function me() { return S.session && S.session.userId ? getUser(S.session.userId) : null; }
+function fullName(u) { return ((u.profile.first || '') + ' ' + (u.profile.last || '')).trim() || u.id; }
+function initials(u) { return (((u.profile.first || '')[0] || '') + ((u.profile.last || '')[0] || '')).toUpperCase() || '·'; }
+function contactOf(u) { return u.phone ? fmtPhone(u.phone) : (u.email || ''); }
+
+/* ---------- payments & status ---------- */
+/* Approval alone opens a 30-day term from the approval date; once payments are
+   recorded, the term is counted from the payments instead. */
+function payEnd(u) {
+  const ps = (u.payments || []).slice().sort((a, b) => (a.date < b.date ? -1 : 1));
+  if (!ps.length) return u.approved && u.approvedAt ? addDays(u.approvedAt, 30) : null;
+  let end = null;
+  for (const p of ps) end = end && p.date <= end ? addDays(end, 30) : addDays(p.date, 30);
+  return end;
+}
+function studentStart(u) {
+  const ps = (u.payments || []).slice().sort((a, b) => (a.date < b.date ? -1 : 1));
+  return ps.length ? ps[0].date : (u.approved ? u.approvedAt : null);
+}
+/* local mode: S.requests; backend mode: u.request {at, ts, status} written by the person,
+   closed when the coach approves/rejects after it (coach-side reqDoneAt) */
+function pendingRequest(u) {
+  if (BACKEND) {
+    const r = u.request;
+    if (!r || r.status !== 'pending' || u.approved) return null;
+    if (u.reqDoneAt && (!r.ts || r.ts <= u.reqDoneAt)) return null;
+    return { id: u.id, userId: u.id, at: r.at, status: 'pending' };
+  }
+  return S.requests.find((r) => r.userId === u.id && r.status === 'pending') || null;
+}
+function pendingRequests() {
+  if (BACKEND) return S.users.map(pendingRequest).filter(Boolean);
+  return S.requests.filter((r) => r.status === 'pending' && getUser(r.userId));
+}
+/* free | pending | active | grace | overdue */
+function status(u) {
+  if (!u.approved) return pendingRequest(u) ? 'pending' : 'free';
+  const end = payEnd(u);
+  if (!end) return 'pending';
+  const d = diffDays(today(), end);
+  if (d <= 0) return 'active';
+  if (d <= 3) return 'grace';
+  return 'overdue';
+}
+function isStudent(u) { const s = status(u); return s === 'active' || s === 'grace'; }
+
+/* ---------- body metrics ---------- */
+function ageOf(dob) {
+  if (!dob) return 30;
+  const t0 = today();
+  let a = Number(t0.slice(0, 4)) - Number(dob.slice(0, 4));
+  if (t0.slice(5) < dob.slice(5)) a -= 1;
+  return a;
+}
+function weightsSorted(u) { return (u.weights || []).slice().sort((a, b) => (a.date < b.date ? -1 : 1)).filter((w) => w.date <= today()); }
+function currentWeight(u) { const w = weightsSorted(u); return w.length ? w[w.length - 1].kg : u.profile.weight; }
+function weightAvg(u, endDate, days) {
+  const from = addDays(endDate, -(days - 1));
+  const ws = weightsSorted(u).filter((w) => w.date >= from && w.date <= endDate).map((w) => w.kg);
+  if (ws.length) return avg(ws);
+  const before = weightsSorted(u).filter((w) => w.date <= endDate);
+  return before.length ? before[before.length - 1].kg : null;
+}
+function measHistory(u) { // [{date, meas}] oldest first
+  const out = [];
+  if (u.profile.meas && Object.keys(u.profile.meas).some((k) => u.profile.meas[k])) out.push({ date: u.createdAt, meas: u.profile.meas });
+  (u.checkins || []).filter((c) => c.date <= today()).slice().sort((a, b) => (a.date < b.date ? -1 : 1)).forEach((c) => out.push({ date: c.date, meas: c.meas || {} }));
+  return out;
+}
+function latestMeas(u, upTo) {
+  const h = measHistory(u).filter((x) => !upTo || x.date <= upTo);
+  const res = {};
+  h.forEach((x) => { for (const k in x.meas) if (x.meas[k]) res[k] = x.meas[k]; });
+  return res;
+}
+function firstMeas(u) {
+  const h = measHistory(u); const res = {};
+  for (let i = h.length - 1; i >= 0; i--) for (const k in h[i].meas) if (h[i].meas[k]) res[k] = h[i].meas[k];
+  return res;
+}
+function navyBF(sex, h, neck, waist, hips) {
+  if (!h || !neck || !waist) return null;
+  let v;
+  if (sex === 'm') { if (waist - neck <= 0) return null; v = 495 / (1.0324 - 0.19077 * Math.log10(waist - neck) + 0.15456 * Math.log10(h)) - 450; }
+  else { if (!hips || waist + hips - neck <= 0) return null; v = 495 / (1.29579 - 0.35004 * Math.log10(waist + hips - neck) + 0.221 * Math.log10(h)) - 450; }
+  return isFinite(v) ? clamp(v, 3, 60) : null;
+}
+function bodySnapshot(u, weight, meas) {
+  const h = u.profile.height;
+  const bmi = weight && h ? weight / Math.pow(h / 100, 2) : null;
+  const bf = navyBF(u.profile.sex, h, meas.neck, meas.waist, meas.hips);
+  return { weight, waist: meas.waist || null, hips: meas.hips || null, bmi, bf, ffm: bf != null && weight ? weight * (1 - bf / 100) : null, whtr: meas.waist && h ? meas.waist / h : null };
+}
+
+/* ---------- calories ---------- */
+const ACTIVITY = [1.2, 1.375, 1.55, 1.725, 1.9];
+function targets(u) {
+  const p = u.profile;
+  const w = currentWeight(u);
+  const age = ageOf(p.dob);
+  const bmr = 10 * w + 6.25 * p.height - 5 * age + (p.sex === 'm' ? 5 : -161);
+  const tdee = bmr * ACTIVITY[p.activity == null ? 1 : p.activity];
+  let kcal = tdee;
+  if (p.goal === 'lose') kcal = Math.max(tdee - (p.pace || 0.5) * 7700 / 7, p.sex === 'm' ? 1500 : 1200);
+  else if (p.goal === 'gain') kcal = tdee + 300;
+  kcal = Math.round(kcal / 10) * 10;
+  const prot = Math.round(1.6 * w);
+  const fat = Math.round(kcal * 0.27 / 9);
+  const carb = Math.max(0, Math.round((kcal - prot * 4 - fat * 9) / 4));
+  const base = { kcal, p: prot, f: fat, c: carb, bmr: Math.round(bmr), tdee: Math.round(tdee), coach: false };
+  if (u.approved && u.override && isStudent(u)) {
+    const o = u.override;
+    return Object.assign({}, base, { kcal: o.kcal ?? base.kcal, p: o.p ?? base.p, f: o.f ?? base.f, c: o.c ?? base.c, coach: true, formula: base });
+  }
+  return base;
+}
+
+/* ---------- food ---------- */
+const MEALS = ['b', 'l', 'd', 's'];
+const MICROS = ['vA', 'vC', 'vD', 'b12', 'ca', 'fe', 'k', 'mg'];
+function microNeeds(u) {
+  const m = u.profile.sex === 'm';
+  return { vA: m ? 900 : 700, vC: m ? 90 : 75, vD: 15, b12: 2.4, ca: 1000, fe: m ? 8 : 18, k: m ? 3400 : 2600, mg: m ? 420 : 320 };
+}
+const FOOD_BY_ID = {};
+function food(id) { if (!FOOD_BY_ID.__ready) { (window.FOODS || []).forEach((f) => { FOOD_BY_ID[f.id] = f; }); FOOD_BY_ID.__ready = true; } return FOOD_BY_ID[id] || null; }
+function nutr(fid, g) {
+  const f = food(fid); if (!f) return { kcal: 0, p: 0, f: 0, c: 0, fib: 0, m: {} };
+  const k = g / 100; const m = {};
+  MICROS.forEach((x) => { m[x] = (f.m[x] || 0) * k; });
+  return { kcal: f.kcal * k, p: f.p * k, f: f.f * k, c: f.c * k, fib: f.fib * k, m };
+}
+function addN(a, b) { const m = {}; MICROS.forEach((x) => { m[x] = (a.m[x] || 0) + (b.m[x] || 0); }); return { kcal: a.kcal + b.kcal, p: a.p + b.p, f: a.f + b.f, c: a.c + b.c, fib: a.fib + b.fib, m }; }
+const ZERO_N = () => ({ kcal: 0, p: 0, f: 0, c: 0, fib: 0, m: {} });
+function menuFor(u, date) { const m = u.menu && u.menu[weekday(date)]; return m || null; }
+function eatenItems(u, date) { // [{meal, fid, g, src:'log'|'menu', key}]
+  const out = [];
+  const log = (u.food && u.food[date]) || {};
+  MEALS.forEach((meal) => (log[meal] || []).forEach((it) => out.push({ meal, fid: it.fid, g: it.g, src: 'log', key: it.id })));
+  if (isStudent(u)) {
+    const menu = menuFor(u, date); const ch = (u.menuChecks && u.menuChecks[date]) || {};
+    if (menu) MEALS.forEach((meal) => (menu[meal] || []).forEach((it, i) => { if (ch[meal + ':' + i]) out.push({ meal, fid: it.fid, g: it.g, src: 'menu', key: meal + ':' + i }); }));
+  }
+  return out;
+}
+function dayTotals(u, date, meal) {
+  return eatenItems(u, date).filter((x) => !meal || x.meal === meal).reduce((acc, x) => addN(acc, nutr(x.fid, x.g)), ZERO_N());
+}
+function normSearch(s) {
+  return String(s || '').toLowerCase().replace(/ə/g, 'e').replace(/ı/g, 'i').replace(/ş/g, 's').replace(/ç/g, 'c').replace(/ğ/g, 'g').replace(/ö/g, 'o').replace(/ü/g, 'u').replace(/ё/g, 'е').normalize('NFD').replace(/[̀-ͯ]/g, '');
+}
+function foodName(f) { return f.n[lang()] || f.n.az; }
+function searchFoods(q) {
+  const n = normSearch(q).trim();
+  const list = window.FOODS || [];
+  if (!n) return list.slice();
+  return list.map((f) => {
+    const hay = [f.n.az, f.n.ru, f.n.en].concat(f.syn || []).map(normSearch);
+    let score = 0;
+    hay.forEach((h, i) => { if (h.startsWith(n)) score = Math.max(score, i < 3 ? 3 : 2); else if (h.includes(n)) score = Math.max(score, 1); });
+    return { f, score };
+  }).filter((x) => x.score > 0).sort((a, b) => b.score - a.score).map((x) => x.f);
+}
+
+/* ---------- exercises & progression ---------- */
+const EX_BY_ID = {};
+function ex(id) { if (!EX_BY_ID.__ready) { (window.EXERCISES || []).forEach((e) => { EX_BY_ID[e.id] = e; }); EX_BY_ID.__ready = true; } return EX_BY_ID[id] || null; }
+function exName(e) { return e ? (e.n[lang()] || e.n.az) : '—'; }
+function searchEx(q, cat) {
+  const n = normSearch(q).trim();
+  return (window.EXERCISES || []).filter((e) => (!cat || cat === 'all' || e.cat === cat) && (!n || [e.n.az, e.n.ru, e.n.en].concat(e.syn || []).map(normSearch).some((h) => h.includes(n))));
+}
+function exHistory(u, exId, beforeDate) {
+  return (u.workouts || []).filter((w) => w.exId === exId && (!beforeDate || w.date < beforeDate) && w.date <= today()).sort((a, b) => (a.date < b.date ? -1 : 1));
+}
+const roundStep = (w, step) => (step ? Math.round(w / step) * step : Math.round(w * 2) / 2);
+/* Double progression. cfg: {sets, repMin, repMax, region, step}. Returns {kg, reps, reason, last} */
+function recommend(u, exId, cfg, onDate) {
+  const e = ex(exId) || {};
+  const step = cfg.step != null ? Number(cfg.step) : (e.step || 2.5);
+  const repMin = Number(cfg.repMin || 8), repMax = Number(cfg.repMax || 12);
+  const hist = exHistory(u, exId, onDate || today()).filter((w) => (w.sets || []).length);
+  const bodyweight = e.cat === 'bodyweight' || !step;
+  if (!hist.length) return { kg: bodyweight ? null : (cfg.startKg || null), reps: repMin, reason: 'first', last: null, bodyweight };
+  const last = hist[hist.length - 1];
+  const sets = last.sets.filter((s) => s.reps != null && s.reps !== '');
+  const reps = sets.map((s) => Number(s.reps));
+  const w = Math.max.apply(null, sets.map((s) => Number(s.kg) || 0));
+  const gap = diffDays(onDate || today(), last.date);
+  const minR = Math.min.apply(null, reps);
+  const enoughSets = sets.length >= Number(cfg.sets || sets.length);
+  if (bodyweight) {
+    if (gap > 14) return { kg: null, reps: Math.max(1, minR - 1), reason: 'gap', last, bodyweight };
+    return { kg: null, reps: minR + 1, reason: minR >= repMax ? 'bwTop' : 'bwPlus', last, bodyweight };
+  }
+  if (gap > 14) return { kg: Math.max(step || 0.5, roundStep(w * 0.95, step)), reps: repMin, reason: 'gap', last, bodyweight };
+  if (enoughSets && reps.every((r) => r >= repMax)) {
+    const up = (cfg.region || e.region) === 'lower' ? 0.05 : 0.025;
+    let nw = roundStep(w * (1 + up), step);
+    if (nw <= w) nw = w + step;
+    return { kg: nw, reps: repMin, reason: 'up', last, bodyweight };
+  }
+  if (reps.some((r) => r < repMin)) {
+    const prev = hist[hist.length - 2];
+    const prevMiss = prev && prev.sets.some((s) => Number(s.reps) < repMin) && Math.max.apply(null, prev.sets.map((s) => Number(s.kg) || 0)) === w;
+    if (prevMiss) return { kg: Math.max(step, roundStep(w * 0.9, step)), reps: repMin, reason: 'down', last, bodyweight };
+    return { kg: w, reps: repMin, reason: 'hold', last, bodyweight };
+  }
+  return { kg: w, reps: Math.min(repMax, minR + 1), reason: 'plusRep', last, bodyweight };
+}
+const epley = (w, r) => w * (1 + r / 30);
+function e1rmSeries(u, exId) {
+  return exHistory(u, exId).map((w) => {
+    const valid = (w.sets || []).filter((s) => Number(s.reps) > 0 && Number(s.reps) <= 10 && Number(s.kg) > 0);
+    const best = valid.length ? Math.max.apply(null, valid.map((s) => epley(Number(s.kg), Number(s.reps)))) : null;
+    const vol = sum((w.sets || []).map((s) => (Number(s.kg) || 0) * (Number(s.reps) || 0)));
+    return { date: w.date, e1rm: best, vol };
+  });
+}
+
+/* ---------- program / schedule ---------- */
+function todaysPlan(u, date) {
+  const d = date || today();
+  const idx = (u.program && u.program.schedule) ? u.program.schedule[weekday(d)] : -1;
+  if (idx == null || idx < 0 || !u.program.days[idx]) return null;
+  return { idx, day: u.program.days[idx] };
+}
+
+/* ---------- check-in cycle ---------- */
+function nextCheckin(u) {
+  const cs = (u.checkins || []).filter((c) => c.date <= today()).map((c) => c.date).sort();
+  const base = cs.length ? cs[cs.length - 1] : (studentStart(u) || today());
+  return addDays(base, 7);
+}
+
+/* ---------- bell feed ---------- */
+function feed(u) {
+  const items = [];
+  const st = status(u); const student = isStudent(u); const td = today();
+  S.broadcasts.forEach((b) => {
+    const ok = b.audience === 'all' || (b.audience === 'students' && student) || (b.audience === 'free' && !student) || (b.audience === 'user' && b.userId === u.id);
+    if (ok && b.date <= td) items.push({ id: 'b_' + b.id, kind: b.promo ? 'promo' : 'broadcast', text: b.text, date: b.date, route: '#/home', img: b.image });
+  });
+  (u.notes || []).forEach((n) => {
+    if (n.date > td) return;
+    const vars = Object.assign({}, n.vars || {}); if (vars.date) vars.date = fmtDate(vars.date);
+    items.push(Object.assign({}, n, { text: n.tkey ? t(n.tkey, vars) : n.text }));
+  });
+  const end = u.approved ? payEnd(u) : null;
+  if (end) {
+    [7, 3, 0].forEach((k) => {
+      const trig = addDays(end, -k);
+      if (td >= trig && diffDays(td, end) <= 30) items.push({ id: 'pay_' + end + '_' + k, kind: 'payment', text: k ? t('nfPayDays', { n: k, date: fmtDate(end) }) : t('nfPayToday'), date: trig, route: '#/profile' });
+    });
+    if (st === 'grace' || st === 'overdue') items.push({ id: 'pay_' + end + '_grace', kind: 'payment', text: t('nfPayGrace', { date: fmtDate(addDays(end, 3)) }), date: addDays(end, 1), route: '#/profile' });
+    if (st === 'overdue') items.push({ id: 'pay_' + end + '_off', kind: 'payment', text: t('nfPayOff'), date: addDays(end, 4), route: '#/profile' });
+  }
+  items.sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
+  items.forEach((i) => { i.unread = !(u.read && u.read[i.id]); });
+  return items;
+}
+function unreadCount(u) { return feed(u).filter((i) => i.unread).length; }
+function pushNote(u, note) {
+  u.notes = u.notes || [];
+  const n = Object.assign({ id: rid('n'), date: today() }, note);
+  if (BACKEND) n.by = BE.role === 'admin' ? 'c' : 'u'; // decides which document the note is stored in
+  u.notes.push(n);
+}

@@ -129,7 +129,7 @@ function exOptions(sel) {
 }
 function auProgram(u) {
   const p = u.program;
-  return `<div class="card"><h3 style="margin-bottom:10px">${t('weekSchedule')}</h3><div class="grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px">${tArr('weekdays').map((w, i) => `<label class="field" style="margin:0"><span>${esc(w)}</span><select class="input" data-ch="schedSet" data-i="${i}"><option value="-1">${t('restDay')}</option>${p.days.map((d, j) => `<option value="${j}"${p.schedule[i] === j ? ' selected' : ''}>${t('dayN', { n: ordinal(j + 1) })}</option>`).join('')}</select></label>`).join('')}</div></div>
+  return `<div class="card"><h3 style="margin-bottom:10px">${t('weekSchedule')}</h3><div class="grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px">${tArr('weekdays').map((w, i) => `<label class="field" style="margin:0"><span>${esc(w)}</span><select class="input" data-ch="schedSet" data-i="${i}"><option value="-1">${t('restDay')}</option>${p.days.map((d, j) => `<option value="${j}"${p.schedule[i] === j ? ' selected' : ''}>${esc(dayTitle(d, j))}</option>`).join('')}</select></label>`).join('')}</div></div>
     ${p.days.map((d, i) => `<div class="card"><div class="row" style="margin-bottom:12px"><h3 style="white-space:nowrap">${t('dayN', { n: ordinal(i + 1) })}</h3><input class="input grow" data-ch="dayName" data-d="${i}" value="${esc(d.name || '')}" placeholder="${esc(t('dayNamePh'))}"><button class="icon-btn sm" data-act="delDay" data-d="${i}" aria-label="${esc(t('delete'))}">${ic('trash', 'sm')}</button></div>
       <div class="prog-ex prog-headrow"><span class="prog-head">${t('exercise')}</span><span class="prog-head">${t('sets')}</span><span class="prog-head">${t('repMin')}</span><span class="prog-head">${t('repMax')}</span><span class="prog-head">${t('region')}</span><span class="prog-head">${t('step')}</span><span></span></div>
       ${d.items.map((it, j) => `<div class="prog-ex"><select class="input exsel" data-ch="itSet" data-d="${i}" data-j="${j}" data-k="exId">${exOptions(it.exId)}</select>
@@ -157,7 +157,9 @@ A.addIt = (el) => { progOf().days[Number(el.dataset.d)].items.push({ exId: 'squa
 A.delIt = (el) => { progOf().days[Number(el.dataset.d)].items.splice(Number(el.dataset.j), 1); save(); render(); };
 
 /* menu builder */
-function foodOptions(sel) { return FOODS.slice().sort((a, b) => foodName(a).localeCompare(foodName(b))).map((f) => `<option value="${f.id}"${f.id === sel ? ' selected' : ''}>${esc(foodName(f))}${f.recipe ? ' (' + t('approx') + ')' : ''}</option>`).join(''); }
+function foodOptions(sel) {
+  return FOOD_CATS.map((c) => `<optgroup label="${esc(t('fc_' + c))}">${FOODS.filter((f) => f.cat === c).sort((a, b) => foodName(a).localeCompare(foodName(b))).map((f) => `<option value="${f.id}"${f.id === sel ? ' selected' : ''}>${esc(foodName(f))}${f.recipe ? ' (' + t('approx') + ')' : ''}</option>`).join('')}</optgroup>`).join('');
+}
 function auMenu(u) {
   const d = AD.menuDay; const m = u.menu[d] || {}; const tg = targets(u);
   let tot = ZERO_N(); MEALS.forEach((k) => (m[k] || []).forEach((it) => { tot = addN(tot, nutr(it.fid, it.g)); }));

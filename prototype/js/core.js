@@ -223,7 +223,7 @@ function blankUser() {
     profile: { first: '', last: '', sex: 'f', dob: '', height: 165, weight: 65, activity: 1, goal: 'maintain', pace: 0.5, meas: {} },
     consents: { data: false, photos: false },
     coach_id: null, approved: false, approvedAt: null, payments: [], override: null,
-    program: { days: [], schedule: [-1, -1, -1, -1, -1, -1, -1] }, menu: {}, menuChecks: {},
+    program: { days: [], schedule: [-1, -1, -1, -1, -1, -1, -1] }, planOv: {}, menu: {}, menuChecks: {},
     food: {}, favs: [], recent: [], workouts: [], checkins: [], weights: [], notes: [], read: {}, chat: [],
     notif: true
   };
@@ -357,6 +357,7 @@ function microNeeds(u) {
   const m = u.profile.sex === 'm';
   return { vA: m ? 900 : 700, vC: m ? 90 : 75, vD: 15, b12: 2.4, ca: 1000, fe: m ? 8 : 18, k: m ? 3400 : 2600, mg: m ? 420 : 320 };
 }
+const FOOD_CATS = ['grain', 'meat', 'fish', 'dairy', 'protein', 'veg', 'legume', 'fruit', 'nuts', 'fat', 'sweet', 'drink', 'packaged', 'dish'];
 const FOOD_BY_ID = {};
 function food(id) { if (!FOOD_BY_ID.__ready) { (window.FOODS || []).forEach((f) => { FOOD_BY_ID[f.id] = f; }); FOOD_BY_ID.__ready = true; } return FOOD_BY_ID[id] || null; }
 function nutr(fid, g) {
@@ -453,13 +454,33 @@ function e1rmSeries(u, exId) {
   });
 }
 
-/* ---------- program / schedule ---------- */
+/* ---------- program / schedule ----------
+   program.schedule: weekday → day index (coach). u.planOv: { 'YYYY-MM-DD': dayIdx | -1 } — the student's
+   own changes for a specific date (moved a workout, picked another plan, made it a rest day). */
+function dayTitle(d, i) { return (d && String(d.name || '').trim()) || t('dayN', { n: ordinal(i + 1) }); }
+function schedIdx(u, date) {
+  const s = u.program && u.program.schedule; const i = s ? s[weekday(date)] : -1;
+  return i == null ? -1 : i;
+}
+function planIdx(u, date) {
+  const ov = u.planOv && u.planOv[date];
+  const i = ov !== undefined && ov !== null ? ov : schedIdx(u, date);
+  return i >= 0 && u.program && u.program.days[i] ? i : -1;
+}
 function todaysPlan(u, date) {
   const d = date || today();
-  const idx = (u.program && u.program.schedule) ? u.program.schedule[weekday(d)] : -1;
-  if (idx == null || idx < 0 || !u.program.days[idx]) return null;
-  return { idx, day: u.program.days[idx] };
+  const idx = planIdx(u, d);
+  if (idx < 0) return null;
+  return { idx, day: u.program.days[idx], changed: !!(u.planOv && u.planOv[d] !== undefined) };
 }
+/* set the plan for one date; dropping the override when it equals the coach's schedule */
+function setPlanOv(u, date, idx) {
+  u.planOv = u.planOv || {};
+  if (idx === schedIdx(u, date)) delete u.planOv[date]; else u.planOv[date] = idx;
+}
+function dayLogs(u, date, dayIdx) { return (u.workouts || []).filter((w) => w.date === date && (dayIdx === undefined || w.dayIdx === dayIdx)); }
+function logFor(u, date, dayIdx, exId) { return (u.workouts || []).find((w) => w.date === date && w.exId === exId && (dayIdx == null ? w.dayIdx == null : w.dayIdx === dayIdx)) || null; }
+function logVolume(w) { return sum((w.sets || []).map((s) => (Number(s.kg) || 0) * (Number(s.reps) || 0))); }
 
 /* ---------- check-in cycle ---------- */
 function nextCheckin(u) {

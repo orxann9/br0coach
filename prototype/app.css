@@ -231,6 +231,63 @@ html[data-theme="dark"] .day-card.today .pill { background: var(--forest); color
 html[data-theme="dark"] .week .d.train { color: var(--forest); }
 .week .d.now { outline: 2px solid var(--bar-sel); outline-offset: 1px; }
 
+/* workout calendar (buttons) — selected day dark, planned days marked with a dot, finished with a check */
+.cal .week .d { cursor: pointer; color: var(--text); padding: 7px 0 4px; font-family: inherit; }
+.cal .week .d.train { background: var(--glass-2); color: var(--text); border-color: var(--bar-dim); }
+html[data-theme="dark"] .cal .week .d.train { color: var(--text); }
+.cal .week .d.now { outline: 2px solid var(--amber-2); outline-offset: 1px; }
+.cal .week .d.sel { background: var(--btn); color: var(--btn-text); border-color: transparent; }
+.cal .week .d .mk { display: flex; justify-content: center; align-items: center; height: 14px; margin-top: 1px; font-style: normal; }
+.cal .week .d .mk .i { width: 13px; height: 13px; stroke-width: 2.6; }
+.cal .week .d.train .mk::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--bar); }
+.cal .week .d.part .mk::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--amber-2); }
+.cal .week .d.done .mk::before { display: none; }
+.cal .week .d.done { color: var(--good); }
+.cal .week .d.sel .mk::before { background: var(--btn-text); }
+.cal .week .d.sel.done { color: var(--btn-text); }
+.day-acts { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 12px; }
+
+/* exercise rows: number/check · image · name, target and the sets done (60×10 · 60×9 …) */
+.ex-row { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line-2); cursor: pointer; }
+.ex-row:last-child { border-bottom: 0; }
+.ex-row:active { opacity: .7; }
+.ex-num { width: 26px; height: 26px; flex: 0 0 26px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; background: var(--glass-2); border: 1px solid var(--line); color: var(--muted); }
+.ex-row.done .ex-num { background: var(--good); color: #fff; border-color: transparent; }
+html[data-theme="dark"] .ex-row.done .ex-num { color: var(--forest); }
+.ex-name { font-weight: 650; letter-spacing: -0.01em; }
+.set-chips { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
+.set-chips .sc { font-size: 12px; font-weight: 700; padding: 3px 8px; border-radius: 9px; background: var(--glass-2); border: 1px solid var(--line); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.set-chips .sc i { font-style: normal; opacity: .5; margin: 0 1px; }
+.ex-row.done .set-chips .sc { background: var(--btn); color: var(--btn-text); border-color: transparent; }
+.set-chips.inv .sc { background: rgba(236, 230, 218, .14); border-color: transparent; color: inherit; }
+html[data-theme="dark"] .set-chips.inv .sc { background: rgba(14, 28, 24, .12); }
+
+/* day summary: progress ring, totals, volume per exercise */
+.ring-big { position: relative; width: 64px; height: 64px; flex: 0 0 64px; }
+.ring-big .ring { width: 64px; height: 64px; }
+.ring-big b { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 14px; }
+.wstats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 14px 0 12px; }
+.wstats div { background: var(--glass-in); border: 1px solid var(--line); border-radius: 14px; padding: 8px 10px; }
+.wstats b { display: block; font-size: 18px; letter-spacing: -0.03em; }
+.wstats span { font-size: 11px; color: var(--muted); font-weight: 600; }
+.ic-badge { width: 44px; height: 44px; flex: 0 0 44px; border-radius: 50%; background: var(--amber-1); color: var(--forest); display: flex; align-items: center; justify-content: center; }
+.wsum .bars { height: 70px; }
+.wsum.all { background: var(--btn); color: var(--btn-text); border-color: transparent; }
+.wsum.all .label, .wsum.all .wstats span, .wsum.all .bars .b span { color: inherit; opacity: .7; }
+.wsum.all .wstats div { background: rgba(236, 230, 218, .1); border-color: transparent; }
+html[data-theme="dark"] .wsum.all .wstats div { background: rgba(14, 28, 24, .08); }
+.wsum.all .bars .b i { background: var(--btn-text); opacity: .35; }
+.wsum.all .bars .b.sel i { background: var(--amber-1); opacity: 1; }
+.wsum.all .pill { background: rgba(236, 230, 218, .14); border-color: transparent; }
+.wsum.all .pill.good { color: var(--amber-1); }
+
+/* food detail: vitamins & minerals */
+.mi-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 14px; }
+.mi-row { display: grid; grid-template-columns: 1fr auto 38px; gap: 6px; font-size: 12.5px; align-items: baseline; }
+.mi-row b { font-weight: 700; }
+.mi-row .faint { text-align: right; font-size: 11px; }
+@media (max-width: 380px) { .mi-grid { grid-template-columns: 1fr; } }
+
 /* sets table */
 .sets { width: 100%; border-collapse: separate; border-spacing: 0 6px; }
 .sets th { font-size: 11px; text-transform: uppercase; letter-spacing: .12em; color: var(--muted); font-weight: 650; text-align: center; padding: 0 4px; }

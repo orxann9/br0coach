@@ -47,8 +47,8 @@ function render() {
     switch (r.name) {
       case 'bell': html = scrBell(u); break;
       case 'chat': html = scrChat(u); break;
-      case 'workout': html = r.args[0] === 'day' ? scrDay(u, Number(r.args[1])) : scrWorkout(u); break;
-      case 'log': html = scrLog(u, Number(r.args[0]), Number(r.args[1])); break;
+      case 'workout': html = r.args[0] === 'day' ? scrDay(u) : scrWorkout(u); break;
+      case 'log': html = scrLog(u, Number(r.args[0]), Number(r.args[1]), r.args[2]); break;
       case 'flog': html = scrFreeLog(u, r.args[0]); break;
       case 'food': html = scrFood(u); break;
       case 'checkin': html = scrCheckin(u); break;

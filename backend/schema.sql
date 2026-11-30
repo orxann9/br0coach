@@ -80,3 +80,13 @@ create policy "checkin photos delete own" on storage.objects
 -- After the admin user (admin@br0coach.app) is created in the dashboard, run:
 -- update auth.users set raw_app_meta_data = coalesce(raw_app_meta_data, '{}'::jsonb) || '{"role":"admin"}'::jsonb
 --   where email = 'admin@br0coach.app';
+
+-- coach-only workout templates (added 2026-11-30). Using a template copies its days into the student's program.
+create table if not exists public.templates (
+  id uuid primary key default gen_random_uuid(),
+  data jsonb not null default '{}'::jsonb,
+  updated_at timestamptz not null default now()
+);
+alter table public.templates enable row level security;
+create policy "templates admin all" on public.templates
+  for all to authenticated using (public.is_admin()) with check (public.is_admin());

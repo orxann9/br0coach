@@ -62,7 +62,7 @@ const STORE_KEY = 'br0coach.v1';
 let S = null;
 let storageOk = true;
 function defaultState() {
-  return { v: 1, seq: 10000, users: [], broadcasts: [], requests: [], session: null,
+  return { v: 1, seq: 10000, users: [], broadcasts: [], requests: [], templates: [], session: null,
     prefs: { lang: 'az', theme: 'system' }, simToday: null, adminLock: { fails: 0, until: 0 }, demoSeeded: false };
 }
 /* backend mode keeps only per-device prefs here; users/broadcasts come from Supabase */
@@ -71,7 +71,7 @@ function loadState() {
   if (BACKEND) {
     let loc = null;
     try { loc = JSON.parse(localStorage.getItem(BE_STORE_KEY) || 'null'); } catch (e) { storageOk = false; }
-    const keep = S && S.users ? { users: S.users, broadcasts: S.broadcasts, session: S.session } : null;
+    const keep = S && S.users ? { users: S.users, broadcasts: S.broadcasts, templates: S.templates || [], session: S.session } : null;
     S = defaultState();
     if (loc && typeof loc === 'object') { if (loc.prefs) S.prefs = Object.assign(S.prefs, loc.prefs); S.simToday = loc.simToday || null; }
     if (keep) Object.assign(S, keep);
@@ -241,12 +241,17 @@ function contactOf(u) { return u.phone ? fmtPhone(u.phone) : (u.email || ''); }
 /* ---------- payments & status ---------- */
 /* Approval alone opens a 30-day term from the approval date; once payments are
    recorded, the term is counted from the payments instead. */
-function payEnd(u) {
+function payEndBase(u) {
   const ps = (u.payments || []).slice().sort((a, b) => (a.date < b.date ? -1 : 1));
   if (!ps.length) return u.approved && u.approvedAt ? addDays(u.approvedAt, 30) : null;
   let end = null;
   for (const p of ps) end = end && p.date <= end ? addDays(end, 30) : addDays(p.date, 30);
   return end;
+}
+/* u.daysAdj (coach): days added to / taken from the term, e.g. −10 for a student added late */
+function payEnd(u) {
+  const end = payEndBase(u);
+  return end && u.daysAdj ? addDays(end, Number(u.daysAdj) || 0) : end;
 }
 function studentStart(u) {
   const ps = (u.payments || []).slice().sort((a, b) => (a.date < b.date ? -1 : 1));
@@ -320,11 +325,51 @@ function navyBF(sex, h, neck, waist, hips) {
   else { if (!hips || waist + hips - neck <= 0) return null; v = 495 / (1.29579 - 0.35004 * Math.log10(waist + hips - neck) + 0.221 * Math.log10(h)) - 450; }
   return isFinite(v) ? clamp(v, 3, 60) : null;
 }
+/* Relative Fat Mass (Woolcott & Bergman 2018): height & waist only, validated against DXA */
+function rfmBF(sex, h, waist) {
+  if (!h || !waist) return null;
+  const v = (sex === 'm' ? 64 : 76) - 20 * (h / waist);
+  return isFinite(v) ? clamp(v, 3, 60) : null;
+}
+/* Deurenberg 1991: from BMI, age and sex — rough, used only when no tape measurements exist */
+function deurenbergBF(sex, bmi, age) {
+  if (!bmi) return null;
+  const v = 1.2 * bmi + 0.23 * (age || 30) - 10.8 * (sex === 'm' ? 1 : 0) - 5.4;
+  return isFinite(v) ? clamp(v, 3, 60) : null;
+}
+/* best available body-fat estimate: Navy + RFM averaged when both exist, else one of them, else BMI-based */
+function bestBF(u, weight, meas) {
+  const p = u.profile, h = p.height, bmi = weight && h ? weight / Math.pow(h / 100, 2) : null;
+  const navy = navyBF(p.sex, h, meas.neck, meas.waist, meas.hips), rfm = rfmBF(p.sex, h, meas.waist);
+  if (navy != null && rfm != null) return { bf: (navy + rfm) / 2, method: 'navyRfm', err: 3, navy, rfm };
+  if (navy != null) return { bf: navy, method: 'navy', err: 3.5, navy };
+  if (rfm != null) return { bf: rfm, method: 'rfm', err: 4, rfm };
+  const d = deurenbergBF(p.sex, bmi, ageOf(p.dob));
+  return d != null ? { bf: d, method: 'bmi', err: 5 } : { bf: null, method: null, err: null };
+}
+const BMI_CATS = [[16, 'bmiSevere'], [18.5, 'bmiUnder'], [25, 'bmiNormal'], [30, 'bmiOver'], [35, 'bmiOb1'], [40, 'bmiOb2'], [Infinity, 'bmiOb3']];
+function bmiCat(bmi) { if (bmi == null) return null; for (const [lim, k] of BMI_CATS) if (bmi < lim) return k; return null; }
+/* ACE body-fat categories */
+function bfCat(sex, bf) {
+  if (bf == null) return null;
+  const L = sex === 'm' ? [6, 14, 18, 25] : [14, 21, 25, 32];
+  return bf < L[0] ? 'bfEssential' : bf < L[1] ? 'bfAthlete' : bf < L[2] ? 'bfFit' : bf < L[3] ? 'bfAverage' : 'bfHigh';
+}
+function whtrCat(v) { return v == null ? null : v < 0.4 ? 'whtrLow' : v < 0.5 ? 'whtrOk' : v < 0.6 ? 'whtrRisk' : 'whtrHigh'; }
 function bodySnapshot(u, weight, meas) {
-  const h = u.profile.height;
-  const bmi = weight && h ? weight / Math.pow(h / 100, 2) : null;
-  const bf = navyBF(u.profile.sex, h, meas.neck, meas.waist, meas.hips);
-  return { weight, waist: meas.waist || null, hips: meas.hips || null, bmi, bf, ffm: bf != null && weight ? weight * (1 - bf / 100) : null, whtr: meas.waist && h ? meas.waist / h : null };
+  const h = u.profile.height, hm = h ? h / 100 : null;
+  const bmi = weight && hm ? weight / (hm * hm) : null;
+  const est = bestBF(u, weight, meas), bf = est.bf;
+  const ffm = bf != null && weight ? weight * (1 - bf / 100) : null;
+  const ffmi = ffm && hm ? ffm / (hm * hm) : null;
+  return {
+    weight, waist: meas.waist || null, hips: meas.hips || null, bmi, bmiCat: bmiCat(bmi), bmiPrime: bmi ? bmi / 25 : null,
+    healthyMin: hm ? 18.5 * hm * hm : null, healthyMax: hm ? 24.9 * hm * hm : null,
+    bf, bfMethod: est.method, bfErr: est.err, bfCat: bfCat(u.profile.sex, bf), fatKg: bf != null && weight ? weight * bf / 100 : null,
+    ffm, ffmi, ffmiNorm: ffmi && hm ? ffmi + 6.1 * (1.8 - hm) : null,
+    whtr: meas.waist && h ? meas.waist / h : null, whtrCat: whtrCat(meas.waist && h ? meas.waist / h : null),
+    whr: meas.waist && meas.hips ? meas.waist / meas.hips : null
+  };
 }
 
 /* ---------- calories ---------- */
@@ -401,7 +446,9 @@ function searchFoods(q) {
 /* ---------- exercises & progression ---------- */
 const EX_BY_ID = {};
 function ex(id) { if (!EX_BY_ID.__ready) { (window.EXERCISES || []).forEach((e) => { EX_BY_ID[e.id] = e; }); EX_BY_ID.__ready = true; } return EX_BY_ID[id] || null; }
-function exName(e) { return e ? (e.n[lang()] || e.n.az) : '—'; }
+/* exercise names stay in their original English form in every language (coach + students) */
+function exName(e) { return e ? (e.n.en || e.n.az) : '—'; }
+const EQ_ORDER = ['barbell', 'ezbar', 'dumbbell', 'kettlebell', 'machine', 'cable', 'body', 'other', 'none'];
 function searchEx(q, cat) {
   const n = normSearch(q).trim();
   return (window.EXERCISES || []).filter((e) => (!cat || cat === 'all' || e.cat === cat) && (!n || [e.n.az, e.n.ru, e.n.en].concat(e.syn || []).map(normSearch).some((h) => h.includes(n))));

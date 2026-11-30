@@ -5,8 +5,8 @@ const AD = { tab: 'students', q: '', utab: 'profile', menuDay: 0, bc: { text: ''
 
 function renderAdmin(args) {
   if (args[0] === 'u' && getUser(args[1])) return admUser(getUser(args[1]));
-  const tabs = [['students', t('a_students'), 'users'], ['broadcasts', t('a_broadcasts'), 'megaphone'], ['settings', t(BACKEND ? 'a_date' : 'a_demo'), 'settings']];
-  let body = AD.tab === 'broadcasts' ? admBroadcasts() : AD.tab === 'settings' ? admSettings() : admStudents();
+  const tabs = [['students', t('a_students'), 'users'], ['templates', t('a_templates'), 'clip'], ['broadcasts', t('a_broadcasts'), 'megaphone'], ['settings', t(BACKEND ? 'a_date' : 'a_demo'), 'settings']];
+  let body = AD.tab === 'broadcasts' ? admBroadcasts() : AD.tab === 'settings' ? admSettings() : AD.tab === 'templates' ? admTemplates() : admStudents();
   return `<div class="view">${admTop()}
     <div class="adm-tabs">${tabs.map((x) => `<button class="chip${AD.tab === x[0] ? ' on' : ''}" data-act="admTab" data-v="${x[0]}">${ic(x[2], 'sm')} ${x[1]}</button>`).join('')}</div>
     ${body}</div>`;
@@ -79,9 +79,39 @@ function auProfile(u) {
       ${st === 'pending' && !u.approved ? `<p class="small" style="margin:10px 0 0">${t('hasRequest')}</p>` : ''}</div>
     <div class="card">${kv(t('sex'), t(p.sex === 'm' ? 'male' : 'female'))}${kv(t('age'), ageOf(p.dob) + ' (' + esc(fmtNumDate(p.dob)) + ')')}${kv(t('heightCm'), fmtS(p.height))}${kv(t('weightKg'), fmtS(currentWeight(u)) + ' · ' + t('startW') + ' ' + fmtS(p.weight))}${kv(t('activity'), t('act' + p.activity))}${kv(t('goal'), t(p.goal === 'lose' ? 'goalLose' : p.goal === 'gain' ? 'goalGain' : 'goalKeep') + (p.pace ? ' · ' + fmtS(p.pace, 2) + ' ' + t('kgWk') : ''))}${kv(t('registered'), esc(fmtDate(u.createdAt, { year: true })))}${kv(t('consents'), (u.consents.data ? t('consentDataShort') : '—') + ' · ' + (u.consents.photos ? t('consentPhotosShort') : '—'))}</div>
     <button class="btn block ghost" data-act="impersonate" data-id="${u.id}">${ic('eyeView', 'sm')} ${t('viewAsUser')}</button>
+    ${pwResetCard(u)}
   </div><div class="card"><h3 style="margin-bottom:10px">${t('measurements')}</h3>${['neck', 'waist', 'hips', 'chest', 'arm', 'thigh'].map((k) => kv(t('m_' + k), m[k] ? fmtS(m[k]) + ' ' + t('cm') : '—')).join('')}
-    <div class="sep"></div>${(() => { const b = bodySnapshot(u, currentWeight(u), m); return kv(t('pm_bmi'), fmtS(b.bmi)) + kv(t('pm_bf'), b.bf != null ? '≈' + fmtS(b.bf, 0) + '% ±3' : '—') + kv(t('pm_ffm'), b.ffm ? fmtS(b.ffm) + ' ' + t('kg') : '—') + kv(t('pm_whtr'), b.whtr ? fmtS(b.whtr, 2) : '—'); })()}</div></div>`;
+    <div class="sep"></div>${(() => { const b = bodySnapshot(u, currentWeight(u), m); return kv(t('pm_bmi'), fmtS(b.bmi)) + kv(t('pm_bf'), b.bf != null ? '≈' + fmtS(b.bf, 0) + '% ±' + b.bfErr : '—') + kv(t('pm_ffm'), b.ffm ? fmtS(b.ffm) + ' ' + t('kg') : '—') + kv(t('pm_whtr'), b.whtr ? fmtS(b.whtr, 2) : '—'); })()}</div>${bodyCard(u, { admin: true })}</div>`;
 }
+/* password help: original passwords are stored only as hashes and can't be shown — the coach sets a temporary one,
+   tells it to the student, and the app asks the student for a new password at the next sign-in */
+function pwResetCard(u) {
+  const last = u.pwReset && u.pwReset.at;
+  return `<div class="card"><h3 style="margin-bottom:4px">${t('pwHelp')}</h3><p class="tiny muted" style="margin:0 0 10px">${t('pwHelpSub')}</p>
+    ${kv(t('loginName'), esc(contactOf(u) || u.login || '—'))}${last ? kv(t('lastReset'), esc(fmtDate(last.slice(0, 10), { year: true }))) : ''}
+    <button class="btn block ghost" style="margin-top:10px" data-act="pwReset">${ic('lock', 'sm')} ${t('pwResetBtn')}</button></div>`;
+}
+A.pwReset = async () => {
+  const u = curUser(); if (!u || !confirm(t('pwResetConfirm', { n: fullName(u) }))) return;
+  let pw;
+  try {
+    if (BACKEND) { if (!u.uid) throw new Error('no uid'); pw = (await beResetPw(u.uid)).password; }
+    else {
+      const abc = 'abcdefghjkmnpqrstuvwxyz23456789', b = new Uint32Array(8); crypto.getRandomValues(b);
+      pw = Array.from(b, (x) => abc[x % abc.length]).join('');
+      u.salt = rid('s'); u.pw = await hashPw(u.salt, pw); u.mustChangePw = true;
+    }
+  } catch (e) { console.warn('pw reset', e); return toast(t('errNet'), 'err'); }
+  u.pwReset = { at: new Date().toISOString() }; save(); render();
+  const login = contactOf(u) || u.login || '';
+  const msg = t('pwResetMsg', { login, pw });
+  const wa = u.phone ? 'https://wa.me/' + u.phone.replace(/\D/g, '') + '?text=' + encodeURIComponent(msg) : null;
+  openSheet(`<h2 style="margin-bottom:6px">${t('pwTempTitle')}</h2><p class="small muted" style="margin:0 0 14px">${t('pwTempSub')}</p>
+    <div class="card solid" style="text-align:center"><div class="label">${esc(login)}</div><div class="big num" style="letter-spacing:.08em;margin-top:8px;user-select:all">${esc(pw)}</div></div>
+    <button class="btn block" data-act="pwCopy" data-v="${esc(msg)}">${ic('copy', 'sm')} ${t('copy')}</button>
+    ${wa ? `<a class="btn block ghost" style="margin-top:10px" href="${esc(wa)}" target="_blank" rel="noopener" data-allow-default="1">${ic('phone', 'sm')} WhatsApp</a>` : ''}`);
+};
+A.pwCopy = async (el) => { try { await navigator.clipboard.writeText(el.dataset.v); toast(t('copied')); } catch (e) { toast(t('copyFail'), 'err'); } };
 A.toggleApprove = () => { const u = curUser(); if (u.approved) { u.approved = false; } else approveUser(u); save(); render(); };
 A.impersonate = (el) => { S.session = { userId: el.dataset.id, viaAdmin: true }; save(); go('#/home'); };
 function auPayment(u) {
@@ -93,7 +123,11 @@ function auPayment(u) {
       <label class="field"><span>${t('payMethod')}</span><select class="input" id="pay-method">${['card', 'cash', 'transfer'].map((m) => `<option value="${m}"${AD.payMethod === m ? ' selected' : ''}>${t('pm2_' + m)}</option>`).join('')}</select></label>
       <button class="btn block" data-act="recordPay">${t('recordPayment')}</button>
       <p class="tiny muted" style="margin:10px 0 0">${t('payRule')}</p></div>
-    <div><div class="card">${kv(t('status'), statusPill(st))}${kv(t('paidUntil'), end ? esc(fmtDate(end, { year: true })) : '—')}${kv(t('daysLeft'), left == null ? '—' : left >= 0 ? left : t('overdueBy', { n: -left }))}${kv(t('graceUntil'), end ? esc(fmtDate(addDays(end, 3))) : '—')}${kv(t('studentSince'), esc(fmtDate(studentStart(u))))}</div>
+    <div>${end ? `<div class="card"><h3 style="margin-bottom:4px">${t('editDays')}</h3><p class="tiny muted" style="margin:0 0 12px">${t('editDaysSub')}</p>
+        <div class="row" style="gap:8px;flex-wrap:wrap">${[-10, -5, -1, 1, 5, 10].map((v) => `<button class="btn sm ${v < 0 ? 'line' : 'ghost'}" data-act="adjDays" data-v="${v}">${v > 0 ? '+' : '−'}${Math.abs(v)}</button>`).join('')}</div>
+        <div class="row" style="gap:8px;margin-top:12px;align-items:flex-end"><label class="field grow" style="margin:0"><span>${t('daysLeftSet')}</span><input class="input" id="days-left" inputmode="numeric" value="${left == null ? '' : left}"></label><button class="btn sm" data-act="setDaysLeft">${t('apply')}</button></div>
+        ${u.daysAdj ? `<div class="row between" style="margin-top:10px"><span class="small muted">${t('daysAdjNow', { n: (u.daysAdj > 0 ? '+' : '−') + Math.abs(u.daysAdj) })}</span><button class="link small" data-act="resetDays">${t('reset')}</button></div>` : ''}</div>` : ''}
+      <div class="card">${kv(t('status'), statusPill(st))}${kv(t('paidUntil'), end ? esc(fmtDate(end, { year: true })) : '—')}${kv(t('daysLeft'), left == null ? '—' : left >= 0 ? left : t('overdueBy', { n: -left }))}${kv(t('graceUntil'), end ? esc(fmtDate(addDays(end, 3))) : '—')}${kv(t('studentSince'), esc(fmtDate(studentStart(u))))}</div>
       <div class="card"><h3 style="margin-bottom:6px">${t('payHistory')}</h3>${ps.length ? ps.map((p) => `<div class="list-item"><div class="grow"><b>${esc(fmtDate(p.date, { year: true }))}</b><div class="small muted">${t('pm2_' + p.method)}</div></div><button class="icon-btn sm" data-act="delPay" data-id="${p.id}" aria-label="${esc(t('delete'))}">${ic('trash', 'sm')}</button></div>`).join('') : `<p class="small muted">${t('noPayments')}</p>`}</div></div></div>`;
 }
 A.recordPay = () => {
@@ -105,6 +139,12 @@ A.recordPay = () => {
   pushNote(u, { kind: 'payment', tkey: 'nfPaid', vars: { date: end }, route: '#/profile', date: d <= today() ? d : today() });
   save(); toast(t('payRecorded', { d: fmtDate(end) })); render();
 };
+A.adjDays = (el) => { const u = curUser(); u.daysAdj = (Number(u.daysAdj) || 0) + Number(el.dataset.v); if (!u.daysAdj) delete u.daysAdj; save(); toast(t('paidUntilNow', { d: fmtDate(payEnd(u)) })); render(); };
+A.setDaysLeft = () => {
+  const u = curUser(), want = num($('#days-left').value), base = payEndBase(u); if (want == null || !base) return toast(t('errAmount'), 'err');
+  u.daysAdj = Math.round(want) - diffDays(base, today()); if (!u.daysAdj) delete u.daysAdj; save(); toast(t('paidUntilNow', { d: fmtDate(payEnd(u)) })); render();
+};
+A.resetDays = () => { const u = curUser(); delete u.daysAdj; save(); render(); };
 A.delPay = (el) => { const u = curUser(); if (!confirm(t('confirmDelete'))) return; u.payments = u.payments.filter((p) => p.id !== el.dataset.id); save(); render(); };
 function auCalories(u) {
   const tg = targets(u); const f = tg.formula || tg; const o = u.override;
@@ -124,13 +164,21 @@ IN.ovInput = (el) => { const u = curUser(); const v = num(el.value); if (v == nu
 
 /* program builder */
 function exOptions(sel) {
-  const groups = ['strength', 'bodyweight', 'time', 'cardio'];
-  return groups.map((g) => `<optgroup label="${esc(t('cat_' + g))}">${EXERCISES.filter((e) => e.cat === g).map((e) => `<option value="${e.id}"${e.id === sel ? ' selected' : ''}>${esc(exName(e))}</option>`).join('')}</optgroup>`).join('');
+  // grouped by equipment; cardio gets its own group
+  const groups = EQ_ORDER.map((q) => [t('eq_' + q), EXERCISES.filter((e) => e.cat !== 'cardio' && (e.eq || 'none') === q)]).concat([[t('cat_cardio'), EXERCISES.filter((e) => e.cat === 'cardio')]]);
+  return groups.filter((g) => g[1].length).map((g) => `<optgroup label="${esc(g[0])}">${g[1].slice().sort((a, b) => exName(a).localeCompare(exName(b))).map((e) => `<option value="${e.id}"${e.id === sel ? ' selected' : ''}>${esc(exName(e))}</option>`).join('')}</optgroup>`).join('');
 }
 function auProgram(u) {
+  AD.progCtx = 'user';
   const p = u.program;
-  return `<div class="card"><h3 style="margin-bottom:10px">${t('weekSchedule')}</h3><div class="grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px">${tArr('weekdays').map((w, i) => `<label class="field" style="margin:0"><span>${esc(w)}</span><select class="input" data-ch="schedSet" data-i="${i}"><option value="-1">${t('restDay')}</option>${p.days.map((d, j) => `<option value="${j}"${p.schedule[i] === j ? ' selected' : ''}>${esc(dayTitle(d, j))}</option>`).join('')}</select></label>`).join('')}</div></div>
-    ${p.days.map((d, i) => `<div class="card"><div class="row" style="margin-bottom:12px"><h3 style="white-space:nowrap">${t('dayN', { n: ordinal(i + 1) })}</h3><input class="input grow" data-ch="dayName" data-d="${i}" value="${esc(d.name || '')}" placeholder="${esc(t('dayNamePh'))}"><button class="icon-btn sm" data-act="delDay" data-d="${i}" aria-label="${esc(t('delete'))}">${ic('trash', 'sm')}</button></div>
+  return `<div class="card row between" style="flex-wrap:wrap;gap:10px"><div><h3>${t('fromTemplate')}</h3><div class="small muted">${t('fromTemplateSub')}</div></div><button class="btn sm" data-act="tplPickFor">${ic('copy', 'sm')} ${t('useTemplate')}</button></div>
+    <div class="card"><h3 style="margin-bottom:10px">${t('weekSchedule')}</h3><div class="grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px">${tArr('weekdays').map((w, i) => `<label class="field" style="margin:0"><span>${esc(w)}</span><select class="input" data-ch="schedSet" data-i="${i}"><option value="-1">${t('restDay')}</option>${p.days.map((d, j) => `<option value="${j}"${p.schedule[i] === j ? ' selected' : ''}>${esc(dayTitle(d, j))}</option>`).join('')}</select></label>`).join('')}</div></div>
+${daysEditor(p)}
+    <p class="tiny muted" style="margin-top:12px">${t('progRule')}</p>`;
+}
+/* days + exercises editor, shared by a student's program and the coach's templates */
+function daysEditor(p) {
+  return `    ${p.days.map((d, i) => `<div class="card"><div class="row" style="margin-bottom:12px"><h3 style="white-space:nowrap">${t('dayN', { n: ordinal(i + 1) })}</h3><input class="input grow" data-ch="dayName" data-d="${i}" value="${esc(d.name || '')}" placeholder="${esc(t('dayNamePh'))}"><button class="icon-btn sm" data-act="dupDay" data-d="${i}" aria-label="${esc(t('duplicate'))}">${ic('copy', 'sm')}</button><button class="icon-btn sm" data-act="delDay" data-d="${i}" aria-label="${esc(t('delete'))}">${ic('trash', 'sm')}</button></div>
       <div class="prog-ex prog-headrow"><span class="prog-head">${t('exercise')}</span><span class="prog-head">${t('sets')}</span><span class="prog-head">${t('repMin')}</span><span class="prog-head">${t('repMax')}</span><span class="prog-head">${t('region')}</span><span class="prog-head">${t('step')}</span><span></span></div>
       ${d.items.map((it, j) => `<div class="prog-ex"><select class="input exsel" data-ch="itSet" data-d="${i}" data-j="${j}" data-k="exId">${exOptions(it.exId)}</select>
         <input class="input" inputmode="numeric" data-ch="itSet" data-d="${i}" data-j="${j}" data-k="sets" value="${it.sets}" aria-label="${esc(t('sets'))}">
@@ -140,10 +188,11 @@ function auProgram(u) {
         <input class="input" inputmode="decimal" data-ch="itSet" data-d="${i}" data-j="${j}" data-k="step" value="${inNum(it.step)}" aria-label="${esc(t('step'))}">
         <button class="icon-btn sm" data-act="delIt" data-d="${i}" data-j="${j}" aria-label="${esc(t('delete'))}">${ic('x', 'sm')}</button></div>`).join('')}
       <button class="btn sm ghost" data-act="addIt" data-d="${i}">${ic('plus', 'sm')} ${t('addExercise')}</button></div>`).join('')}
-    <button class="btn" data-act="addDay">${ic('plus', 'sm')} ${t('addDay')}</button>
-    <p class="tiny muted" style="margin-top:12px">${t('progRule')}</p>`;
+    <button class="btn" data-act="addDay">${ic('plus', 'sm')} ${t('addDay')}</button>`;
 }
-const progOf = () => curUser().program;
+/* progOf(): the program being edited — the open student's, or the open template */
+const curTpl = () => (S.templates || []).find((x) => x.id === AD.tplId) || null;
+const progOf = () => (AD.progCtx === 'tpl' ? curTpl() : curUser().program);
 IN.schedSet = (el) => { progOf().schedule[Number(el.dataset.i)] = Number(el.value); save(); toast(t('saved')); };
 IN.dayName = (el) => { progOf().days[Number(el.dataset.d)].name = el.value; save(); };
 IN.itSet = (el) => {
@@ -152,9 +201,49 @@ IN.itSet = (el) => {
   it[k] = num(el.value) || 0; save();
 };
 A.addDay = () => { const p = progOf(); p.days.push({ name: '', items: [] }); save(); render(); };
-A.delDay = (el) => { if (!confirm(t('confirmDelete'))) return; const p = progOf(), i = Number(el.dataset.d); p.days.splice(i, 1); p.schedule = p.schedule.map((s) => (s === i ? -1 : s > i ? s - 1 : s)); save(); render(); };
+A.delDay = (el) => { if (!confirm(t('confirmDelete'))) return; const p = progOf(), i = Number(el.dataset.d); p.days.splice(i, 1); if (p.schedule) p.schedule = p.schedule.map((x) => (x === i ? -1 : x > i ? x - 1 : x)); save(); render(); };
 A.addIt = (el) => { progOf().days[Number(el.dataset.d)].items.push({ exId: 'squat', sets: 3, repMin: 8, repMax: 12, region: 'lower', step: 2.5 }); save(); render(); };
 A.delIt = (el) => { progOf().days[Number(el.dataset.d)].items.splice(Number(el.dataset.j), 1); save(); render(); };
+A.dupDay = (el) => { const p = progOf(), i = Number(el.dataset.d); p.days.splice(i + 1, 0, JSON.parse(JSON.stringify(p.days[i]))); save(); render(); };
+
+/* ---------- workout templates (coach library) ---------- */
+function admTemplates() {
+  AD.progCtx = 'tpl';
+  const list = S.templates || [];
+  const tp = curTpl();
+  if (tp) {
+    return `<div class="row" style="gap:10px;margin-bottom:12px;flex-wrap:wrap"><button class="icon-btn" data-act="tplClose" aria-label="${esc(t('back'))}">${ic('back')}</button><input class="input grow" data-ch="tplName" value="${esc(tp.name)}" placeholder="${esc(t('tplNamePh'))}" style="font-weight:700;font-size:17px;flex:1 1 200px;min-width:0"><button class="btn sm ghost" data-act="tplDup">${ic('copy', 'sm')} ${t('duplicate')}</button><button class="icon-btn sm" data-act="tplDel" aria-label="${esc(t('delete'))}">${ic('trash', 'sm')}</button></div>
+      <p class="small muted" style="margin:-2px 0 12px">${t('tplEditNote')}</p>
+      ${daysEditor(tp)}`;
+  }
+  return `<div class="card"><div class="row between wrap" style="gap:10px;margin-bottom:6px"><div><h3>${t('a_templates')} · ${list.length}</h3><div class="small muted">${t('tplSub')}</div></div><button class="btn sm" data-act="tplNew">${ic('plus', 'sm')} ${t('tplNew')}</button></div>
+    ${list.length ? list.map((x) => `<div class="list-item tap" data-act="tplOpen" data-id="${x.id}"><div class="ic-sq">${ic('clip', 'sm')}</div><div class="grow"><b>${esc(x.name || t('tplUntitled'))}</b><div class="tiny muted">${x.days.length} ${plural(x.days.length, 'dayPl')} · ${x.days.map((d, i) => esc(dayTitle(d, i))).join(', ')}</div></div>${ic('chev')}</div>`).join('')
+      : `<div class="empty"><div class="ic">${ic('clip')}</div>${t('tplEmpty')}</div>`}</div>`;
+}
+A.tplNew = () => { S.templates = S.templates || []; const tp = { id: BACKEND ? uuid4() : rid('t'), name: '', days: [{ name: '', items: [] }] }; S.templates.push(tp); AD.tplId = tp.id; save(); render(); setTimeout(() => { const i = $('[data-ch="tplName"]'); if (i) i.focus(); }, 30); };
+A.tplOpen = (el) => { AD.tplId = el.dataset.id; render(); window.scrollTo(0, 0); };
+A.tplClose = () => { AD.tplId = null; render(); };
+IN.tplName = (el) => { const tp = curTpl(); if (tp) { tp.name = el.value; save(); } };
+A.tplDup = () => { const tp = curTpl(); if (!tp) return; const c = JSON.parse(JSON.stringify(tp)); c.id = BACKEND ? uuid4() : rid('t'); c.name = (tp.name || t('tplUntitled')) + ' (2)'; S.templates.push(c); AD.tplId = c.id; save(); toast(t('saved')); render(); };
+A.tplDel = () => { if (!confirm(t('confirmDelete'))) return; S.templates = (S.templates || []).filter((x) => x.id !== AD.tplId); AD.tplId = null; save(); render(); };
+/* student → program: copy a template's days (independent copy: editing it later never touches the template) */
+A.tplPickFor = () => {
+  const list = S.templates || [];
+  openSheet(`<h2 style="margin-bottom:4px">${t('useTemplate')}</h2><p class="small muted" style="margin:0 0 12px">${t('tplCopyNote')}</p>
+    ${list.length ? list.map((x) => `<div class="list-item"><div class="grow"><b>${esc(x.name || t('tplUntitled'))}</b><div class="tiny muted">${x.days.length} ${plural(x.days.length, 'dayPl')} · ${x.days.map((d, i) => esc(dayTitle(d, i))).join(', ')}</div></div><button class="btn sm ghost" data-act="tplApply" data-id="${x.id}" data-mode="add">${t('tplAdd')}</button><button class="btn sm" data-act="tplApply" data-id="${x.id}" data-mode="replace">${t('tplReplace')}</button></div>`).join('')
+      : `<div class="empty small">${t('tplEmpty')}</div><button class="btn block ghost" data-act="tplGoLib">${t('tplGoLib')}</button>`}`);
+};
+A.tplApply = (el) => {
+  const u = curUser(), tp = (S.templates || []).find((x) => x.id === el.dataset.id); if (!u || !tp) return;
+  const days = JSON.parse(JSON.stringify(tp.days || []));
+  const p = u.program;
+  if (el.dataset.mode === 'replace') {
+    if (p.days.length && !confirm(t('tplReplaceConfirm'))) return;
+    p.days = days; p.schedule = p.schedule.map((x) => (x >= 0 && x < days.length ? x : -1));
+  } else p.days = p.days.concat(days);
+  save(); closeSheet(); toast(t('tplApplied', { n: tp.name || t('tplUntitled') })); render();
+};
+A.tplGoLib = () => { closeSheet(); AD.tab = 'templates'; AD.tplId = null; go('#/admin'); render(); };
 
 /* menu builder */
 function foodOptions(sel) {
@@ -167,13 +256,36 @@ function auMenu(u) {
     <div class="card row wrap between"><div><div class="label">${esc(tArr('weekdays')[d])}</div><div class="big num" style="font-size:26px;margin-top:4px">${fmtNum(tot.kcal)} <small>/ ${fmtNum(tg.kcal)} ${t('kcal')}</small></div><div class="small muted num">${t('pShort')} ${fmtNum(tot.p)}/${fmtNum(tg.p)} · ${t('fShort')} ${fmtNum(tot.f)}/${fmtNum(tg.f)} · ${t('cShort')} ${fmtNum(tot.c)}/${fmtNum(tg.c)} ${t('g')}</div></div>
       <div class="row wrap"><span class="small muted">${t('copyDayTo')}</span><select class="input" id="copy-to" style="width:auto;min-height:38px;padding:6px 10px"><option value="all">${t('allDays')}</option>${tArr('weekdays').map((w, i) => i === d ? '' : `<option value="${i}">${esc(w)}</option>`).join('')}</select><button class="btn sm" data-act="copyDay">${ic('copy', 'sm')} ${t('copy')}</button></div></div>
     <div class="adm-grid" style="grid-template-columns:repeat(auto-fit,minmax(320px,1fr))">${MEALS.map((k) => `<div class="card" style="margin:0"><div class="row between" style="margin-bottom:10px"><h3>${t('meal_' + k)}</h3><span class="small muted num">${fmtNum(sum((m[k] || []).map((it) => nutr(it.fid, it.g).kcal)))} ${t('kcal')}</span></div>
-      ${(m[k] || []).map((it, j) => `<div class="menu-it"><select class="input" data-ch="mnSet" data-m="${k}" data-j="${j}" data-k="fid">${foodOptions(it.fid)}</select><input class="input" inputmode="numeric" data-ch="mnSet" data-m="${k}" data-j="${j}" data-k="g" value="${it.g}"><span class="small muted num">${fmtNum(nutr(it.fid, it.g).kcal)}</span><button class="icon-btn sm" data-act="mnDel" data-m="${k}" data-j="${j}" aria-label="${esc(t('delete'))}">${ic('x', 'sm')}</button></div>`).join('')}
+      ${(m[k] || []).map((it, j) => `<div class="menu-it"><button class="input food-pick" data-act="mnPick" data-m="${k}" data-j="${j}" title="${esc(t('searchFood'))}"><span>${esc(food(it.fid) ? foodName(food(it.fid)) : it.fid)}</span>${ic('search', 'sm')}</button><input class="input" inputmode="numeric" data-ch="mnSet" data-m="${k}" data-j="${j}" data-k="g" value="${it.g}"><span class="small muted num">${fmtNum(nutr(it.fid, it.g).kcal)}</span><button class="icon-btn sm" data-act="mnDel" data-m="${k}" data-j="${j}" aria-label="${esc(t('delete'))}">${ic('x', 'sm')}</button></div>`).join('')}
       <button class="btn sm ghost" data-act="mnAdd" data-m="${k}">${ic('plus', 'sm')} ${t('addFoodItem')}</button></div>`).join('')}</div>`;
 }
 const menuOf = () => { const u = curUser(); u.menu[AD.menuDay] = u.menu[AD.menuDay] || { b: [], l: [], d: [], s: [] }; return u.menu[AD.menuDay]; };
 A.menuDay = (el) => { AD.menuDay = Number(el.dataset.v); render(); };
 IN.mnSet = (el) => { const it = menuOf()[el.dataset.m][Number(el.dataset.j)]; it[el.dataset.k] = el.dataset.k === 'g' ? Math.max(0, num(el.value) || 0) : el.value; save(); render(); };
-A.mnAdd = (el) => { const m = menuOf(); (m[el.dataset.m] = m[el.dataset.m] || []).push({ fid: 'chicken_breast', g: 150 }); save(); render(); };
+A.mnAdd = (el) => openFoodPicker(el.dataset.m, -1);
+A.mnPick = (el) => openFoodPicker(el.dataset.m, Number(el.dataset.j));
+/* coach food search: type a name (az/ru/en or brand), filter by category, tap to add or replace */
+function fpListHtml() {
+  const P = AD.fp; let list = searchFoods(P.q); if (P.cat !== 'all') list = list.filter((f) => f.cat === P.cat);
+  if (!list.length) return `<div class="empty small">${t('nothingFound')}</div>`;
+  return list.slice(0, 80).map((f) => `<div class="list-item tap" data-act="fpPick" data-id="${f.id}"><div class="grow"><div style="font-weight:650">${esc(foodName(f))}${f.brand ? ' <span class="pill">' + t('brandPill') + '</span>' : ''}${f.recipe ? ' <span class="pill">' + t('approx') + '</span>' : ''}</div><div class="tiny muted num">${fmtNum(f.kcal)} ${t('kcal')} · ${t('pShort')} ${fmtS(f.p)} · ${t('fShort')} ${fmtS(f.f)} · ${t('cShort')} ${fmtS(f.c)} / 100 ${t('g')}${f.portion ? ' · ' + esc(f.portion.n[lang()]) + ' = ' + f.portion.g + ' ' + t('g') : ''}</div></div>${ic('plus', 'sm')}</div>`).join('') + (list.length > 80 ? `<p class="tiny muted">${t('refineSearch', { n: list.length })}</p>` : '');
+}
+function openFoodPicker(meal, j) {
+  AD.fp = { meal, j, q: '', cat: 'all' };
+  openSheet(`<div class="row between" style="margin-bottom:12px"><h2>${t(j < 0 ? 'addFoodItem' : 'changeFood')}</h2><span class="pill">${t('meal_' + meal)}</span></div>
+    <div class="input-wrap" style="margin-bottom:10px"><input class="input" id="fp-q" data-in="fpSearch" placeholder="${esc(t('searchFood'))}" autocomplete="off"><span class="suffix-btn">${ic('search')}</span></div>
+    <div class="chips scroll" id="fp-cats" style="margin:0 -18px 6px;padding:0 18px 2px">${['all'].concat(FOOD_CATS).map((c) => `<button class="chip${c === 'all' ? ' on' : ''}" data-act="fpCat" data-v="${c}">${t(c === 'all' ? 'all' : 'fc_' + c)}</button>`).join('')}</div>
+    <div id="fp-list">${fpListHtml()}</div>`, { wide: true });
+  setTimeout(() => { const i = $('#fp-q'); if (i) i.focus(); }, 60);
+}
+IN.fpSearch = (el) => { AD.fp.q = el.value; $('#fp-list').innerHTML = fpListHtml(); };
+A.fpCat = (el) => { AD.fp.cat = el.dataset.v; $$('#fp-cats .chip').forEach((c) => c.classList.toggle('on', c === el)); $('#fp-list').innerHTML = fpListHtml(); };
+A.fpPick = (el) => {
+  const f = food(el.dataset.id), P = AD.fp, m = menuOf(); if (!f || !P) return;
+  m[P.meal] = m[P.meal] || [];
+  if (P.j < 0) m[P.meal].push({ fid: f.id, g: f.portion ? f.portion.g : 100 }); else m[P.meal][P.j].fid = f.id;
+  save(); closeSheet(); render();
+};
 A.mnDel = (el) => { menuOf()[el.dataset.m].splice(Number(el.dataset.j), 1); save(); render(); };
 A.copyDay = () => {
   const u = curUser(), src = JSON.stringify(menuOf()), to = $('#copy-to').value;

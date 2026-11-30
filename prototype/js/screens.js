@@ -61,7 +61,7 @@ function regStepHtml() {
     ${[0, 1, 2, 3, 4].map((i) => `<div class="opt${r.activity === i ? ' on' : ''}" data-act="regAct" data-v="${i}"><div class="grow"><b>${t('act' + i)}</b><div class="small muted">${t('act' + i + 'd')}</div></div></div>`).join('')}
     <div class="label" style="margin:16px 0 8px">${t('goal')}</div>
     ${seg('regGoal', r.goal, [['lose', t('goalLose')], ['maintain', t('goalKeep')], ['gain', t('goalGain')]])}
-    ${r.goal !== 'maintain' ? `<div class="label" style="margin:14px 0 8px">${t('pace')}</div>${seg('regPace', r.pace, (r.goal === 'lose' ? [0.25, 0.5, 0.75, 1] : [0.25, 0.5]).map((v) => [v, fmtS(v, 2) + ' ' + t('kgWk')]))}` : ''}
+    ${r.goal !== 'maintain' ? `<div class="label" style="margin:14px 0 8px">${t('pace')} · ${t('kgWk')}</div><div class="seg-fit">${seg('regPace', r.pace, (r.goal === 'lose' ? [0.25, 0.5, 0.75, 1] : [0.25, 0.5]).map((v) => [v, fmtS(v, 2) + ' ' + t('kg')]))}</div>` : ''}
     <div class="row between" style="margin:18px 0 8px"><div class="label">${t('measOpt')}</div>${r.skipMeas ? `<button class="link small" data-act="regMeasShow">${t('add')}</button>` : `<button class="link small" data-act="regSkipMeas">${t('skip')}</button>`}</div>
     ${r.skipMeas ? `<p class="small muted" style="margin:0 0 8px">${t('measSkipped')}</p>` : `<div class="grid3">${['neck', 'waist', 'hips', 'chest', 'arm', 'thigh'].map((k) => `<label class="field"><span>${t('m_' + k)}</span><input class="input" inputmode="decimal" data-in="regMeas" data-k="${k}" value="${esc(r.meas[k] || '')}" placeholder="${t('cm')}"></label>`).join('')}</div>`}
     <div class="sep"></div>
@@ -221,11 +221,12 @@ function progressPanel(u) {
       if (Math.abs(d) < eps) delta = '<span class="delta faint">—</span>';
       else { const good = dir === 0 ? null : (d > 0) === (dir > 0); delta = '<span class="delta ' + (good == null ? 'faint' : good ? 'good' : 'bad') + '">' + ic(d > 0 ? 'arrowUp' : 'arrowDown', 'sm') + fmtS(Math.abs(d), dec === 0 ? 1 : dec) + '</span>'; }
     }
-    const show = (v) => (v == null ? '—' : (k === 'bf' ? '≈' + fmtS(v, 0) + '% <span class="tiny faint">±3</span>' : fmtS(v, dec) + (unit ? ' <span class="tiny faint">' + unit + '</span>' : '')));
-    return `<div class="metric"><div class="label">${t('pm_' + k)}</div><div class="v num">${show(vb)} ${delta}</div><div class="from num">${t('week1')}: ${va == null ? '—' : (k === 'bf' ? '≈' + fmtS(va, 0) + '%' : fmtS(va, dec))}</div></div>`;
+    const show = (v) => (v == null ? '—' : (k === 'bf' ? '≈' + fmtS(v, 0) + '% <span class="tiny faint">±' + (b.bfErr || 3) + '</span>' : fmtS(v, dec) + (unit ? ' <span class="tiny faint">' + unit + '</span>' : '')));
+    const cat = k === 'bmi' && b.bmiCat ? `<div class="tiny ${b.bmiCat === 'bmiNormal' ? 'good-t' : 'warn-t'}" style="font-weight:650">${t(b.bmiCat)}</div>` : k === 'bf' && b.bfCat ? `<div class="tiny muted" style="font-weight:650">${t(b.bfCat)}</div>` : k === 'whtr' && b.whtrCat ? `<div class="tiny ${b.whtrCat === 'whtrOk' ? 'good-t' : 'warn-t'}" style="font-weight:650">${t(b.whtrCat)}</div>` : '';
+    return `<div class="metric"><div class="label">${t('pm_' + k)}</div><div class="v num">${show(vb)} ${delta}</div>${cat}<div class="from num">${t('week1')}: ${va == null ? '—' : (k === 'bf' ? '≈' + fmtS(va, 0) + '%' : fmtS(va, dec))}</div></div>`;
   }).join('');
   const inner = `<div class="card-h"><div><div class="label">${t('progressTitle')}</div><h3 style="margin-top:4px">${t('week1Now')}</h3></div>${ic('chart')}</div><div class="metrics">${tiles}</div>
-    ${b.bf == null ? `<p class="tiny muted" style="margin:12px 0 0">${t('bfHint')}</p>` : `<p class="tiny muted" style="margin:12px 0 0">${t('bfNote')}</p>`}`;
+    <p class="tiny muted" style="margin:12px 0 0">${b.bf == null || b.bfMethod === 'bmi' ? t('bfHint') : t('bfMethodNote', { m: t('bfm_' + b.bfMethod) })}</p>`;
   if (student) return '<div class="card">' + inner + '</div>';
   return `<div class="card locked"><div class="blur">${inner}</div><div class="lock-over"><div class="lock-badge">${ic('lock')}</div><h3>${t('lockedTitle')}</h3><p class="small muted" style="margin:0;max-width:260px">${t('lockedSub')}</p><button class="btn" data-act="subscribe">${t('coachSub')}</button></div></div>`;
 }
@@ -564,16 +565,18 @@ A.progEx = (el) => { UI.progEx = el.dataset.v; render(); };
 
 /* exercise catalog sheet */
 function catalogHtml() {
-  const list = searchEx(UI.cat.q, UI.cat.c);
-  return list.length ? list.map((e) => `<div class="list-item tap" data-act="pickEx" data-id="${e.id}">${exImg(e)}<div class="grow"><div style="font-weight:650">${esc(exName(e))}</div><div class="small muted">${t('cat_' + e.cat)} · ${t('reg_' + e.region)}</div></div>${ic('plus')}</div>`).join('') : `<div class="empty">${t('nothingFound')}</div>`;
+  const list = searchEx(UI.cat.q, UI.cat.c).filter((e) => !UI.cat.e || UI.cat.e === 'all' || (e.eq || 'none') === UI.cat.e).sort((a, b) => exName(a).localeCompare(exName(b)));
+  return list.length ? list.map((e) => `<div class="list-item tap" data-act="pickEx" data-id="${e.id}">${exImg(e)}<div class="grow"><div style="font-weight:650">${esc(exName(e))}</div><div class="small muted">${t('eq_' + (e.eq || 'none'))} · ${t('reg_' + e.region)}</div></div>${ic('plus')}</div>`).join('') : `<div class="empty">${t('nothingFound')}</div>`;
 }
 A.openCatalog = () => {
-  UI.cat = { q: '', c: 'all' };
+  UI.cat = { q: '', c: 'all', e: 'all' };
   openSheet(`<h2 style="margin-bottom:12px">${t('catalog')}</h2>
     <div class="input-wrap" style="margin-bottom:10px"><input class="input" id="cat-q" data-in="catSearch" placeholder="${esc(t('searchEx'))}" autocomplete="off"><span class="suffix-btn">${ic('search')}</span></div>
     <div class="chips scroll" id="cat-chips" style="margin:0 -18px 6px;padding:0 18px 2px">${['all', 'strength', 'bodyweight', 'time', 'cardio'].map((c) => `<button class="chip${c === 'all' ? ' on' : ''}" data-act="catFilter" data-v="${c}">${t('cat_' + c)}</button>`).join('')}</div>
+    <div class="chips scroll" id="cat-eq" style="margin:0 -18px 6px;padding:0 18px 2px">${['all'].concat(EQ_ORDER.filter((q) => EXERCISES.some((e) => (e.eq || 'none') === q))).map((q) => `<button class="chip${q === 'all' ? ' on' : ''}" data-act="catEq" data-v="${q}">${t(q === 'all' ? 'all' : 'eq_' + q)}</button>`).join('')}</div>
     <div id="cat-list">${catalogHtml()}</div>`);
 };
+A.catEq = (el) => { UI.cat.e = el.dataset.v; $$('#cat-eq .chip').forEach((c) => c.classList.toggle('on', c === el)); $('#cat-list').innerHTML = catalogHtml(); };
 IN.catSearch = (el) => { UI.cat.q = el.value; $('#cat-list').innerHTML = catalogHtml(); };
 A.catFilter = (el) => { UI.cat.c = el.dataset.v; $$('#cat-chips .chip').forEach((c) => c.classList.toggle('on', c === el)); $('#cat-list').innerHTML = catalogHtml(); };
 A.pickEx = (el) => { closeSheet(); UI.log = null; go('#/flog/' + el.dataset.id); };
@@ -758,8 +761,10 @@ function scrProfile(u) {
       <div class="set-row">${ic('globe')}<span class="grow">${t('language')}</span></div>${seg('setLang', lang(), [['az', 'Azərbaycan'], ['ru', 'Русский'], ['en', 'English']])}
       <div class="set-row" style="margin-top:8px">${ic('moon')}<span class="grow">${t('theme')}</span></div>${seg('setTheme', theme, [['light', t('themeLight')], ['dark', t('themeDark')], ['system', t('themeSystem')]])}
       <div class="set-row" style="margin-top:8px">${ic('bell')}<span class="grow">${t('notifications')}</span><button class="toggle${u.notif !== false ? ' on' : ''}" data-act="toggleNotif" aria-label="${esc(t('notifications'))}"></button></div>
+      ${u.notif !== false && 'Notification' in window && Notification.permission !== 'granted' ? `<div class="notif-hint"><p class="tiny muted" style="margin:0 0 8px">${t('notifPhoneHint')}</p>${Notification.permission === 'default' ? `<button class="btn sm ghost" data-act="notifAllow">${ic('bell', 'sm')} ${t('notifAllow')}</button>` : `<span class="tiny warn-t">${t('notifDenied')}</span>`}</div>` : ''}
       <div class="set-row tap" data-act="changePw">${ic('lock')}<span class="grow">${t('changePw')}</span>${ic('chev')}</div>
     </div>
+    ${bodyCard(u)}
     <div class="card">
       <div class="label" style="margin-bottom:8px">${t('myData')}</div>
       <div class="grid2 small">
@@ -772,8 +777,56 @@ function scrProfile(u) {
     <p class="foot-note">${t(BACKEND ? 'protoNoteBe' : 'protoNote')}</p>
   </div>`;
 }
+/* after the coach reset the password: the student must choose a new one before using the app */
+function scrForcePw(u) {
+  return `<div class="view auth"><div class="logo">${logoMark(56)}${langChips()}</div>
+    <div class="card solid" style="margin-top:28px"><h2 style="margin-bottom:6px">${t('newPwTitle')}</h2><p class="small muted" style="margin:0 0 14px">${t('newPwSub', { name: esc(u.profile.first || '') })}</p>
+      <label class="field"><span>${t('newPw')}</span><div class="input-wrap"><input class="input" id="fp-pw" type="${UI.showPw ? 'text' : 'password'}" autocomplete="new-password" placeholder="${esc(t('pwMin'))}"><button class="suffix-btn" type="button" data-act="togglePw">${ic(UI.showPw ? 'eyeOff' : 'eye')}</button></div></label>
+      <label class="field"><span>${t('pwConfirm')}</span><input class="input" id="fp-pw2" type="${UI.showPw ? 'text' : 'password'}" autocomplete="new-password" data-enter="forcePwSave"></label>
+      <div id="fp-err" class="err-text"></div>
+      <button class="btn block" data-act="forcePwSave">${t('save')}</button>
+      <button class="btn block line" style="margin-top:10px" data-act="logout">${ic('logout', 'sm')} ${t('logout')}</button></div></div>`;
+}
+A.forcePwSave = async () => {
+  const u = me(), a = $('#fp-pw').value, b = $('#fp-pw2').value, err = $('#fp-err');
+  if (a.length < 6) { err.textContent = t('errPwShort'); return; }
+  if (a !== b) { err.textContent = t('errPwMatch'); return; }
+  const btn = $('[data-act="forcePwSave"]'); if (btn) btn.disabled = true;
+  if (BACKEND) { const ok = await beSetNewPw(a, err); if (btn) btn.disabled = false; if (!ok) return; }
+  else { u.salt = rid('s'); u.pw = await hashPw(u.salt, a); delete u.mustChangePw; save(); }
+  toast(t('pwChanged')); go('#/home'); render();
+};
+/* body metrics: BMI with scale, healthy weight range, body fat (best method), lean mass, FFMI, waist ratios, energy */
+function bodyCard(u, opts) {
+  const o = opts || {};
+  const w = currentWeight(u), b = bodySnapshot(u, w, latestMeas(u)), tg = targets(u);
+  if (!b.bmi) return '';
+  const lo = 15, hi = 40, pos = clamp((b.bmi - lo) / (hi - lo) * 100, 0, 100);
+  const segs = [[15, 18.5, 'u'], [18.5, 25, 'n'], [25, 30, 'o'], [30, 40, 'b']].map((s) => `<i class="bs-${s[2]}" style="width:${((s[1] - s[0]) / (hi - lo) * 100).toFixed(1)}%"></i>`).join('');
+  const toRange = w < b.healthyMin ? b.healthyMin - w : w > b.healthyMax ? w - b.healthyMax : 0;
+  const row = (k, v, extra) => `<div class="bm-row"><span class="muted">${k}</span><b class="num">${v}</b>${extra ? `<span class="tiny muted">${extra}</span>` : '<span></span>'}</div>`;
+  const good = b.bmiCat === 'bmiNormal';
+  return `<div class="card">
+    <div class="card-h"><div><div class="label">${t('bodyMetrics')}</div><h3 style="margin-top:4px">${t('bmiTitle')}</h3></div>${ic('scale')}</div>
+    <div class="row between" style="align-items:flex-end"><div class="big num">${fmtS(b.bmi, 1)}</div><span class="pill ${good ? 'good' : 'warn'}">${t(b.bmiCat)}</span></div>
+    <div class="bmi-scale"><div class="bs-bar">${segs}</div><span class="bs-mk" style="left:${pos.toFixed(1)}%"></span><div class="bs-lbl"><span>15</span><span style="left:${((18.5 - lo) / (hi - lo) * 100).toFixed(1)}%">18,5</span><span style="left:${((25 - lo) / (hi - lo) * 100).toFixed(1)}%">25</span><span style="left:${((30 - lo) / (hi - lo) * 100).toFixed(1)}%">30</span><span style="left:100%">40</span></div></div>
+    <p class="small" style="margin:14px 0 0">${t('healthyRange', { a: fmtS(b.healthyMin, 1), b: fmtS(b.healthyMax, 1) })}${toRange ? ' · ' + t(w > b.healthyMax ? 'aboveRange' : 'belowRange', { n: fmtS(toRange, 1) }) : ' · ' + t('inRange')}</p>
+    <div class="sep"></div>
+    ${row(t('pm_bf'), b.bf == null ? '—' : '≈' + fmtS(b.bf, 1) + '%', b.bf == null ? '' : '±' + b.bfErr + ' · ' + t(b.bfCat))}
+    ${row(t('fatMass'), b.fatKg == null ? '—' : fmtS(b.fatKg, 1) + ' ' + t('kg'), '')}
+    ${row(t('pm_ffm'), b.ffm == null ? '—' : fmtS(b.ffm, 1) + ' ' + t('kg'), '')}
+    ${row('FFMI', b.ffmi == null ? '—' : fmtS(b.ffmi, 1), b.ffmiNorm ? t('ffmiNorm', { n: fmtS(b.ffmiNorm, 1) }) : '')}
+    ${row(t('pm_whtr'), b.whtr == null ? '—' : fmtS(b.whtr, 2), b.whtrCat ? t(b.whtrCat) : t('needWaist'))}
+    ${row(t('whr'), b.whr == null ? '—' : fmtS(b.whr, 2), b.whr == null ? t('needHips') : (b.whr >= (u.profile.sex === 'm' ? 0.9 : 0.85) ? t('whrRisk') : t('whrOk')))}
+    ${row('BMI Prime', fmtS(b.bmiPrime, 2), '')}
+    ${row(t('bmrShort'), fmtNum(tg.bmr) + ' ' + t('kcal'), t('tdeeShort') + ' ' + fmtNum(tg.tdee))}
+    <p class="tiny muted" style="margin:10px 0 0">${b.bfMethod ? t('bfm_' + b.bfMethod) + '. ' : ''}${t(b.bfMethod === 'bmi' || !b.bfMethod ? 'bfHint' : 'bodyNote')}</p>
+    ${o.admin ? '' : (b.bfMethod === 'bmi' ? `<button class="btn sm ghost" style="margin-top:10px" data-act="go" data-to="#/checkin">${ic('clip', 'sm')} ${t('addMeasures')}</button>` : '')}
+  </div>`;
+}
 A.setTheme = (el) => { S.prefs.theme = el.dataset.v; save(); render(); };
-A.toggleNotif = () => { const u = me(); u.notif = u.notif === false; save(); render(); };
+A.toggleNotif = async () => { const u = me(); u.notif = u.notif === false; save(); render(); if (u.notif) { const ok = await askNotifyPermission(); if (ok) toast(t('notifOn')); } };
+A.notifAllow = async () => { const ok = await askNotifyPermission(); toast(t(ok ? 'notifOn' : 'notifDenied'), ok ? '' : 'err'); render(); };
 A.logout = async () => {
   UI.log = null; UI.ci = null;
   if (BACKEND) { await beLogout(); go('#/'); render(); return; }
@@ -818,7 +871,7 @@ function epHtml() {
     <div class="grid2"><label class="field"><span>${t('heightCm')}</span><input class="input" inputmode="decimal" id="ep-h" value="${esc(p.height)}"></label><label class="field"><span>${t('weightKg')}</span><input class="input" inputmode="decimal" id="ep-w" value="${esc(inNum(currentWeight(u)))}"></label></div>
     <label class="field"><span>${t('activity')}</span><select class="input" id="ep-act">${[0, 1, 2, 3, 4].map((i) => `<option value="${i}"${e.activity === i ? ' selected' : ''}>${t('act' + i)}</option>`).join('')}</select></label>
     <div class="field"><span>${t('goal')}</span>${seg('epGoal', e.goal, [['lose', t('goalLose')], ['maintain', t('goalKeep')], ['gain', t('goalGain')]])}</div>
-    ${e.goal !== 'maintain' ? `<div class="field"><span>${t('pace')}</span>${seg('epPace', e.pace, (e.goal === 'lose' ? [0.25, 0.5, 0.75, 1] : [0.25, 0.5]).map((v) => [v, fmtS(v, 2) + ' ' + t('kgWk')]))}</div>` : ''}
+    ${e.goal !== 'maintain' ? `<div class="field"><span>${t('pace')} · ${t('kgWk')}</span><div class="seg-fit">${seg('epPace', e.pace, (e.goal === 'lose' ? [0.25, 0.5, 0.75, 1] : [0.25, 0.5]).map((v) => [v, fmtS(v, 2) + ' ' + t('kg')]))}</div></div>` : ''}
     <button class="btn block" data-act="saveProfile">${t('save')}</button>`;
 }
 function epKeep(fn) { const ids = ['ep-first', 'ep-last', 'ep-dob', 'ep-h', 'ep-w', 'ep-act']; const v = {}; ids.forEach((i) => { v[i] = $('#' + i).value; }); fn(); setSheet(epHtml()); ids.forEach((i) => { $('#' + i).value = v[i]; }); }

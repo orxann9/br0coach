@@ -9,15 +9,16 @@ const BE = {
   sb: null, uid: null, email: null, role: null, // role: 'user' | 'admin'
   booting: BACKEND, bootError: false,
   synced: {}, // uid -> { u: stable JSON of userPart, c: stable JSON of coachPart }
+  tplSynced: {}, // template id -> stable JSON (admin only)
   bcSynced: {}, // broadcast id -> true (rows known on the server)
   timer: null, saving: null, again: false, failed: false,
   refreshing: null, lastRefresh: 0, busy: 0,
   urls: {}, signQueue: [], signTimer: null, // signed photo URLs: path -> { url, exp }
-  pendingReg: null, previewWarned: false
+  pendingReg: null, previewWarned: false, mustChange: false
 };
 
 /* ---------- document split / merge ---------- */
-const COACH_KEYS = ['coach_id', 'approved', 'approvedAt', 'rejectedAt', 'reqDoneAt', 'payments', 'override', 'program', 'menu'];
+const COACH_KEYS = ['coach_id', 'approved', 'approvedAt', 'rejectedAt', 'reqDoneAt', 'payments', 'override', 'program', 'menu', 'daysAdj', 'pwReset'];
 const SPLIT_KEYS = ['chat', 'notes', 'checkins']; // owned by both sides, split item by item
 const NO_DOC_KEYS = ['id', 'uid', 'login', 'salt', 'pw', 'demo']; // local-only / derived from columns
 function splitUser(u) {
@@ -120,13 +121,14 @@ async function beBoot() {
 A.beRetry = () => beBoot();
 function beReset() {
   clearTimeout(BE.timer); BE.timer = null;
-  BE.uid = BE.email = BE.role = null; BE.synced = {}; BE.bcSynced = {}; BE.failed = false; BE.urls = {}; BE.previewWarned = false;
+  BE.uid = BE.email = BE.role = null; BE.synced = {}; BE.bcSynced = {}; BE.tplSynced = {}; S.templates = []; BE.failed = false; BE.urls = {}; BE.previewWarned = false; BE.mustChange = false;
   S.users = []; S.broadcasts = []; S.requests = []; S.session = null;
 }
 /* after sign-in / sign-up / restored session */
 async function beStart(session) {
   BE.uid = session.user.id; BE.email = session.user.email;
   BE.role = session.user.app_metadata && session.user.app_metadata.role === 'admin' ? 'admin' : 'user';
+  BE.mustChange = BE.role === 'user' && !!(session.user.user_metadata && session.user.user_metadata.must_change_pw);
   await beLoad();
   if (BE.role === 'user' && !S.users.length) {
     // no user_docs row yet (just signed up, or the insert after sign-up failed): create it
@@ -141,7 +143,9 @@ async function beStart(session) {
   }
   S.session = BE.role === 'admin' ? { admin: true } : { userId: S.users[0].id };
 }
-function beApply(users, crows, brows) {
+const tplData = (tp) => ({ name: tp.name || '', days: tp.days || [] });
+function beApply(users, crows, brows, trows) {
+  if (trows) { BE.tplSynced = {}; S.templates = trows.map((r) => { const d = r.data || {}; const tp = { id: r.id, name: d.name || '', days: d.days || [] }; BE.tplSynced[r.id] = stableStr(tplData(tp)); return tp; }); }
   const byC = {}; (crows || []).forEach((c) => { byC[c.id] = c; });
   S.users = (users || []).slice().sort((a, b) => a.short_id - b.short_id).map((r) => mergeUser(r, byC[r.id]));
   BE.synced = {};
@@ -157,12 +161,12 @@ async function beLoad() {
   const sb = BE.sb;
   let q;
   if (BE.role === 'admin') {
-    q = await Promise.all([sb.from('user_docs').select('id,short_id,login,data'), sb.from('coach_docs').select('id,coach_id,data'), sb.from('broadcasts').select('id,created_at,audience,target,data').order('created_at')]);
+    q = await Promise.all([sb.from('user_docs').select('id,short_id,login,data'), sb.from('coach_docs').select('id,coach_id,data'), sb.from('broadcasts').select('id,created_at,audience,target,data').order('created_at'), sb.from('templates').select('id,data,updated_at').order('updated_at')]);
   } else {
     q = await Promise.all([sb.from('user_docs').select('id,short_id,login,data').eq('id', BE.uid), sb.from('coach_docs').select('id,coach_id,data').eq('id', BE.uid), sb.from('broadcasts').select('id,created_at,audience,target,data').order('created_at')]);
   }
   const err = q.find((x) => x.error); if (err) throw err.error;
-  beApply(q[0].data, q[1].data, q[2].data);
+  beApply(q[0].data, q[1].data, q[2].data, q[3] ? q[3].data : null);
 }
 
 /* login screen → Supabase */
@@ -203,6 +207,24 @@ async function beLogout() {
   try { await beFlush(); } catch (e) { /* keep going */ }
   const sb = BE.sb; beReset();
   try { await sb.auth.signOut(); } catch (e) { /* local session is cleared anyway */ }
+}
+/* coach: temporary password via the admin-reset-password Edge Function → { password, login } */
+async function beResetPw(uid) {
+  beBusy(1);
+  try {
+    const { data, error } = await BE.sb.functions.invoke('admin-reset-password', { body: { uid } });
+    if (error || !data || !data.password) throw error || new Error('no password');
+    return data;
+  } finally { beBusy(-1); }
+}
+/* student after a reset: set own password and clear the flag */
+async function beSetNewPw(pw, errEl) {
+  beBusy(1);
+  try {
+    const { error } = await BE.sb.auth.updateUser({ password: pw, data: { must_change_pw: false } });
+    if (error) { errEl.textContent = /password/i.test(error.message || '') ? t('errPwShort') : t('errNet'); return false; }
+    BE.mustChange = false; return true;
+  } catch (e) { errEl.textContent = t('errNet'); return false; } finally { beBusy(-1); }
 }
 async function beChangePw(oldPw, newPw, errEl) {
   beBusy(1);
@@ -266,6 +288,14 @@ async function beWrite() {
       run(sb.from('broadcasts').insert({ id: b.id, audience: b.audience, target: tu ? tu.uid : null, data: { text: b.text, image: b.image || null, promo: !!b.promo, date: b.date } }), () => { BE.bcSynced[b.id] = true; });
     });
     Object.keys(BE.bcSynced).forEach((id) => { if (!have[id]) run(sb.from('broadcasts').delete().eq('id', id), () => { delete BE.bcSynced[id]; }); });
+    const tHave = {};
+    (S.templates || []).forEach((tp) => {
+      if (!isUuid(tp.id)) tp.id = uuid4();
+      tHave[tp.id] = true;
+      const s = stableStr(tplData(tp));
+      if (BE.tplSynced[tp.id] !== s) run(sb.from('templates').upsert({ id: tp.id, data: JSON.parse(s), updated_at: nowIso() }, { onConflict: 'id' }), () => { BE.tplSynced[tp.id] = s; });
+    });
+    Object.keys(BE.tplSynced).forEach((id) => { if (!tHave[id]) run(sb.from('templates').delete().eq('id', id), () => { delete BE.tplSynced[id]; }); });
   }
   if (!jobs.length) return true;
   beBusy(1);
@@ -284,12 +314,12 @@ async function beRefresh(force) {
   BE.refreshing = (async () => {
     try {
       if (!(await beFlush())) return; // unsynced local edits: keep them, don't overwrite with server copy
-      const before = stableStr([S.users, S.broadcasts]);
+      const before = stableStr([S.users, S.broadcasts, S.templates]);
       beBusy(1);
       try { await beLoad(); } finally { beBusy(-1); }
       BE.lastRefresh = Date.now();
       if (S.session && S.session.userId && !getUser(S.session.userId)) S.session = BE.role === 'admin' ? { admin: true } : null;
-      if (stableStr([S.users, S.broadcasts]) !== before) renderKeep();
+      if (stableStr([S.users, S.broadcasts, S.templates]) !== before) renderKeep();
     } catch (e) { console.warn('refresh', e); } finally { BE.refreshing = null; }
   })();
   return BE.refreshing;
@@ -313,6 +343,9 @@ if (BACKEND) {
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') beRefresh(); else beFlush(); });
   window.addEventListener('focus', () => beRefresh());
   window.addEventListener('pagehide', () => { beFlush(); });
+  // pick up coach messages / broadcasts without a manual reload (30 s while open, 2 min in background)
+  let pollAt = 0;
+  setInterval(() => { const iv = document.visibilityState === 'visible' ? 30000 : 120000; if (Date.now() - pollAt >= iv) { pollAt = Date.now(); beRefresh(true); } }, 10000);
 }
 
 /* ---------- check-in photos (private bucket `checkins`, path <uid>/<checkinId>-<pose>.jpg) ---------- */

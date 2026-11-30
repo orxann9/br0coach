@@ -20,8 +20,52 @@ const TAB_OF = { home: 'home', bell: 'home', workout: 'workout', log: 'workout',
 function renderNav(active) {
   const nav = $('#nav');
   nav.classList.remove('hidden');
-  nav.innerHTML = NAV.map((n) => `<button class="${active === n[0] ? 'on' : ''}" data-act="go" data-to="#/${n[0]}" aria-label="${esc(t(n[2]))}">${ic(n[1])}<span>${esc(t(n[2]))}</span></button>`).join('');
+  const u = me(), unread = u && u.notif !== false ? unreadCount(u) : 0;
+  nav.innerHTML = NAV.map((n) => `<button class="${active === n[0] ? 'on' : ''}" data-act="go" data-to="#/${n[0]}" aria-label="${esc(t(n[2]))}">${ic(n[1])}<span>${esc(t(n[2]))}</span>${n[0] === 'home' && unread ? '<i class="nav-dot"></i>' : ''}</button>`).join('');
 }
+
+/* ---------- notifications: in-app toast, system notification, home-screen icon badge ----------
+   New unread items (coach chat, broadcasts, approvals…) are detected after every render/refresh. */
+const NT = { seen: null, uid: null };
+function updateBadge(n) {
+  try {
+    if (!('setAppBadge' in navigator)) return;
+    if (n > 0) navigator.setAppBadge(n).catch(() => {}); else navigator.clearAppBadge().catch(() => {});
+  } catch (e) { /* not supported */ }
+}
+function sysNotify(item) {
+  try {
+    if (!('Notification' in window) || Notification.permission !== 'granted') return;
+    const opts = { body: item.text || '', icon: 'assets/app-icon-192.png', badge: 'assets/app-icon-192.png', tag: item.id, data: { route: item.route || '#/bell' } };
+    if (navigator.serviceWorker && navigator.serviceWorker.getRegistration) {
+      navigator.serviceWorker.getRegistration().then((r) => { if (r) r.showNotification('br0coach', opts); else new Notification('br0coach', opts); }).catch(() => {});
+    } else new Notification('br0coach', opts);
+  } catch (e) { /* notifications unavailable */ }
+}
+function checkNotes() {
+  const u = me();
+  if (!u || (S.session && S.session.viaAdmin)) { updateBadge(0); NT.seen = null; return; }
+  const items = u.notif === false ? [] : feed(u).filter((i) => i.unread);
+  updateBadge(items.length);
+  const ids = new Set(items.map((i) => i.id));
+  if (NT.seen && NT.uid === u.id) {
+    const fresh = items.filter((i) => !NT.seen.has(i.id));
+    if (fresh.length) {
+      if (document.visibilityState === 'visible') toast(t('newNote') + ': ' + (fresh[0].text || '').slice(0, 80));
+      else sysNotify(fresh[0]);
+    }
+  }
+  NT.seen = ids; NT.uid = u.id;
+}
+async function askNotifyPermission() {
+  try {
+    if (!('Notification' in window)) { toast(t('notifUnsupported'), 'err'); return false; }
+    if (Notification.permission === 'granted') return true;
+    if (Notification.permission === 'denied') { toast(t('notifDenied'), 'err'); return false; }
+    return (await Notification.requestPermission()) === 'granted';
+  } catch (e) { return false; }
+}
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 let lastRoute = null;
 function render() {
   applyTheme();
@@ -43,6 +87,9 @@ function render() {
     if (!u) { S.session = null; save(); render(); return; }
     if (r.name === 'admin' || !TAB_OF[r.name]) { location.replace('#/home'); return; }
     app.classList.remove('wide');
+    if (!S.session.viaAdmin && (BACKEND ? BE.mustChange : u.mustChangePw)) { // coach reset the password: set a new one first
+      nav.classList.add('hidden'); nav.innerHTML = ''; view.innerHTML = scrForcePw(u); return;
+    }
     let html;
     switch (r.name) {
       case 'bell': html = scrBell(u); break;
@@ -60,6 +107,7 @@ function render() {
     if (r.name === 'home') bindCarousel();
     const pc = $('.chip.on[data-act="progEx"]'); if (pc && pc.parentNode) pc.parentNode.scrollLeft = pc.offsetLeft - 16;
     if (r.name === 'chat') { const c = $('#chat'); if (c) window.scrollTo(0, document.body.scrollHeight); }
+    checkNotes();
   }
   const key = location.hash + '|' + (S.session ? (S.session.admin ? 'a' : S.session.userId) : '-');
   if (key !== lastRoute) {

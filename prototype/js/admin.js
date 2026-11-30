@@ -51,6 +51,8 @@ function approveUser(u) {
   if (BACKEND) u.reqDoneAt = new Date().toISOString(); // closes the person's request (their doc is read-only here)
   else S.requests.filter((r) => r.userId === u.id && r.status === 'pending').forEach((r) => { r.status = 'approved'; });
   pushNote(u, { kind: 'approval', tkey: 'nfApproved', route: '#/profile' });
+  // drafts marked "add to new students" go into an empty program automatically
+  if (!u.program.days.length) (S.templates || []).filter((x) => x.autoNew).forEach((x) => copyTplInto(u, x, 'add'));
 }
 A.reqApprove = (el) => { const r = pendingRequests().find((x) => x.id === el.dataset.id); if (!r) return render(); approveUser(getUser(r.userId)); save(); toast(t('approved')); render(); };
 A.reqReject = (el) => {
@@ -217,12 +219,45 @@ function admTemplates() {
   if (tp) {
     return `<div class="row" style="gap:10px;margin-bottom:12px;flex-wrap:wrap"><button class="icon-btn" data-act="tplClose" aria-label="${esc(t('back'))}">${ic('back')}</button><input class="input grow" data-ch="tplName" value="${esc(tp.name)}" placeholder="${esc(t('tplNamePh'))}" style="font-weight:700;font-size:17px;flex:1 1 200px;min-width:0"><button class="btn sm ghost" data-act="tplDup">${ic('copy', 'sm')} ${t('duplicate')}</button><button class="icon-btn sm" data-act="tplDel" aria-label="${esc(t('delete'))}">${ic('trash', 'sm')}</button></div>
       <p class="small muted" style="margin:-2px 0 12px">${t('tplEditNote')}</p>
+      <div class="card row between" style="flex-wrap:wrap;gap:12px"><div class="consent" data-act="tplAuto" style="margin:0"><span class="check${tp.autoNew ? ' on' : ''}">${ic('check', 'sm')}</span><span><b>${t('tplAutoNew')}</b><br><span class="tiny muted">${t('tplAutoNewSub')}</span></span></div><button class="btn sm" data-act="tplToStudents">${ic('users', 'sm')} ${t('tplToStudents')}</button></div>
       ${daysEditor(tp)}`;
   }
   return `<div class="card"><div class="row between wrap" style="gap:10px;margin-bottom:6px"><div><h3>${t('a_templates')} · ${list.length}</h3><div class="small muted">${t('tplSub')}</div></div><button class="btn sm" data-act="tplNew">${ic('plus', 'sm')} ${t('tplNew')}</button></div>
-    ${list.length ? list.map((x) => `<div class="list-item tap" data-act="tplOpen" data-id="${x.id}"><div class="ic-sq">${ic('clip', 'sm')}</div><div class="grow"><b>${esc(x.name || t('tplUntitled'))}</b><div class="tiny muted">${x.days.length} ${plural(x.days.length, 'dayPl')} · ${x.days.map((d, i) => esc(dayTitle(d, i))).join(', ')}</div></div>${ic('chev')}</div>`).join('')
-      : `<div class="empty"><div class="ic">${ic('clip')}</div>${t('tplEmpty')}</div>`}</div>`;
+    ${list.length ? list.map((x) => `<div class="list-item tap" data-act="tplOpen" data-id="${x.id}"><div class="ic-sq">${ic('clip', 'sm')}</div><div class="grow"><b>${esc(x.name || t('tplUntitled'))}</b>${x.autoNew ? ' <span class="pill good">' + t('tplAutoPill') + '</span>' : ''}<div class="tiny muted">${x.days.length} ${plural(x.days.length, 'dayPl')} · ${x.days.map((d, i) => esc(dayTitle(d, i))).join(', ')}</div></div>${ic('chev')}</div>`).join('')
+      : `<div class="empty"><div class="ic">${ic('clip')}</div>${t('tplEmpty')}</div>`}
+    ${missingDefaults().length ? `<div class="sep"></div><div class="row between" style="flex-wrap:wrap;gap:10px"><div class="small muted" style="max-width:520px">${t('tplDefaultsSub', { n: missingDefaults().length })}</div><button class="btn sm ghost" data-act="tplSeed">${ic('plus', 'sm')} ${t('tplDefaults')}</button></div>` : ''}</div>`;
 }
+/* starter drafts from data/templates.js (only those not in the library yet, matched by name) */
+function missingDefaults() { const have = new Set((S.templates || []).map((x) => (x.name || '').trim().toLowerCase())); return (window.DEFAULT_TEMPLATES || []).filter((d) => !have.has(d.name.toLowerCase())); }
+function fillItem(it) { const e = ex(it.exId) || {}; return Object.assign({ region: e.region || 'upper', step: e.step != null ? e.step : 2.5 }, it); }
+A.tplSeed = () => {
+  const add = missingDefaults(); S.templates = S.templates || [];
+  add.forEach((d) => S.templates.push({ id: BACKEND ? uuid4() : rid('t'), name: d.name, days: JSON.parse(JSON.stringify(d.days)).map((dd) => ({ name: dd.name, items: dd.items.map(fillItem) })) }));
+  save(); toast(t('tplSeeded', { n: add.length })); render();
+};
+A.tplAuto = () => { const tp = curTpl(); if (!tp) return; tp.autoNew = !tp.autoNew; save(); render(); };
+/* copy the open draft to several students at once */
+A.tplToStudents = () => {
+  const tp = curTpl(); if (!tp) return;
+  const list = S.users.slice().sort((a, b) => fullName(a).localeCompare(fullName(b)));
+  AD.tplSel = {};
+  openSheet(`<h2 style="margin-bottom:4px">${t('tplToStudents')}</h2><p class="small muted" style="margin:0 0 12px">${esc(tp.name || t('tplUntitled'))} · ${t('tplCopyNote')}</p>
+    ${list.length ? list.map((u) => `<div class="consent" data-act="tplSelStu" data-id="${u.id}"><span class="check">${ic('check', 'sm')}</span><span><b>${esc(fullName(u))}</b> <span class="tiny faint">${u.id}</span> ${statusPill(status(u))}<br><span class="tiny muted">${u.program.days.length} ${plural(u.program.days.length, 'dayPl')}</span></span></div>`).join('') : `<div class="empty small">${t('a_noUsers')}</div>`}
+    <div class="row" style="gap:8px;margin-top:12px"><button class="btn grow ghost" data-act="tplApplyMany" data-mode="add">${t('tplAdd')}</button><button class="btn grow" data-act="tplApplyMany" data-mode="replace">${t('tplReplace')}</button></div>`, { wide: true });
+};
+A.tplSelStu = (el) => { const id = el.dataset.id; AD.tplSel[id] = !AD.tplSel[id]; el.querySelector('.check').classList.toggle('on', AD.tplSel[id]); };
+function copyTplInto(u, tp, mode) {
+  const days = JSON.parse(JSON.stringify(tp.days || [])).map((d) => ({ name: d.name, items: (d.items || []).map(fillItem) }));
+  const p = u.program;
+  if (mode === 'replace') { p.days = days; p.schedule = p.schedule.map((x) => (x >= 0 && x < days.length ? x : -1)); } else p.days = p.days.concat(days);
+}
+A.tplApplyMany = (el) => {
+  const tp = curTpl(), ids = Object.keys(AD.tplSel || {}).filter((k) => AD.tplSel[k]); if (!tp) return;
+  if (!ids.length) return toast(t('errPickUser'), 'err');
+  if (el.dataset.mode === 'replace' && !confirm(t('tplReplaceConfirm'))) return;
+  ids.forEach((id) => { const u = getUser(id); if (u) copyTplInto(u, tp, el.dataset.mode); });
+  save(); closeSheet(); toast(t('tplAppliedMany', { n: ids.length })); render();
+};
 A.tplNew = () => { S.templates = S.templates || []; const tp = { id: BACKEND ? uuid4() : rid('t'), name: '', days: [{ name: '', items: [] }] }; S.templates.push(tp); AD.tplId = tp.id; save(); render(); setTimeout(() => { const i = $('[data-ch="tplName"]'); if (i) i.focus(); }, 30); };
 A.tplNewHome = () => { AD.tab = 'templates'; go('#/admin'); A.tplNew(); };
 A.tplOpen = (el) => { AD.tplId = el.dataset.id; render(); window.scrollTo(0, 0); };

@@ -143,9 +143,9 @@ async function beStart(session) {
   }
   S.session = BE.role === 'admin' ? { admin: true } : { userId: S.users[0].id };
 }
-const tplData = (tp) => ({ name: tp.name || '', days: tp.days || [] });
+const tplData = (tp) => ({ name: tp.name || '', days: tp.days || [], autoNew: !!tp.autoNew });
 function beApply(users, crows, brows, trows) {
-  if (trows) { BE.tplSynced = {}; S.templates = trows.map((r) => { const d = r.data || {}; const tp = { id: r.id, name: d.name || '', days: d.days || [] }; BE.tplSynced[r.id] = stableStr(tplData(tp)); return tp; }); }
+  if (trows) { BE.tplSynced = {}; S.templates = trows.map((r) => { const d = r.data || {}; const tp = { id: r.id, name: d.name || '', days: d.days || [], autoNew: !!d.autoNew }; BE.tplSynced[r.id] = stableStr(tplData(tp)); return tp; }); }
   const byC = {}; (crows || []).forEach((c) => { byC[c.id] = c; });
   S.users = (users || []).slice().sort((a, b) => a.short_id - b.short_id).map((r) => mergeUser(r, byC[r.id]));
   BE.synced = {};

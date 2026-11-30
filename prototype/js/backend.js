@@ -121,7 +121,7 @@ async function beBoot() {
 A.beRetry = () => beBoot();
 function beReset() {
   clearTimeout(BE.timer); BE.timer = null;
-  BE.uid = BE.email = BE.role = null; BE.synced = {}; BE.bcSynced = {}; BE.tplSynced = {}; S.templates = []; BE.failed = false; BE.urls = {}; BE.previewWarned = false; BE.mustChange = false;
+  BE.uid = BE.email = BE.role = null; BE.synced = {}; BE.bcSynced = {}; BE.tplSynced = {}; S.templates = []; S.pwRequests = []; BE.failed = false; BE.urls = {}; BE.previewWarned = false; BE.mustChange = false;
   S.users = []; S.broadcasts = []; S.requests = []; S.session = null;
 }
 /* after sign-in / sign-up / restored session */
@@ -153,20 +153,23 @@ function beApply(users, crows, brows, trows) {
   const idOf = {}; S.users.forEach((u) => { idOf[u.uid] = u.id; });
   BE.bcSynced = {};
   S.broadcasts = (brows || []).map((r) => {
-    const d = r.data || {}; BE.bcSynced[r.id] = true;
-    return { id: r.id, text: d.text || '', image: d.image || null, audience: r.audience, userId: r.target ? (idOf[r.target] || r.target) : null, promo: !!d.promo, date: d.date || String(r.created_at || '').slice(0, 10) };
+    const d = r.data || {};
+    const b = { id: r.id, text: d.text || '', image: d.image || null, audience: r.audience, userId: r.target ? (idOf[r.target] || r.target) : null, promo: !!d.promo, date: d.date || String(r.created_at || '').slice(0, 10), days: Number(d.days) || 0 };
+    BE.bcSynced[r.id] = stableStr({ text: b.text, image: b.image, promo: b.promo, date: b.date, days: b.days });
+    return b;
   });
 }
 async function beLoad() {
   const sb = BE.sb;
   let q;
   if (BE.role === 'admin') {
-    q = await Promise.all([sb.from('user_docs').select('id,short_id,login,data'), sb.from('coach_docs').select('id,coach_id,data'), sb.from('broadcasts').select('id,created_at,audience,target,data').order('created_at'), sb.from('templates').select('id,data,updated_at').order('updated_at')]);
+    q = await Promise.all([sb.from('user_docs').select('id,short_id,login,data'), sb.from('coach_docs').select('id,coach_id,data'), sb.from('broadcasts').select('id,created_at,audience,target,data').order('created_at'), sb.from('templates').select('id,data,updated_at').order('updated_at'), sb.from('pw_requests').select('id,uid,login,status,created_at').eq('status', 'pending').order('created_at')]);
   } else {
     q = await Promise.all([sb.from('user_docs').select('id,short_id,login,data').eq('id', BE.uid), sb.from('coach_docs').select('id,coach_id,data').eq('id', BE.uid), sb.from('broadcasts').select('id,created_at,audience,target,data').order('created_at')]);
   }
   const err = q.find((x) => x.error); if (err) throw err.error;
   beApply(q[0].data, q[1].data, q[2].data, q[3] ? q[3].data : null);
+  if (q[4]) S.pwRequests = q[4].data || [];
 }
 
 /* login screen → Supabase */
@@ -283,9 +286,12 @@ async function beWrite() {
     S.broadcasts.forEach((b) => {
       if (!isUuid(b.id)) b.id = uuid4();
       have[b.id] = true;
-      if (BE.bcSynced[b.id]) return;
+      const data = { text: b.text, image: b.image || null, promo: !!b.promo, date: b.date, days: b.days || 0 };
+      const sig = stableStr(data);
+      if (BE.bcSynced[b.id] === sig) return;
+      if (BE.bcSynced[b.id]) { run(sb.from('broadcasts').update({ data }).eq('id', b.id), () => { BE.bcSynced[b.id] = sig; }); return; } // edited (active days)
       const tu = b.audience === 'user' ? getUser(b.userId) : null;
-      run(sb.from('broadcasts').insert({ id: b.id, audience: b.audience, target: tu ? tu.uid : null, data: { text: b.text, image: b.image || null, promo: !!b.promo, date: b.date } }), () => { BE.bcSynced[b.id] = true; });
+      run(sb.from('broadcasts').insert({ id: b.id, audience: b.audience, target: tu ? tu.uid : null, data }), () => { BE.bcSynced[b.id] = sig; });
     });
     Object.keys(BE.bcSynced).forEach((id) => { if (!have[id]) run(sb.from('broadcasts').delete().eq('id', id), () => { delete BE.bcSynced[id]; }); });
     const tHave = {};
@@ -314,12 +320,12 @@ async function beRefresh(force) {
   BE.refreshing = (async () => {
     try {
       if (!(await beFlush())) return; // unsynced local edits: keep them, don't overwrite with server copy
-      const before = stableStr([S.users, S.broadcasts, S.templates]);
+      const before = stableStr([S.users, S.broadcasts, S.templates, S.pwRequests]);
       beBusy(1);
       try { await beLoad(); } finally { beBusy(-1); }
       BE.lastRefresh = Date.now();
       if (S.session && S.session.userId && !getUser(S.session.userId)) S.session = BE.role === 'admin' ? { admin: true } : null;
-      if (stableStr([S.users, S.broadcasts, S.templates]) !== before) renderKeep();
+      if (stableStr([S.users, S.broadcasts, S.templates, S.pwRequests]) !== before) renderKeep();
     } catch (e) { console.warn('refresh', e); } finally { BE.refreshing = null; }
   })();
   return BE.refreshing;
@@ -398,4 +404,91 @@ function scrLoading() {
       ? `<p style="margin:0 0 14px">${t('errNet')}</p><button class="btn block" data-act="beRetry">${ic('refresh', 'sm')} ${t('retry')}</button>`
       : `<div class="row" style="justify-content:center;gap:12px;padding:8px 0"><span class="spinner"></span><span class="muted">${t('loading')}</span></div>`}</div></div>`;
 }
-A.forgotPw = () => { const e = $('#li-forgot'); if (e) e.innerHTML = esc(t('forgotPwMsg')) + ` <a href="${WA_LINK}" target="_blank" rel="noopener" data-allow-default="1">${WA_NUMBER}</a>`; };
+/* ---------- forgot password: request → coach approves → this device signs in once → must set a new password ---------- */
+const PWREQ_KEY = 'br0coach.pwreq';
+function pwReqLoad() { try { const r = JSON.parse(localStorage.getItem(PWREQ_KEY) || 'null'); return r && r.id && Date.now() - (r.ts || 0) < 7 * 864e5 ? r : null; } catch (e) { return null; } }
+function pwReqSave(r) { try { if (r) localStorage.setItem(PWREQ_KEY, JSON.stringify(r)); else localStorage.removeItem(PWREQ_KEY); } catch (e) { /* storage blocked */ } }
+function forgotHtml() {
+  const r = pwReqLoad();
+  if (r) return `<div class="card solid" style="margin-top:12px;text-align:left"><div class="row" style="gap:10px"><span class="spinner"></span><b class="grow">${t('pwReqWaiting')}</b></div>
+      <p class="small muted" style="margin:8px 0 10px">${t('pwReqWaitingSub', { login: esc(r.login) })}</p>
+      <div class="row" style="gap:8px"><button class="btn sm" data-act="pwReqCheck">${ic('refresh', 'sm')} ${t('pwReqCheck')}</button><button class="btn sm line" data-act="pwReqCancel">${t('cancel')}</button></div>
+      <p class="tiny muted" style="margin:10px 0 0">${t('forgotPwMsg')} <a href="${WA_LINK}" target="_blank" rel="noopener" data-allow-default="1">${WA_NUMBER}</a></p></div>`;
+  const cur = ($('#li-id') && $('#li-id').value) || '';
+  return `<div class="card solid" style="margin-top:12px;text-align:left"><p class="small" style="margin:0 0 10px">${t('pwReqIntro')}</p>
+    <label class="field"><span>${t('phoneOrEmail')}</span><input class="input" id="pr-login" value="${esc(cur)}" placeholder="050 123 45 67" autocomplete="username"></label>
+    <div id="pr-err" class="err-text"></div>
+    <button class="btn block" data-act="pwReqSend">${ic('send', 'sm')} ${t('pwReqSend')}</button>
+    <p class="tiny muted" style="margin:10px 0 0">${t('forgotPwMsg')} <a href="${WA_LINK}" target="_blank" rel="noopener" data-allow-default="1">${WA_NUMBER}</a></p></div>`;
+}
+A.forgotPw = () => { const e = $('#li-forgot'); if (e) e.innerHTML = forgotHtml(); };
+A.pwReqSend = async () => {
+  const raw = ($('#pr-login').value || '').trim(), err = $('#pr-err');
+  if (!raw || raw.toLowerCase() === 'admin' || (!isEmail(raw) && !normPhone(raw))) { err.textContent = t('errLoginFormat'); return; }
+  const btn = $('[data-act="pwReqSend"]'); if (btn) btn.disabled = true;
+  try {
+    if (BACKEND) {
+      const { data, error } = await BE.sb.functions.invoke('pw-help', { body: { action: 'request', login: loginToEmail(raw) } });
+      if (error || !data || !data.id) throw error || new Error('no id');
+      pwReqSave({ id: data.id, token: data.token, login: raw, ts: Date.now() });
+    } else {
+      const u = findUserByLogin(raw); const id = rid('pr');
+      S.pwRequests = (S.pwRequests || []).filter((x) => !(u && x.userId === u.id && x.status === 'pending'));
+      if (u) S.pwRequests.push({ id, userId: u.id, login: raw, status: 'pending', at: new Date().toISOString() });
+      save(); pwReqSave({ id, token: 'local', login: raw, ts: Date.now() });
+    }
+    toast(t('pwReqSent'));
+  } catch (e) { console.warn('pw request', e); err.textContent = t('errNet'); if (btn) btn.disabled = false; return; }
+  A.forgotPw(); pwReqPoll();
+};
+A.pwReqCancel = () => { pwReqSave(null); A.forgotPw(); };
+A.pwReqCheck = () => pwReqClaim(true);
+let pwReqTimer = null;
+function pwReqPoll() { clearInterval(pwReqTimer); pwReqTimer = setInterval(() => { if (!pwReqLoad() || S.session) { clearInterval(pwReqTimer); return; } pwReqClaim(false); }, 10000); }
+async function pwReqClaim(manual) {
+  const r = pwReqLoad(); if (!r || (BACKEND && !BE.sb)) return;
+  try {
+    if (BACKEND) {
+      const { data, error } = await BE.sb.functions.invoke('pw-help', { body: { action: 'claim', id: r.id, token: r.token } });
+      if (error || !data) throw error || new Error('no data');
+      if (data.status === 'approved' && data.password) {
+        pwReqSave(null); clearInterval(pwReqTimer);
+        const s = await BE.sb.auth.signInWithPassword({ email: data.login, password: data.password });
+        if (s.error) throw s.error;
+        await beStart(s.data.session); toast(t('pwReqApproved')); go('#/home'); render(); return;
+      }
+      if (data.status === 'closed') { pwReqSave(null); clearInterval(pwReqTimer); toast(t('pwReqClosed'), 'err'); A.forgotPw(); return; }
+    } else {
+      const q = (S.pwRequests || []).find((x) => x.id === r.id);
+      if (q && q.status === 'approved') {
+        const u = getUser(q.userId); q.status = 'used'; u.mustChangePw = true; S.session = { userId: u.id }; save();
+        pwReqSave(null); clearInterval(pwReqTimer); toast(t('pwReqApproved')); go('#/home'); render(); return;
+      }
+      if (!q || q.status === 'rejected') { pwReqSave(null); clearInterval(pwReqTimer); toast(t('pwReqClosed'), 'err'); A.forgotPw(); return; }
+    }
+    if (manual) toast(t('pwReqStill'));
+  } catch (e) { console.warn('pw claim', e); if (manual) toast(t('errNet'), 'err'); }
+}
+if (pwReqLoad()) setTimeout(pwReqPoll, 500);
+
+/* coach side: pending requests (backend: pw_requests table, admin-only by RLS) */
+function pwRequestsList() {
+  if (BACKEND) return (S.pwRequests || []).filter((x) => x.status === 'pending' && x.uid).map((x) => { const u = S.users.find((y) => y.uid === x.uid); return u ? { id: x.id, u, at: x.created_at } : null; }).filter(Boolean);
+  return (S.pwRequests || []).filter((x) => x.status === 'pending').map((x) => ({ id: x.id, u: getUser(x.userId), at: x.at })).filter((x) => x.u);
+}
+function pwRequestsCard() {
+  const list = pwRequestsList(); if (!list.length) return '';
+  return `<div class="card"><div class="card-h"><h3>${t('pwReqTitle')} <span class="pill warn">${list.length}</span></h3></div><p class="tiny muted" style="margin:-6px 0 8px">${t('pwReqAdminNote')}</p>
+    ${list.map((r) => `<div class="list-item" style="flex-wrap:wrap"><div class="avatar sm">${esc(initials(r.u))}</div><div class="grow"><b>${esc(fullName(r.u))}</b> <span class="tiny faint">${r.u.id}</span><div class="tiny muted">${esc(contactOf(r.u))} · ${esc(fmtDate(String(r.at).slice(0, 10)))} ${esc(fmtTime(r.at))}</div></div>
+      <button class="btn sm" data-act="pwReqApprove" data-id="${r.id}">${ic('check', 'sm')} ${t('pwReqApprove')}</button><button class="btn sm line" data-act="pwReqReject" data-id="${r.id}">${t('reject')}</button></div>`).join('')}</div>`;
+}
+async function pwReqDecide(id, status) {
+  if (BACKEND) {
+    const { error } = await BE.sb.from('pw_requests').update({ status, decided_at: nowIso() }).eq('id', id);
+    if (error) { console.warn('pw decide', error); return toast(t('errNet'), 'err'); }
+    const x = (S.pwRequests || []).find((y) => y.id === id); if (x) x.status = status;
+  } else { const x = (S.pwRequests || []).find((y) => y.id === id); if (x) x.status = status; save(); }
+  toast(t(status === 'approved' ? 'pwReqApprovedAdmin' : 'pwReqRejected')); render();
+}
+A.pwReqApprove = (el) => pwReqDecide(el.dataset.id, 'approved');
+A.pwReqReject = (el) => pwReqDecide(el.dataset.id, 'rejected');

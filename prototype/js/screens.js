@@ -23,7 +23,7 @@ function scrAuth() {
       <label class="field"><span>${t('password')}</span><div class="input-wrap"><input class="input" id="li-pw" type="${UI.showPw ? 'text' : 'password'}" autocomplete="current-password" data-enter="login" placeholder="••••••"><button class="suffix-btn" type="button" data-act="togglePw" aria-label="${esc(t('showPw'))}">${ic(UI.showPw ? 'eyeOff' : 'eye')}</button></div></label>
       <div id="li-err" class="err-text">${lock ? esc(t('errLocked', { m: Math.ceil((S.adminLock.until - Date.now()) / 60000) })) : ''}</div>
       <button class="btn block" data-act="login">${t('signIn')}</button>
-      ${BACKEND ? `<p class="small" style="text-align:center;margin:14px 0 0"><button class="link small" data-act="forgotPw">${t('forgotPw')}</button></p><p id="li-forgot" class="small muted" style="text-align:center;margin:6px 0 0"></p>` : ''}
+      <p class="small" style="text-align:center;margin:14px 0 0"><button class="link small" data-act="forgotPw">${t('forgotPw')}</button></p><div id="li-forgot">${pwReqLoad() ? forgotHtml() : ''}</div>
       <p class="small muted" style="text-align:center;margin-top:16px">${t('noAccount')} <button class="link" data-act="authTab" data-v="register">${t('register')}</button></p>`;
   } else body = regStepHtml();
   return `<div class="view auth">
@@ -629,11 +629,13 @@ function defaultMeal() { const h = new Date().getHours(); return h < 11 ? 'b' : 
 function afListHtml() {
   const u = me(), af = UI.af; let list;
   if (af.tab === 'recent') list = u.recent.map(food).filter(Boolean);
-  else if (af.tab === 'fav') list = u.favs.map(food).filter(Boolean);
+  else if (af.tab === 'fav') { const mine = (u.customFoods || []).filter((f) => !f.hidden); list = mine.concat(u.favs.map(food).filter((f) => f && !f.custom)); }
   else { list = searchFoods(af.q); if (af.cat && af.cat !== 'all') list = list.filter((f) => f.cat === af.cat); }
   if (af.tab !== 'all' && af.q) { const ok = new Set(searchFoods(af.q).map((f) => f.id)); list = list.filter((f) => ok.has(f.id)); }
-  if (!list.length) return `<div class="empty small">${t(af.tab === 'fav' ? 'noFavs' : af.tab === 'recent' ? 'noRecent' : 'nothingFound')}</div>`;
-  return list.map((f) => `<div class="list-item"><div class="grow tap" data-act="afPick" data-id="${f.id}" style="cursor:pointer"><div style="font-weight:650">${esc(foodName(f))}${f.recipe ? ' <span class="pill">' + t('approx') + '</span>' : ''}${f.brand ? ' <span class="pill">' + t('brandPill') + '</span>' : ''}</div><div class="tiny muted num">${fmtNum(f.kcal)} ${t('kcal')} · ${t('pShort')} ${fmtS(f.p)} · ${t('fShort')} ${fmtS(f.f)} · ${t('cShort')} ${fmtS(f.c)} / 100 ${t('g')}</div></div><button class="icon-btn sm" data-act="afFav" data-id="${f.id}" aria-label="${esc(t('favourites'))}" style="${u.favs.includes(f.id) ? 'background:var(--btn);color:var(--btn-text)' : ''}">${ic('star', 'sm')}</button></div>`).join('');
+  const addOwn = af.tab === 'fav' ? `<button class="btn block ghost" style="margin:6px 0 4px" data-act="cfNew">${ic('plus', 'sm')} ${t('cfAdd')}</button>` : '';
+  if (!list.length) return addOwn + `<div class="empty small">${t(af.tab === 'fav' ? 'noFavs' : af.tab === 'recent' ? 'noRecent' : 'nothingFound')}</div>`;
+  return addOwn + list.map((f) => f.custom ? `<div class="list-item"><div class="grow tap" data-act="afPick" data-id="${f.id}" style="cursor:pointer"><div style="font-weight:650">${esc(foodName(f))} <span class="pill">${t('cfMine')}</span></div><div class="tiny muted num">${fmtNum(f.portion.g)} ${t('g')}: ${fmtNum(f.kcal * f.portion.g / 100)} ${t('kcal')} · ${t('pShort')} ${fmtS(f.p * f.portion.g / 100)} · ${t('fShort')} ${fmtS(f.f * f.portion.g / 100)} · ${t('cShort')} ${fmtS(f.c * f.portion.g / 100)}</div></div><button class="icon-btn sm" data-act="cfEdit" data-id="${f.id}" aria-label="${esc(t('edit'))}">${ic('edit', 'sm')}</button></div>`
+    : `<div class="list-item"><div class="grow tap" data-act="afPick" data-id="${f.id}" style="cursor:pointer"><div style="font-weight:650">${esc(foodName(f))}${f.recipe ? ' <span class="pill">' + t('approx') + '</span>' : ''}${f.brand ? ' <span class="pill">' + t('brandPill') + '</span>' : ''}</div><div class="tiny muted num">${fmtNum(f.kcal)} ${t('kcal')} · ${t('pShort')} ${fmtS(f.p)} · ${t('fShort')} ${fmtS(f.f)} · ${t('cShort')} ${fmtS(f.c)} / 100 ${t('g')}</div></div><button class="icon-btn sm" data-act="afFav" data-id="${f.id}" aria-label="${esc(t('favourites'))}" style="${u.favs.includes(f.id) ? 'background:var(--btn);color:var(--btn-text)' : ''}">${ic('star', 'sm')}</button></div>`).join('');
 }
 function afHtml() {
   const af = UI.af;
@@ -662,6 +664,43 @@ function afPrev(n, g) {
     <div class="sep"></div><div class="label" style="margin-bottom:6px">${t('micros')}</div><div class="mi-grid">${micro}</div>`;
 }
 A.addFood = (el) => { UI.af = { meal: el.dataset.meal || defaultMeal(), q: '', tab: 'all', cat: 'all', sel: null, unit: 'g', amount: 100 }; openSheet(afHtml()); };
+/* own foods: the person types a name and the values for a weight they choose; stored per 100 g in u.customFoods */
+function cfHtml(f) {
+  const g = f ? f.portion.g : 100, k = (v) => (f ? inNum(Math.round(v * g) / 100) : '');
+  return `<div class="row" style="margin-bottom:12px"><button class="icon-btn sm" data-act="afBack">${ic('back', 'sm')}</button><h2 class="grow" style="font-size:19px">${t(f ? 'cfEditTitle' : 'cfAdd')}</h2></div>
+    <p class="tiny muted" style="margin:-4px 0 12px">${t('cfSub')}</p>
+    <label class="field"><span>${t('cfName')}</span><input class="input" id="cf-name" value="${esc(f ? f.n.az : '')}" placeholder="${esc(t('cfNamePh'))}" autocomplete="off"></label>
+    <label class="field"><span>${t('cfWeight')}</span><input class="input" id="cf-g" inputmode="decimal" value="${esc(inNum(g))}"></label>
+    <div class="grid2"><label class="field"><span>${t('kcal')}</span><input class="input" id="cf-kcal" inputmode="decimal" value="${esc(f ? k(f.kcal) : '')}"></label>
+      <label class="field"><span>${t('protein')}, ${t('g')}</span><input class="input" id="cf-p" inputmode="decimal" value="${esc(f ? k(f.p) : '')}"></label>
+      <label class="field"><span>${t('fat')}, ${t('g')}</span><input class="input" id="cf-f" inputmode="decimal" value="${esc(f ? k(f.f) : '')}"></label>
+      <label class="field"><span>${t('carbs')}, ${t('g')}</span><input class="input" id="cf-c" inputmode="decimal" value="${esc(f ? k(f.c) : '')}"></label></div>
+    <div id="cf-err" class="err-text"></div>
+    <button class="btn block" data-act="cfSave" data-id="${f ? f.id : ''}">${t('save')}</button>
+    ${f ? `<button class="btn block danger" style="margin-top:10px" data-act="cfDel" data-id="${f.id}">${ic('trash', 'sm')} ${t('delete')}</button>` : ''}`;
+}
+A.cfNew = () => setSheet(cfHtml(null));
+A.cfEdit = (el) => { const f = food(el.dataset.id); if (f) setSheet(cfHtml(f)); };
+A.cfSave = (el) => {
+  const u = me(), name = $('#cf-name').value.trim(), g = num($('#cf-g').value), kcal = num($('#cf-kcal').value);
+  const p = num($('#cf-p').value) || 0, fat = num($('#cf-f').value) || 0, c = num($('#cf-c').value) || 0, err = $('#cf-err');
+  if (!name) { err.textContent = t('cfErrName'); return; }
+  if (!g || g <= 0) { err.textContent = t('cfErrWeight'); return; }
+  if (kcal == null && !(p || fat || c)) { err.textContent = t('cfErrValues'); return; }
+  const per = (v) => Math.round(v / g * 100 * 10) / 10;
+  const kc = kcal != null ? kcal : p * 4 + c * 4 + fat * 9;
+  const data = { n: { az: name, ru: name, en: name }, syn: [], kcal: per(kc), p: per(p), f: per(fat), c: per(c), fib: 0, m: { vA: 0, vC: 0, vD: 0, b12: 0, ca: 0, fe: 0, k: 0, mg: 0 }, portion: { g: Math.round(g), n: { az: '1 porsiya', ru: '1 порция', en: '1 serving' } }, cat: 'custom', custom: true, recipe: false, source: 'user' };
+  u.customFoods = u.customFoods || [];
+  const id = el.dataset.id;
+  if (id) { const x = u.customFoods.find((y) => y.id === id); if (x) Object.assign(x, data); }
+  else { const f = Object.assign({ id: rid('cf_') }, data); u.customFoods.unshift(f); if (!u.favs.includes(f.id)) u.favs.unshift(f.id); }
+  save(); toast(t('saved')); UI.af.tab = 'fav'; UI.af.sel = null; setSheet(afHtml());
+};
+A.cfDel = (el) => {
+  const u = me(), id = el.dataset.id; if (!confirm(t('confirmDelete'))) return;
+  const x = (u.customFoods || []).find((y) => y.id === id); if (x) x.hidden = true; u.favs = u.favs.filter((y) => y !== id); // hidden, not erased: past log entries keep their values
+  save(); UI.af.sel = null; setSheet(afHtml());
+};
 A.afCat = (el) => { UI.af.cat = el.dataset.v; $$('#af-cats .chip').forEach((c) => c.classList.toggle('on', c === el)); $('#af-list').innerHTML = afListHtml(); };
 IN.afSearch = (el) => { UI.af.q = el.value; $('#af-list').innerHTML = afListHtml(); };
 A.afTab = (el) => { UI.af.tab = el.dataset.v; setSheet(afHtml()); };

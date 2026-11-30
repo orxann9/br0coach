@@ -141,6 +141,20 @@
     F('bt_isowhey', 'protein', ['BioTechUSA Iso Whey Zero', 'BioTechUSA Iso Whey Zero', 'BioTechUSA Iso Whey Zero'], ['изолят', 'biotech', 'iso whey', 'isolate', 'whey'], [368, 84, 1.2, 2.4, 0], [0, 0, 0, 0, 400, 0.5, 450, 60], por('scoop', 25), 'BioTechUSA'),
     F('olimp_whey', 'protein', ['Olimp Whey Protein Complex 100%', 'Olimp Whey Protein Complex 100%', 'Olimp Whey Protein Complex 100%'], ['протеин', 'olimp', 'whey'], [400, 75, 7, 9, 0], [0, 0, 0, 0, 400, 1, 450, 60], por('scoop', 35), 'Olimp'),
     F('barebells', 'protein', ['Barebells Protein Bar', 'Barebells Protein Bar', 'Barebells Protein Bar'], ['батончик', 'barebells', 'bar', 'baton'], [364, 36, 14, 31, 5], [0, 0, 0, 0, 200, 1.5, 250, 50], [55, '1 baton', '1 батончик', '1 bar'], 'Barebells'),
+    // added 2026-11-30 (2) — ProteinOcean peanut butter: manufacturer page; bar: FatSecret TR. ON & bars: label values per serving → 100 g
+    F('po_peanut_butter', 'protein', ['ProteinOcean Fıstıq ezməsi', 'ProteinOcean арахисовая паста', 'ProteinOcean Peanut Butter'], ['арахисовая', 'peanut butter', 'fıstık ezmesi', 'proteinocean', 'protein ocean', 'pasta'], [554, 27.8, 39.6, 28.7, 14.1], [0, 0, 0, 0, 50, 2, 650, 160], por('tbsp', 16), 'ProteinOcean'),
+    F('po_bar', 'protein', ['ProteinOcean High Protein Bar', 'ProteinOcean протеиновый батончик', 'ProteinOcean High Protein Bar'], ['батончик', 'bar', 'baton', 'proteinocean', 'protein ocean'], [378, 34, 7.3, 44, 5], [0, 0, 0, 0, 150, 2, 250, 50], [50, '1 baton', '1 батончик', '1 bar'], 'ProteinOcean'),
+    F('on_hydrowhey', 'protein', ['Optimum Nutrition Platinum Hydrowhey', 'Optimum Nutrition Platinum Hydrowhey', 'Optimum Nutrition Platinum Hydrowhey'], ['протеин', 'hydrowhey', 'hydro', 'optimum', 'on', 'whey'], [350, 75, 2.5, 7.5, 0], [0, 0, 0, 0, 350, 0.5, 450, 60], [40, '1 ölçü qaşığı', '1 мерная ложка', '1 scoop'], 'Optimum Nutrition'),
+    F('on_gs_isolate', 'protein', ['Optimum Nutrition Gold Standard 100% Isolate', 'Optimum Nutrition Gold Standard 100% Isolate', 'Optimum Nutrition Gold Standard 100% Isolate'], ['изолят', 'isolate', 'izolat', 'optimum', 'on', 'gold standard'], [355, 81, 1.6, 3.2, 0], [0, 0, 0, 0, 400, 0.5, 450, 60], por('scoop', 31), 'Optimum Nutrition'),
+    F('on_pro_gainer', 'protein', ['Optimum Nutrition Pro Gainer', 'Optimum Nutrition Pro Gainer (гейнер)', 'Optimum Nutrition Pro Gainer'], ['гейнер', 'gainer', 'geyner', 'optimum', 'on'], [394, 36, 5, 52, 2], [0, 10, 1, 0.5, 200, 3, 400, 60], [165, '2 ölçü qaşığı', '2 мерные ложки', '2 scoops'], 'Optimum Nutrition'),
+    F('on_creatine', 'protein', ['Optimum Nutrition Micronized Creatine', 'Optimum Nutrition креатин', 'Optimum Nutrition Micronized Creatine'], ['креатин', 'kreatin', 'creatine', 'optimum', 'on'], [0, 0, 0, 0, 0], Z, [5, '1 ölçü qaşığı', '1 мерная ложка', '1 scoop'], 'Optimum Nutrition'),
+    F('mp_clear_whey', 'protein', ['Myprotein Clear Whey Isolate', 'Myprotein Clear Whey Isolate', 'Myprotein Clear Whey Isolate'], ['clear whey', 'myprotein', 'isolate', 'izolat'], [320, 80, 0, 0, 0], [0, 0, 0, 0, 80, 0.2, 150, 20], por('scoop', 25), 'Myprotein'),
+    F('mp_clear_gainer', 'protein', ['Myprotein Clear Whey Gainer', 'Myprotein Clear Whey Gainer', 'Myprotein Clear Whey Gainer'], ['гейнер', 'gainer', 'myprotein', 'clear'], [366, 28, 5.3, 52, 1], [0, 0, 0, 0, 100, 1, 200, 30], [72, '2 ölçü qaşığı', '2 мерные ложки', '2 scoops'], 'Myprotein'),
+    F('one_bar', 'protein', ['ONE Protein Bar', 'ONE Protein Bar', 'ONE Protein Bar'], ['батончик', 'one bar', 'bar', 'baton'], [367, 33.3, 13.3, 38.3, 15], [0, 0, 0, 0, 200, 2, 200, 40], [60, '1 baton', '1 батончик', '1 bar'], 'ONE'),
+    F('pure_protein_bar', 'protein', ['Pure Protein Bar', 'Pure Protein Bar', 'Pure Protein Bar'], ['батончик', 'pure protein', 'bar', 'baton'], [380, 40, 12, 36, 4], [0, 0, 0, 0, 150, 1.5, 250, 40], [50, '1 baton', '1 батончик', '1 bar'], 'Pure Protein'),
+    F('clif_builders', 'protein', ['Clif Builders Protein Bar', 'Clif Builders Protein Bar', 'Clif Builders Protein Bar'], ['батончик', 'clif', 'builders', 'bar', 'baton'], [426, 29.4, 16.2, 44.1, 3], [0, 0, 0, 0, 300, 5, 350, 80], [68, '1 baton', '1 батончик', '1 bar'], 'Clif'),
+    F('rxbar', 'protein', ['RXBAR', 'RXBAR', 'RXBAR'], ['батончик', 'rxbar', 'bar', 'baton'], [404, 23.1, 17.3, 44.2, 9.6], [0, 0, 0, 0, 60, 2, 400, 70], [52, '1 baton', '1 батончик', '1 bar'], 'RXBAR'),
+    F('misfits_bar', 'protein', ['Misfits Vegan Protein Bar', 'Misfits Vegan Protein Bar', 'Misfits Vegan Protein Bar'], ['батончик', 'misfits', 'vegan', 'bar', 'baton'], [400, 35.6, 20, 33.3, 20], [0, 0, 0, 0, 100, 3, 300, 60], [45, '1 baton', '1 батончик', '1 bar'], 'Misfits'),
     F('creatine', 'protein', ['Kreatin monohidrat', 'Креатин моногидрат', 'Creatine monohydrate'], ['креатин', 'kreatin', 'creatine'], [0, 0, 0, 0, 0], Z, [5, '1 ölçü qaşığı', '1 мерная ложка', '1 scoop']),
 
     /* ---------- vegetables & greens ---------- */
@@ -310,4 +324,7 @@
     F('pakhlava', 'dish', ['Paxlava', 'Пахлава', 'Pakhlava'], ['пахлава', 'paxlava', 'baklava'], [440, 7, 24, 52, 2], [60, 0, 0.2, 0.1, 50, 1.8, 200, 60], [50, '1 dilim', '1 кусочек', '1 piece'], 'r'),
     F('shekerbura', 'dish', ['Şəkərbura', 'Шекербура', 'Shekerbura'], ['шекербура', 'sekerbura', 'shekerbura'], [460, 7, 24, 55, 1.5], [60, 0, 0.2, 0.1, 40, 1.5, 150, 40], [40, '1 ədəd', '1 шт.', '1 piece'], 'r')
   ];
+  // removed from lists at the coach's request, kept so old food logs and menus still resolve
+  var HIDDEN = ['whey', 'jam'];
+  window.FOODS.forEach(function (f) { if (HIDDEN.indexOf(f.id) >= 0) f.hidden = true; });
 })();

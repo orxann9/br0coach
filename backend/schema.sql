@@ -90,3 +90,19 @@ create table if not exists public.templates (
 alter table public.templates enable row level security;
 create policy "templates admin all" on public.templates
   for all to authenticated using (public.is_admin()) with check (public.is_admin());
+
+-- "forgot password" requests (added 2026-11-30): created by the pw-help Edge Function, approved by the coach,
+-- claimed once by the requesting device (token hash), which signs in and must set a new password.
+create table if not exists public.pw_requests (
+  id uuid primary key default gen_random_uuid(),
+  uid uuid references auth.users(id) on delete cascade,
+  login text not null,
+  token_hash text not null,
+  status text not null default 'pending' check (status in ('pending', 'approved', 'rejected', 'used')),
+  created_at timestamptz not null default now(),
+  decided_at timestamptz
+);
+alter table public.pw_requests enable row level security;
+create policy "pw_requests admin read" on public.pw_requests for select to authenticated using (public.is_admin());
+create policy "pw_requests admin decide" on public.pw_requests for update to authenticated using (public.is_admin()) with check (public.is_admin());
+create policy "pw_requests admin delete" on public.pw_requests for delete to authenticated using (public.is_admin());

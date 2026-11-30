@@ -1,7 +1,7 @@
 /* br0coach — admin (coach) panel + demo seed */
 'use strict';
 
-const AD = { tab: 'students', q: '', utab: 'profile', menuDay: 0, bc: { text: '', img: null, aud: 'all', user: '', promo: false }, payDate: null, payMethod: 'card' };
+const AD = { tab: 'students', q: '', utab: 'profile', menuDay: 0, bc: { text: '', img: null, aud: 'all', user: '', promo: false, days: 7 }, payDate: null, payMethod: 'card' };
 
 function renderAdmin(args) {
   if (args[0] === 'u' && getUser(args[1])) return admUser(getUser(args[1]));
@@ -34,7 +34,10 @@ function admStudents() {
   const users = S.users.filter((u) => !q || normSearch([fullName(u), u.id, u.phone || '', u.email || ''].join(' ')).includes(q))
     .sort((a, b) => order[status(a)] - order[status(b)] || fullName(a).localeCompare(fullName(b)));
   const unreadCi = (u) => u.checkins.some((c) => c.status === 'pending' && c.date <= today());
-  return `${reqs.length ? `<div class="card"><div class="card-h"><h3>${t('a_requests')} <span class="pill warn">${reqs.length}</span></h3></div>${reqs.map((r) => { const u = getUser(r.userId); return `<div class="list-item" style="flex-wrap:wrap"><div class="avatar sm">${esc(initials(u))}</div><div class="grow" style="min-width:160px"><b>${esc(fullName(u))}</b> <span class="tiny faint">${u.id}</span><div class="small muted">${esc(contactOf(u))} · ${esc(fmtDate(r.at))}</div></div><button class="btn sm" data-act="reqApprove" data-id="${r.id}">${t('approve')}</button><button class="btn sm line" data-act="reqReject" data-id="${r.id}">${t('reject')}</button></div>`; }).join('')}</div>` : ''}
+  const tpls = S.templates || [];
+  const tplCard = `<div class="card row between" style="flex-wrap:wrap;gap:10px"><div class="row" style="gap:12px"><div class="ic-sq">${ic('clip', 'sm')}</div><div><h3>${t('a_templates')} · ${tpls.length}</h3><div class="small muted">${t('tplSub')}</div></div></div>
+    <div class="row" style="gap:8px"><button class="btn sm ghost" data-act="admTab" data-v="templates">${t('tplOpenLib')}</button><button class="btn sm" data-act="tplNewHome">${ic('plus', 'sm')} ${t('tplNew')}</button></div></div>`;
+  return `${pwRequestsCard()}${tplCard}${reqs.length ? `<div class="card"><div class="card-h"><h3>${t('a_requests')} <span class="pill warn">${reqs.length}</span></h3></div>${reqs.map((r) => { const u = getUser(r.userId); return `<div class="list-item" style="flex-wrap:wrap"><div class="avatar sm">${esc(initials(u))}</div><div class="grow" style="min-width:160px"><b>${esc(fullName(u))}</b> <span class="tiny faint">${u.id}</span><div class="small muted">${esc(contactOf(u))} · ${esc(fmtDate(r.at))}</div></div><button class="btn sm" data-act="reqApprove" data-id="${r.id}">${t('approve')}</button><button class="btn sm line" data-act="reqReject" data-id="${r.id}">${t('reject')}</button></div>`; }).join('')}</div>` : ''}
     <div class="card"><div class="row between wrap" style="margin-bottom:10px"><h3>${t('a_students')} · ${S.users.length}</h3><div class="input-wrap" style="max-width:320px;flex:1"><input class="input" id="adm-q" data-in="admSearch" placeholder="${esc(t('a_search'))}" value="${esc(AD.q)}"><span class="suffix-btn">${ic('search')}</span></div></div>
       ${users.length ? `<div class="adm-table"><table class="tbl"><thead><tr><th>${t('name')}</th><th>ID</th><th>${t('status')}</th><th>${t('lastCi')}</th><th>${t('lastWo')}</th><th>${t('contact')}</th></tr></thead><tbody>
         ${users.map((u) => `<tr class="tap" data-act="go" data-to="#/admin/u/${u.id}"><td><div class="row"><div class="avatar sm">${esc(initials(u))}</div><b>${esc(fullName(u))}</b>${unreadCi(u) ? ' <span class="pill warn">' + t('ciNew') + '</span>' : ''}</div></td><td class="small">${u.id}</td><td>${statusPill(status(u))}</td><td class="small">${esc(fmtDate(lastCheckin(u)))}</td><td class="small">${esc(fmtDate(lastWorkout(u)))}</td><td class="small muted">${esc(contactOf(u))}</td></tr>`).join('')}
@@ -221,6 +224,7 @@ function admTemplates() {
       : `<div class="empty"><div class="ic">${ic('clip')}</div>${t('tplEmpty')}</div>`}</div>`;
 }
 A.tplNew = () => { S.templates = S.templates || []; const tp = { id: BACKEND ? uuid4() : rid('t'), name: '', days: [{ name: '', items: [] }] }; S.templates.push(tp); AD.tplId = tp.id; save(); render(); setTimeout(() => { const i = $('[data-ch="tplName"]'); if (i) i.focus(); }, 30); };
+A.tplNewHome = () => { AD.tab = 'templates'; go('#/admin'); A.tplNew(); };
 A.tplOpen = (el) => { AD.tplId = el.dataset.id; render(); window.scrollTo(0, 0); };
 A.tplClose = () => { AD.tplId = null; render(); };
 IN.tplName = (el) => { const tp = curTpl(); if (tp) { tp.name = el.value; save(); } };
@@ -247,7 +251,7 @@ A.tplGoLib = () => { closeSheet(); AD.tab = 'templates'; AD.tplId = null; go('#/
 
 /* menu builder */
 function foodOptions(sel) {
-  return FOOD_CATS.map((c) => `<optgroup label="${esc(t('fc_' + c))}">${FOODS.filter((f) => f.cat === c).sort((a, b) => foodName(a).localeCompare(foodName(b))).map((f) => `<option value="${f.id}"${f.id === sel ? ' selected' : ''}>${esc(foodName(f))}${f.recipe ? ' (' + t('approx') + ')' : ''}</option>`).join('')}</optgroup>`).join('');
+  return FOOD_CATS.map((c) => `<optgroup label="${esc(t('fc_' + c))}">${FOODS.filter((f) => f.cat === c && !f.hidden).sort((a, b) => foodName(a).localeCompare(foodName(b))).map((f) => `<option value="${f.id}"${f.id === sel ? ' selected' : ''}>${esc(foodName(f))}${f.recipe ? ' (' + t('approx') + ')' : ''}</option>`).join('')}</optgroup>`).join('');
 }
 function auMenu(u) {
   const d = AD.menuDay; const m = u.menu[d] || {}; const tg = targets(u);
@@ -257,12 +261,21 @@ function auMenu(u) {
       <div class="row wrap"><span class="small muted">${t('copyDayTo')}</span><select class="input" id="copy-to" style="width:auto;min-height:38px;padding:6px 10px"><option value="all">${t('allDays')}</option>${tArr('weekdays').map((w, i) => i === d ? '' : `<option value="${i}">${esc(w)}</option>`).join('')}</select><button class="btn sm" data-act="copyDay">${ic('copy', 'sm')} ${t('copy')}</button></div></div>
     <div class="adm-grid" style="grid-template-columns:repeat(auto-fit,minmax(320px,1fr))">${MEALS.map((k) => `<div class="card" style="margin:0"><div class="row between" style="margin-bottom:10px"><h3>${t('meal_' + k)}</h3><span class="small muted num">${fmtNum(sum((m[k] || []).map((it) => nutr(it.fid, it.g).kcal)))} ${t('kcal')}</span></div>
       ${(m[k] || []).map((it, j) => `<div class="menu-it"><button class="input food-pick" data-act="mnPick" data-m="${k}" data-j="${j}" title="${esc(t('searchFood'))}"><span>${esc(food(it.fid) ? foodName(food(it.fid)) : it.fid)}</span>${ic('search', 'sm')}</button><input class="input" inputmode="numeric" data-ch="mnSet" data-m="${k}" data-j="${j}" data-k="g" value="${it.g}"><span class="small muted num">${fmtNum(nutr(it.fid, it.g).kcal)}</span><button class="icon-btn sm" data-act="mnDel" data-m="${k}" data-j="${j}" aria-label="${esc(t('delete'))}">${ic('x', 'sm')}</button></div>`).join('')}
-      <button class="btn sm ghost" data-act="mnAdd" data-m="${k}">${ic('plus', 'sm')} ${t('addFoodItem')}</button></div>`).join('')}</div>`;
+      <div class="fp-inline"><div class="input-wrap"><input class="input" id="mns-${k}" data-in="mnSearch" data-m="${k}" placeholder="${esc(t('searchAddFood'))}" autocomplete="off"><span class="suffix-btn">${ic('search')}</span></div><div class="fp-drop" id="drop-${k}"></div></div>
+      <button class="btn sm ghost" data-act="mnAdd" data-m="${k}">${ic('plus', 'sm')} ${t('browseFoods')}</button></div>`).join('')}</div>`;
 }
 const menuOf = () => { const u = curUser(); u.menu[AD.menuDay] = u.menu[AD.menuDay] || { b: [], l: [], d: [], s: [] }; return u.menu[AD.menuDay]; };
 A.menuDay = (el) => { AD.menuDay = Number(el.dataset.v); render(); };
 IN.mnSet = (el) => { const it = menuOf()[el.dataset.m][Number(el.dataset.j)]; it[el.dataset.k] = el.dataset.k === 'g' ? Math.max(0, num(el.value) || 0) : el.value; save(); render(); };
 A.mnAdd = (el) => openFoodPicker(el.dataset.m, -1);
+/* inline search under each meal: type → matching foods drop down → tap adds with a typical portion */
+IN.mnSearch = (el) => {
+  const k = el.dataset.m, drop = $('#drop-' + k), q = el.value.trim(); if (!drop) return;
+  if (!q) { drop.innerHTML = ''; return; }
+  const list = searchFoods(q).slice(0, 8);
+  drop.innerHTML = list.length ? list.map((f) => `<button type="button" class="fp-opt" data-act="mnQuick" data-m="${k}" data-id="${f.id}"><span class="grow">${esc(foodName(f))}${f.brand ? ' <span class="pill">' + t('brandPill') + '</span>' : ''}</span><span class="tiny muted num">${fmtNum(f.kcal)} ${t('kcal')} · ${t('pShort')} ${fmtS(f.p)}</span></button>`).join('') : `<div class="tiny muted" style="padding:8px 10px">${t('nothingFound')}</div>`;
+};
+A.mnQuick = (el) => { const f = food(el.dataset.id), m = menuOf(); if (!f) return; (m[el.dataset.m] = m[el.dataset.m] || []).push({ fid: f.id, g: f.portion ? f.portion.g : 100 }); save(); render(); setTimeout(() => { const i = $('[data-in="mnSearch"][data-m="' + el.dataset.m + '"]'); if (i) i.focus(); }, 30); };
 A.mnPick = (el) => openFoodPicker(el.dataset.m, Number(el.dataset.j));
 /* coach food search: type a name (az/ru/en or brand), filter by category, tap to add or replace */
 function fpListHtml() {
@@ -346,9 +359,14 @@ function admBroadcasts() {
       <div class="field"><span>${t('imageOpt')}</span>${b.img ? `<img class="bc-img" src="${b.img}" alt=""><button class="btn sm line" data-act="bcImgDel">${ic('trash', 'sm')} ${t('delete')}</button>` : `<label class="btn sm ghost" style="cursor:pointer">${ic('image', 'sm')} ${t('chooseImage')}<input type="file" accept="image/*" data-ch="bcImg" style="display:none"></label>`}</div>
       <label class="field"><span>${t('audience')}</span><select class="input" data-ch="bcAud">${['all', 'students', 'free', 'user'].map((a) => `<option value="${a}"${b.aud === a ? ' selected' : ''}>${t('aud_' + a)}</option>`).join('')}</select></label>
       ${b.aud === 'user' ? `<label class="field"><span>${t('user')}</span><select class="input" data-ch="bcUser"><option value="">—</option>${S.users.map((u) => `<option value="${u.id}"${b.user === u.id ? ' selected' : ''}>${esc(fullName(u))} · ${u.id}</option>`).join('')}</select></label>` : ''}
+      <div class="field"><span>${t('bcDays')}</span><div class="chips">${[1, 3, 7, 14, 30, 0].map((d) => `<button class="chip${Number(b.days) === d ? ' on' : ''}" data-act="bcDaysPick" data-v="${d}">${d ? d + ' ' + plural(d, 'dayPl') : t('bcNoLimit')}</button>`).join('')}</div>
+        <input class="input" id="bc-days" inputmode="numeric" data-in="bcDaysIn" placeholder="${esc(t('bcDaysCustom'))}" value="${[1, 3, 7, 14, 30, 0].includes(Number(b.days)) ? '' : esc(b.days)}" style="margin-top:8px"></div>
       <div class="consent" data-act="bcPromo"><span class="check${b.promo ? ' on' : ''}">${ic('check', 'sm')}</span><span>${t('markPromo')}</span></div>
-      <button class="btn block" data-act="bcSend">${ic('send', 'sm')} ${t('send')}</button></div>
-    <div class="card"><h3 style="margin-bottom:6px">${t('sent')}</h3>${list.length ? list.map((x) => `<div class="list-item">${x.image ? `<div class="thumb"><img src="${x.image}" alt=""></div>` : `<div class="thumb">${ic('megaphone')}</div>`}<div class="grow"><div class="small" style="font-weight:600">${esc(x.text)}</div><div class="tiny muted">${esc(fmtDate(x.date))} · ${esc(audLabel(x))}${x.promo ? ' · ' + t('promo') : ''}</div></div><button class="icon-btn sm" data-act="bcDel" data-id="${x.id}" aria-label="${esc(t('delete'))}">${ic('trash', 'sm')}</button></div>`).join('') : `<p class="small muted">${t('noBroadcasts')}</p>`}</div></div>`;
+      <button class="btn block" data-act="bcSend">${ic('send', 'sm')} ${t('send')}</button>
+      <p class="tiny muted" style="margin:10px 0 0">${t('bcMultiNote')}</p></div>
+    <div class="card"><h3 style="margin-bottom:6px">${t('sent')}</h3>${list.length ? list.map((x) => `<div class="list-item">${x.image ? `<div class="thumb"><img src="${x.image}" alt=""></div>` : `<div class="thumb">${ic('megaphone')}</div>`}<div class="grow"><div class="small" style="font-weight:600">${esc(x.text)}</div><div class="tiny muted">${esc(fmtDate(x.date))} · ${esc(audLabel(x))}${x.promo ? ' · ' + t('promo') : ''}</div>
+        <div class="row" style="gap:6px;margin-top:6px;flex-wrap:wrap">${bcActive(x) ? `<span class="pill good">${t('bcActive')}${bcDaysLeft(x) !== Infinity ? ' · ' + t('bcLeft', { n: bcDaysLeft(x) }) : ''}</span>` : x.date > today() ? `<span class="pill">${t('bcScheduled')}</span>` : `<span class="pill">${t('bcEnded')}</span>`}
+          <button class="btn sm ghost" data-act="bcExtend" data-id="${x.id}">+7 ${plural(7, 'dayPl')}</button>${bcActive(x) ? `<button class="btn sm line" data-act="bcStop" data-id="${x.id}">${t('bcStop')}</button>` : ''}</div></div><button class="icon-btn sm" data-act="bcDel" data-id="${x.id}" aria-label="${esc(t('delete'))}">${ic('trash', 'sm')}</button></div>`).join('') : `<p class="small muted">${t('noBroadcasts')}</p>`}</div></div>`;
 }
 IN.bcText = (el) => { AD.bc.text = el.value; };
 IN.bcAud = (el) => { AD.bc.aud = el.value; render(); };
@@ -359,9 +377,16 @@ A.bcPromo = () => { AD.bc.promo = !AD.bc.promo; render(); };
 A.bcSend = () => {
   const b = AD.bc; if (!b.text.trim()) return toast(t('errFill'), 'err');
   if (b.aud === 'user' && !b.user) return toast(t('errPickUser'), 'err');
-  S.broadcasts.push({ id: rid('b'), text: b.text.trim(), image: b.img, audience: b.aud, userId: b.aud === 'user' ? b.user : null, promo: b.promo, date: today() });
-  AD.bc = { text: '', img: null, aud: 'all', user: '', promo: false }; save(); toast(t('bcSent')); render();
+  const days = Math.max(0, Math.round(Number(b.days) || 0));
+  S.broadcasts.push({ id: rid('b'), text: b.text.trim(), image: b.img, audience: b.aud, userId: b.aud === 'user' ? b.user : null, promo: b.promo, date: today(), days });
+  AD.bc = { text: '', img: null, aud: 'all', user: '', promo: false, days: 7 }; save(); toast(t('bcSent')); render();
 };
+A.bcDaysPick = (el) => { AD.bc.days = Number(el.dataset.v); render(); };
+IN.bcDaysIn = (el) => { const v = num(el.value); if (v != null && v >= 0) { AD.bc.days = Math.round(v); $$('[data-act="bcDaysPick"]').forEach((c) => c.classList.remove('on')); } };
+const bcById = (id) => S.broadcasts.find((x) => x.id === id);
+/* +7 days: from today if it already ended, otherwise on top of what is left */
+A.bcExtend = (el) => { const x = bcById(el.dataset.id); if (!x) return; const used = diffDays(today(), x.date); x.days = bcActive(x) ? (x.days ? x.days + 7 : 0) : used + 7; save(); toast(t('bcLeft', { n: bcDaysLeft(x) === Infinity ? '∞' : bcDaysLeft(x) })); render(); };
+A.bcStop = (el) => { const x = bcById(el.dataset.id); if (!x) return; x.days = Math.max(1, diffDays(today(), x.date)); if (x.date === today()) x.date = addDays(today(), -1); save(); render(); };
 A.bcDel = (el) => { if (!confirm(t('confirmDelete'))) return; S.broadcasts = S.broadcasts.filter((x) => x.id !== el.dataset.id); save(); render(); };
 
 /* ---------- settings / demo ---------- */

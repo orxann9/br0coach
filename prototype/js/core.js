@@ -62,7 +62,7 @@ const STORE_KEY = 'br0coach.v1';
 let S = null;
 let storageOk = true;
 function defaultState() {
-  return { v: 1, seq: 10000, users: [], broadcasts: [], requests: [], templates: [], session: null,
+  return { v: 1, seq: 10000, users: [], broadcasts: [], requests: [], templates: [], pwRequests: [], session: null,
     prefs: { lang: 'az', theme: 'system' }, simToday: null, adminLock: { fails: 0, until: 0 }, demoSeeded: false };
 }
 /* backend mode keeps only per-device prefs here; users/broadcasts come from Supabase */
@@ -71,7 +71,7 @@ function loadState() {
   if (BACKEND) {
     let loc = null;
     try { loc = JSON.parse(localStorage.getItem(BE_STORE_KEY) || 'null'); } catch (e) { storageOk = false; }
-    const keep = S && S.users ? { users: S.users, broadcasts: S.broadcasts, templates: S.templates || [], session: S.session } : null;
+    const keep = S && S.users ? { users: S.users, broadcasts: S.broadcasts, templates: S.templates || [], pwRequests: S.pwRequests || [], session: S.session } : null;
     S = defaultState();
     if (loc && typeof loc === 'object') { if (loc.prefs) S.prefs = Object.assign(S.prefs, loc.prefs); S.simToday = loc.simToday || null; }
     if (keep) Object.assign(S, keep);
@@ -224,7 +224,7 @@ function blankUser() {
     consents: { data: false, photos: false },
     coach_id: null, approved: false, approvedAt: null, payments: [], override: null,
     program: { days: [], schedule: [-1, -1, -1, -1, -1, -1, -1] }, planOv: {}, menu: {}, menuChecks: {},
-    food: {}, favs: [], recent: [], workouts: [], checkins: [], weights: [], notes: [], read: {}, chat: [],
+    food: {}, favs: [], recent: [], customFoods: [], workouts: [], checkins: [], weights: [], notes: [], read: {}, chat: [],
     notif: true
   };
 }
@@ -404,7 +404,13 @@ function microNeeds(u) {
 }
 const FOOD_CATS = ['grain', 'meat', 'fish', 'dairy', 'protein', 'veg', 'legume', 'fruit', 'nuts', 'fat', 'sweet', 'drink', 'packaged', 'dish'];
 const FOOD_BY_ID = {};
-function food(id) { if (!FOOD_BY_ID.__ready) { (window.FOODS || []).forEach((f) => { FOOD_BY_ID[f.id] = f; }); FOOD_BY_ID.__ready = true; } return FOOD_BY_ID[id] || null; }
+function food(id) { if (!FOOD_BY_ID.__ready) { (window.FOODS || []).forEach((f) => { FOOD_BY_ID[f.id] = f; }); FOOD_BY_ID.__ready = true; } return FOOD_BY_ID[id] || (String(id).startsWith('cf_') ? customFood(id) : null); }
+/* user-made foods (u.customFoods, per 100 g like the base list); the coach finds them through the student */
+function customFood(id) {
+  const m = me(), lists = [m ? m.customFoods : null].concat((S && S.users || []).map((u) => u.customFoods));
+  for (const l of lists) { const x = (l || []).find((y) => y.id === id); if (x) return x; }
+  return null;
+}
 function nutr(fid, g) {
   const f = food(fid); if (!f) return { kcal: 0, p: 0, f: 0, c: 0, fib: 0, m: {} };
   const k = g / 100; const m = {};
@@ -433,7 +439,8 @@ function normSearch(s) {
 function foodName(f) { return f.n[lang()] || f.n.az; }
 function searchFoods(q) {
   const n = normSearch(q).trim();
-  const list = window.FOODS || [];
+  const m = me();
+  const list = ((m && m.customFoods) || []).concat(window.FOODS || []).filter((f) => !f.hidden);
   if (!n) return list.slice();
   return list.map((f) => {
     const hay = [f.n.az, f.n.ru, f.n.en].concat(f.syn || []).map(normSearch);
@@ -537,12 +544,15 @@ function nextCheckin(u) {
 }
 
 /* ---------- bell feed ---------- */
+/* broadcast b.days: how many days it stays visible to users (0 = no limit). Several can be active at once. */
+function bcDaysLeft(b, td) { const d = Number(b.days) || 0; return d ? d - diffDays(td || today(), b.date) : Infinity; }
+function bcActive(b, td) { const d = td || today(); return b.date <= d && bcDaysLeft(b, d) > 0; }
 function feed(u) {
   const items = [];
   const st = status(u); const student = isStudent(u); const td = today();
   S.broadcasts.forEach((b) => {
     const ok = b.audience === 'all' || (b.audience === 'students' && student) || (b.audience === 'free' && !student) || (b.audience === 'user' && b.userId === u.id);
-    if (ok && b.date <= td) items.push({ id: 'b_' + b.id, kind: b.promo ? 'promo' : 'broadcast', text: b.text, date: b.date, route: '#/home', img: b.image });
+    if (ok && bcActive(b, td)) items.push({ id: 'b_' + b.id, kind: b.promo ? 'promo' : 'broadcast', text: b.text, date: b.date, route: '#/home', img: b.image });
   });
   (u.notes || []).forEach((n) => {
     if (n.date > td) return;

@@ -32,6 +32,7 @@ function scrAuth() {
     <p class="muted" style="margin:0 0 22px">${tab === 'login' ? t('authSub') : t('regSub')}</p>
     <div style="margin-bottom:18px">${seg('authTab', tab, [['login', t('signIn')], ['register', t('register')]])}</div>
     <div class="card solid">${body}</div>
+    ${installCard()}
     <p class="foot-note">${t(BACKEND ? 'protoNoteBe' : 'protoNote')}</p>
   </div>`;
 }
@@ -193,6 +194,7 @@ function scrHome(u) {
       <div class="row between" style="margin-bottom:10px"><span class="label">${t('last7')}</span><span class="tiny muted">${t('kcal')}</span></div>
       ${barsHtml(week)}
     </div>
+    ${installCard()}
     ${todayCard}
     ${progressPanel(u)}
   </div>`;
@@ -377,15 +379,17 @@ function dayPanel(u, date) {
   }).join('');
   return head + summary + acts + `<div class="card ex-list">${list}</div>` + extraHtml(u, extra, date);
 }
+/* the student's own exercises on this day: logged next to the coach's plan, never counted in the plan's % */
 function extraHtml(u, list, date) {
-  if (!list.length) return '';
-  return `<div class="card"><div class="label" style="margin-bottom:4px">${t('extraActs')}</div>${list.map((w) => { const e = ex(w.exId); return `<div class="ex-row" data-act="go" data-to="${logLink(u, w)}">${exImg(e)}<div class="grow"><div class="ex-name">${esc(exName(e))}</div><div class="set-chips">${setChips(w)}</div></div>${ic('chev')}</div>`; }).join('')}</div>`;
+  const canAdd = date <= today();
+  if (!list.length && !canAdd) return '';
+  return `<div class="card"><div class="row between" style="margin-bottom:4px;gap:8px"><div><div class="label">${t('ownExTitle')}</div><div class="tiny muted" style="margin-top:2px">${t('ownExSub')}</div></div>${canAdd ? `<button class="btn sm ghost" data-act="ownExAdd" data-d="${date}">${ic('plus', 'sm')} ${t('ownExAdd')}</button>` : ''}</div>${list.map((w) => { const e = ex(w.exId); return `<div class="ex-row" data-act="go" data-to="${logLink(u, w)}">${exImg(e)}<div class="grow"><div class="ex-name">${esc(exName(e))}</div><div class="set-chips">${setChips(w)}</div></div>${ic('chev')}</div>`; }).join('')}</div>`;
 }
 /* where tapping a saved entry leads: the plan's log screen for that date, or the free log */
 function logLink(u, w) {
   const d = w.dayIdx != null && u.program && u.program.days[w.dayIdx];
   const j = d ? d.items.findIndex((it) => it.exId === w.exId) : -1;
-  return j >= 0 ? '#/log/' + w.dayIdx + '/' + j + '/' + w.date : '#/flog/' + w.exId;
+  return j >= 0 ? '#/log/' + w.dayIdx + '/' + j + '/' + w.date : '#/flog/' + w.exId + '/' + w.date;
 }
 function scrDay(u) { UI.workTab = 'program'; return scrWorkout(u); } // old #/workout/day/N links
 A.openDay = (el) => { UI.wDate = el.dataset.d || today(); UI.workTab = 'program'; go('#/workout'); };
@@ -450,10 +454,11 @@ function scrLog(u, dayIdx, itemIdx, date) {
   const nav = { i: itemIdx, n: day.items.length, prev: itemIdx > 0 ? '#/log/' + dayIdx + '/' + (itemIdx - 1) + '/' + d : null, next: itemIdx < day.items.length - 1 ? '#/log/' + dayIdx + '/' + (itemIdx + 1) + '/' + d : null };
   return logScreen(u, e, L, { title: exName(e), sub: dayTitle(day, dayIdx), presc: it.sets + ' × ' + it.repMin + '–' + it.repMax, rec, back: '#/workout', nav });
 }
-function scrFreeLog(u, exId) {
+function scrFreeLog(u, exId, date) {
   const e = ex(exId); if (!e) return scrWorkout(u);
-  const L = initLog('f' + exId, u, exId, null, null);
-  const last = exHistory(u, exId, today()).slice(-1)[0];
+  const d = isIsoDate(date) ? date : today();
+  const L = initLog('f' + exId, u, exId, null, null, d);
+  const last = exHistory(u, exId, d).slice(-1)[0];
   return logScreen(u, e, L, { title: exName(e), presc: t('cat_' + e.cat), rec: null, last, back: '#/workout' });
 }
 function logScreen(u, e, L, o) {
@@ -531,7 +536,8 @@ A.saveLog = () => {
     UI.wDate = entry.date; UI.workTab = 'program';
     const day = u.program.days[L.dayIdx];
     if (day && day.items.length && day.items.every((it) => logFor(u, entry.date, L.dayIdx, it.exId))) msg = t('workoutDone');
-  }
+  } else UI.wDate = entry.date; // own exercise: back to the day it was added to
+  if (L.dayIdx == null && u.program && u.program.days.length) UI.workTab = 'program';
   toast(msg);
   go('#/workout');
 };
@@ -569,7 +575,7 @@ function catalogHtml() {
   return list.length ? list.map((e) => `<div class="list-item tap" data-act="pickEx" data-id="${e.id}">${exImg(e)}<div class="grow"><div style="font-weight:650">${esc(exName(e))}</div><div class="small muted">${t('eq_' + (e.eq || 'none'))} · ${t('reg_' + e.region)}</div></div>${ic('plus')}</div>`).join('') : `<div class="empty">${t('nothingFound')}</div>`;
 }
 A.openCatalog = () => {
-  UI.cat = { q: '', c: 'all', e: 'all' };
+  UI.cat = { q: '', c: 'all', e: 'all' }; UI.catDate = null;
   openSheet(`<h2 style="margin-bottom:12px">${t('catalog')}</h2>
     <div class="input-wrap" style="margin-bottom:10px"><input class="input" id="cat-q" data-in="catSearch" placeholder="${esc(t('searchEx'))}" autocomplete="off"><span class="suffix-btn">${ic('search')}</span></div>
     <div class="chips scroll" id="cat-chips" style="margin:0 -18px 6px;padding:0 18px 2px">${['all', 'strength', 'bodyweight', 'time', 'cardio'].map((c) => `<button class="chip${c === 'all' ? ' on' : ''}" data-act="catFilter" data-v="${c}">${t('cat_' + c)}</button>`).join('')}</div>
@@ -579,7 +585,8 @@ A.openCatalog = () => {
 A.catEq = (el) => { UI.cat.e = el.dataset.v; $$('#cat-eq .chip').forEach((c) => c.classList.toggle('on', c === el)); $('#cat-list').innerHTML = catalogHtml(); };
 IN.catSearch = (el) => { UI.cat.q = el.value; $('#cat-list').innerHTML = catalogHtml(); };
 A.catFilter = (el) => { UI.cat.c = el.dataset.v; $$('#cat-chips .chip').forEach((c) => c.classList.toggle('on', c === el)); $('#cat-list').innerHTML = catalogHtml(); };
-A.pickEx = (el) => { closeSheet(); UI.log = null; go('#/flog/' + el.dataset.id); };
+A.pickEx = (el) => { closeSheet(); UI.log = null; const d = UI.catDate && isIsoDate(UI.catDate) ? UI.catDate : today(); UI.catDate = null; go('#/flog/' + el.dataset.id + '/' + d); };
+A.ownExAdd = (el) => { A.openCatalog(); UI.catDate = el.dataset.d; };
 
 /* =================== FOOD =================== */
 function scrFood(u) {
@@ -801,6 +808,9 @@ function scrProfile(u) {
       <div class="set-row" style="margin-top:8px">${ic('moon')}<span class="grow">${t('theme')}</span></div>${seg('setTheme', theme, [['light', t('themeLight')], ['dark', t('themeDark')], ['system', t('themeSystem')]])}
       <div class="set-row" style="margin-top:8px">${ic('bell')}<span class="grow">${t('notifications')}</span><button class="toggle${u.notif !== false ? ' on' : ''}" data-act="toggleNotif" aria-label="${esc(t('notifications'))}"></button></div>
       ${u.notif !== false && 'Notification' in window && Notification.permission !== 'granted' ? `<div class="notif-hint"><p class="tiny muted" style="margin:0 0 8px">${t('notifPhoneHint')}</p>${Notification.permission === 'default' ? `<button class="btn sm ghost" data-act="notifAllow">${ic('bell', 'sm')} ${t('notifAllow')}</button>` : `<span class="tiny warn-t">${t('notifDenied')}</span>`}</div>` : ''}
+    </div>
+    ${installCard({ always: true })}
+    <div class="card">
       <div class="set-row tap" data-act="changePw">${ic('lock')}<span class="grow">${t('changePw')}</span>${ic('chev')}</div>
     </div>
     ${bodyCard(u)}

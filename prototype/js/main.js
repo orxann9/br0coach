@@ -66,6 +66,28 @@ async function askNotifyPermission() {
   } catch (e) { return false; }
 }
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+
+/* ---------- add to home screen: Android/desktop Chrome → native install prompt; iPhone → Share → Add to Home Screen ---------- */
+const INSTALL = { evt: null, KEY: 'br0coach.installHide' };
+const isStandalone = () => (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
+const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); INSTALL.evt = e; if (S && !isStandalone()) render(); });
+window.addEventListener('appinstalled', () => { INSTALL.evt = null; toast(t('installDone')); render(); });
+function installHidden() { try { return Number(localStorage.getItem(INSTALL.KEY) || 0) > Date.now(); } catch (e) { return false; } }
+/* card: opts.always — show even if dismissed (profile row) */
+function installCard(opts) {
+  const o = opts || {};
+  if (isStandalone() || (!o.always && installHidden())) return '';
+  if (!INSTALL.evt && !isIOS() && !o.always) return '';
+  const body = INSTALL.evt
+    ? `<p class="small muted" style="margin:4px 0 10px">${t('installSub')}</p><button class="btn sm" data-act="installApp">${ic('plus', 'sm')} ${t('installBtn')}</button>`
+    : isIOS()
+      ? `<ol class="install-steps small"><li>${t('iosStep1')}</li><li>${t('iosStep2')}</li><li>${t('iosStep3')}</li></ol>`
+      : `<ol class="install-steps small"><li>${t('andStep1')}</li><li>${t('andStep2')}</li></ol>`;
+  return `<div class="card install-card"><div class="row" style="gap:12px;align-items:flex-start"><div class="ic-sq">${logoMark(22)}</div><div class="grow"><b>${t('installTitle')}</b>${body}</div>${o.always ? '' : `<button class="icon-btn sm" data-act="installHide" aria-label="${esc(t('close'))}">${ic('x', 'sm')}</button>`}</div></div>`;
+}
+A.installApp = async () => { const e = INSTALL.evt; if (!e) return; INSTALL.evt = null; try { e.prompt(); await e.userChoice; } catch (err) { /* dismissed */ } render(); };
+A.installHide = () => { try { localStorage.setItem(INSTALL.KEY, String(Date.now() + 14 * 864e5)); } catch (e) { /* storage blocked */ } render(); };
 let lastRoute = null;
 function render() {
   applyTheme();
@@ -96,7 +118,7 @@ function render() {
       case 'chat': html = scrChat(u); break;
       case 'workout': html = r.args[0] === 'day' ? scrDay(u) : scrWorkout(u); break;
       case 'log': html = scrLog(u, Number(r.args[0]), Number(r.args[1]), r.args[2]); break;
-      case 'flog': html = scrFreeLog(u, r.args[0]); break;
+      case 'flog': html = scrFreeLog(u, r.args[0], r.args[1]); break;
       case 'food': html = scrFood(u); break;
       case 'checkin': html = scrCheckin(u); break;
       case 'profile': html = scrProfile(u); break;

@@ -324,6 +324,99 @@
     F('pakhlava', 'dish', ['Paxlava', 'Пахлава', 'Pakhlava'], ['пахлава', 'paxlava', 'baklava'], [440, 7, 24, 52, 2], [60, 0, 0.2, 0.1, 50, 1.8, 200, 60], [50, '1 dilim', '1 кусочек', '1 piece'], 'r'),
     F('shekerbura', 'dish', ['Şəkərbura', 'Шекербура', 'Shekerbura'], ['шекербура', 'sekerbura', 'shekerbura'], [460, 7, 24, 55, 1.5], [60, 0, 0.2, 0.1, 40, 1.5, 150, 40], [40, '1 ədəd', '1 шт.', '1 piece'], 'r')
   ];
+  /* ---------- restaurants, fast food, sweets, fit products (added 2026-12-01) ----------
+     Chains: values are per serving as published (mostly US/UK menus; Baku recipes and portions can differ),
+     converted to 100 g with an approximate serving weight. PF(id, cat, names, syn, [kcal, p, f, c, fib] per serving, grams, [portion names], flag) */
+  function PF(id, cat, n, syn, per, g, pn, flag) {
+    var k = 100 / g, r = function (v) { return Math.round(v * k * 10) / 10; };
+    return F(id, cat, n, syn, [r(per[0]), r(per[1]), r(per[2]), r(per[3]), r(per[4] || 0)], Z, [g, pn[0], pn[1], pn[2]], flag);
+  }
+  var ONE = ['1 ədəd', '1 шт.', '1 item'], SLICE = ['1 dilim', '1 кусок', '1 slice'];
+  window.FOODS = window.FOODS.concat([
+    // McDonald's
+    PF('mcd_bigmac', 'fastfood', ['McDonald\'s Big Mac', 'McDonald\'s Биг Мак', 'McDonald\'s Big Mac'], ['бигмак', 'big mac', 'bigmak', 'mcdonalds', 'makdonalds', 'burger'], [580, 25, 34, 45, 3], 219, ONE, 'McDonald\'s'),
+    PF('mcd_cheeseburger', 'fastfood', ['McDonald\'s Çizburger', 'McDonald\'s Чизбургер', 'McDonald\'s Cheeseburger'], ['чизбургер', 'cizburger', 'cheeseburger', 'mcdonalds', 'makdonalds', 'burger'], [300, 15, 13, 32, 2], 114, ONE, 'McDonald\'s'),
+    PF('mcd_hamburger', 'fastfood', ['McDonald\'s Hamburger', 'McDonald\'s Гамбургер', 'McDonald\'s Hamburger'], ['гамбургер', 'hamburger', 'mcdonalds', 'makdonalds', 'burger'], [250, 12, 9, 31, 1], 100, ONE, 'McDonald\'s'),
+    PF('mcd_double_cheese', 'fastfood', ['McDonald\'s Dabl Çizburger', 'McDonald\'s Двойной чизбургер', 'McDonald\'s Double Cheeseburger'], ['двойной', 'double', 'dabl', 'mcdonalds', 'burger'], [450, 25, 24, 34, 2], 160, ONE, 'McDonald\'s'),
+    PF('mcd_quarter', 'fastfood', ['McDonald\'s Quarter Pounder (pendirli)', 'McDonald\'s Роял чизбургер', 'McDonald\'s Quarter Pounder with Cheese'], ['роял', 'quarter', 'royal', 'mcdonalds', 'burger'], [520, 30, 26, 42, 2], 200, ONE, 'McDonald\'s'),
+    PF('mcd_mcchicken', 'fastfood', ['McDonald\'s McChicken', 'McDonald\'s МакЧикен', 'McDonald\'s McChicken'], ['макчикен', 'mcchicken', 'toyuq burger', 'mcdonalds'], [390, 14, 21, 38, 2], 143, ONE, 'McDonald\'s'),
+    PF('mcd_filet_fish', 'fastfood', ['McDonald\'s Filet-O-Fish', 'McDonald\'s Филе-о-Фиш', 'McDonald\'s Filet-O-Fish'], ['филе', 'fish', 'balıq burger', 'mcdonalds'], [390, 16, 19, 39, 2], 142, ONE, 'McDonald\'s'),
+    PF('mcd_nuggets6', 'fastfood', ['McDonald\'s McNuggets (6 ədəd)', 'McDonald\'s Наггетсы (6 шт.)', 'McDonald\'s McNuggets (6 pc)'], ['наггетсы', 'nuggets', 'naggets', 'mcdonalds'], [250, 14, 15, 15, 1], 96, ['6 ədəd', '6 шт.', '6 pieces'], 'McDonald\'s'),
+    PF('mcd_fries_s', 'fastfood', ['McDonald\'s Kartof fri (kiçik)', 'McDonald\'s Картофель фри (малый)', 'McDonald\'s Fries (small)'], ['фри', 'fri', 'fries', 'kartof', 'mcdonalds'], [230, 3, 11, 31, 3], 75, ['kiçik', 'малая', 'small'], 'McDonald\'s'),
+    PF('mcd_fries_m', 'fastfood', ['McDonald\'s Kartof fri (orta)', 'McDonald\'s Картофель фри (средний)', 'McDonald\'s Fries (medium)'], ['фри', 'fri', 'fries', 'kartof', 'mcdonalds'], [320, 5, 15, 43, 4], 111, ['orta', 'средняя', 'medium'], 'McDonald\'s'),
+    PF('mcd_fries_l', 'fastfood', ['McDonald\'s Kartof fri (böyük)', 'McDonald\'s Картофель фри (большой)', 'McDonald\'s Fries (large)'], ['фри', 'fri', 'fries', 'kartof', 'mcdonalds'], [480, 7, 23, 65, 6], 168, ['böyük', 'большая', 'large'], 'McDonald\'s'),
+    PF('mcd_mcflurry', 'fastfood', ['McDonald\'s McFlurry Oreo', 'McDonald\'s МакФлурри Oreo', 'McDonald\'s McFlurry Oreo'], ['макфлурри', 'mcflurry', 'dondurma', 'mcdonalds'], [510, 12, 16, 80, 1], 285, ONE, 'McDonald\'s'),
+    PF('mcd_apple_pie', 'fastfood', ['McDonald\'s Alma piroqu', 'McDonald\'s Пирожок с яблоком', 'McDonald\'s Apple Pie'], ['пирожок', 'pie', 'piroq', 'mcdonalds'], [230, 2, 11, 31, 1], 77, ONE, 'McDonald\'s'),
+    // KFC
+    PF('kfc_breast', 'fastfood', ['KFC Original toyuq (döş)', 'KFC Оригинальная курица (грудка)', 'KFC Original Recipe breast'], ['kfc', 'курица', 'toyuq', 'chicken'], [390, 39, 21, 11, 0], 170, ['1 parça', '1 кусок', '1 piece'], 'KFC'),
+    PF('kfc_thigh', 'fastfood', ['KFC Original toyuq (bud)', 'KFC Оригинальная курица (бедро)', 'KFC Original Recipe thigh'], ['kfc', 'курица', 'toyuq', 'chicken'], [280, 19, 19, 8, 0], 110, ['1 parça', '1 кусок', '1 piece'], 'KFC'),
+    PF('kfc_drum', 'fastfood', ['KFC Original toyuq (ayaq)', 'KFC Оригинальная курица (ножка)', 'KFC Original Recipe drumstick'], ['kfc', 'ножка', 'toyuq', 'chicken'], [130, 12, 8, 4, 0], 60, ['1 parça', '1 кусок', '1 piece'], 'KFC'),
+    PF('kfc_wing', 'fastfood', ['KFC Original toyuq (qanad)', 'KFC Оригинальная курица (крыло)', 'KFC Original Recipe wing'], ['kfc', 'крыло', 'qanad', 'wing'], [130, 10, 8, 4, 0], 50, ['1 parça', '1 кусок', '1 piece'], 'KFC'),
+    PF('kfc_hot_wings', 'fastfood', ['KFC Hot Wings (3 ədəd)', 'KFC Острые крылышки (3 шт.)', 'KFC Hot Wings (3 pc)'], ['kfc', 'крылышки', 'qanad', 'wings', 'hot wings'], [223, 15, 15, 7, 0], 82, ['3 ədəd', '3 шт.', '3 pieces'], 'KFC'),
+    PF('kfc_strip', 'fastfood', ['KFC Strips (1 ədəd)', 'KFC Стрипс (1 шт.)', 'KFC Strip / Tender (1 pc)'], ['kfc', 'стрипсы', 'strips', 'tender'], [170, 11, 6, 20, 1], 55, ONE, 'KFC'),
+    PF('kfc_zinger', 'fastfood', ['KFC Zinger burger', 'KFC Зингер бургер', 'KFC Zinger Burger'], ['kfc', 'зингер', 'zinger', 'burger'], [450, 26.4, 18.8, 43.8, 2], 190, ONE, 'KFC'),
+    PF('kfc_boxmaster', 'fastfood', ['KFC Boxmaster', 'KFC Боксмастер', 'KFC Boxmaster'], ['kfc', 'боксмастер', 'boxmaster', 'wrap'], [596, 29.9, 28.1, 55.9, 3], 260, ONE, 'KFC'),
+    // Popeyes
+    PF('pop_sandwich', 'fastfood', ['Popeyes toyuq sendviçi', 'Popeyes сэндвич с курицей', 'Popeyes Chicken Sandwich'], ['popeyes', 'sendvic', 'sandwich', 'burger'], [700, 28, 42, 50, 2], 220, ONE, 'Popeyes'),
+    PF('pop_tenders3', 'fastfood', ['Popeyes Tenders (3 ədəd)', 'Popeyes Тендерс (3 шт.)', 'Popeyes Tenders (3 pc)'], ['popeyes', 'tenders', 'strips', 'toyuq'], [390, 35, 19, 25, 1], 170, ['3 ədəd', '3 шт.', '3 pieces'], 'Popeyes'),
+    PF('pop_blackened3', 'fastfood', ['Popeyes Blackened Tenders (3 ədəd)', 'Popeyes Blackened Тендерс (3 шт.)', 'Popeyes Blackened Tenders (3 pc)'], ['popeyes', 'blackened', 'tenders', 'diet'], [170, 28, 5.5, 2, 0], 120, ['3 ədəd', '3 шт.', '3 pieces'], 'Popeyes'),
+    PF('pop_cajun_fries', 'fastfood', ['Popeyes Cajun kartof fri (adi)', 'Popeyes Каджун фри (обычная)', 'Popeyes Cajun Fries (regular)'], ['popeyes', 'fri', 'fries', 'kartof'], [260, 3, 15, 31, 3], 88, ['adi porsiya', 'обычная', 'regular'], 'Popeyes'),
+    // Burger King
+    PF('bk_whopper', 'fastfood', ['Burger King Whopper', 'Burger King Воппер', 'Burger King Whopper'], ['воппер', 'whopper', 'vopper', 'burger king', 'burger'], [670, 31, 40, 50, 2], 270, ONE, 'Burger King'),
+    PF('bk_whopper_jr', 'fastfood', ['Burger King Whopper Jr.', 'Burger King Воппер Джуниор', 'Burger King Whopper Jr.'], ['воппер', 'whopper', 'burger king', 'burger'], [330, 15, 19, 26, 1], 135, ONE, 'Burger King'),
+    PF('bk_chicken_royale', 'fastfood', ['Burger King Chicken Royale', 'Burger King Чикен Роял', 'Burger King Chicken Royale'], ['роял', 'royale', 'burger king', 'toyuq burger'], [620, 27, 28, 67, 3], 220, ONE, 'Burger King'),
+    // Papa John's — large Original crust, 1 slice (1/8)
+    PF('pj_pepperoni', 'fastfood', ['Papa John\'s Pepperoni (böyük, 1 dilim)', 'Papa John\'s Пепперони (большая, 1 кусок)', 'Papa John\'s Pepperoni (large, 1 slice)'], ['пицца', 'pizza', 'pitsa', 'papa johns', 'pepperoni'], [320, 12, 13, 38, 2], 115, SLICE, 'Papa John\'s'),
+    PF('pj_cheese', 'fastfood', ['Papa John\'s Pendirli (böyük, 1 dilim)', 'Papa John\'s Сырная (большая, 1 кусок)', 'Papa John\'s Cheese (large, 1 slice)'], ['пицца', 'pizza', 'pitsa', 'papa johns', 'margarita', 'pendir'], [290, 11, 10, 38, 2], 110, SLICE, 'Papa John\'s'),
+    PF('pj_bbq_chicken', 'fastfood', ['Papa John\'s BBQ toyuq (böyük, 1 dilim)', 'Papa John\'s Барбекю курица (большая, 1 кусок)', 'Papa John\'s BBQ Chicken (large, 1 slice)'], ['пицца', 'pizza', 'pitsa', 'papa johns', 'bbq', 'toyuq'], [340, 16, 11, 45, 2], 125, SLICE, 'Papa John\'s'),
+    // generic pizza & street food (USDA-type / typical recipe)
+    F('pizza_margherita', 'fastfood', ['Pizza Marqarita (ümumi)', 'Пицца Маргарита', 'Pizza Margherita (generic)'], ['пицца', 'pizza', 'pitsa', 'margarita'], [266, 11.4, 9.7, 33, 2.3], [140, 220, 0, 0.5, 190, 2.4, 170, 24], [107, '1 dilim', '1 кусок', '1 slice']),
+    F('pizza_pepperoni', 'fastfood', ['Pizza Pepperoni (ümumi)', 'Пицца Пепперони', 'Pizza Pepperoni (generic)'], ['пицца', 'pizza', 'pitsa', 'pepperoni'], [298, 12.4, 13.2, 32.9, 2.3], [70, 1, 0.2, 0.6, 160, 2.5, 190, 22], [110, '1 dilim', '1 кусок', '1 slice']),
+    F('pizza_veggie', 'fastfood', ['Pizza tərəvəzli (ümumi)', 'Пицца овощная', 'Veggie pizza (generic)'], ['пицца', 'pizza', 'pitsa', 'terevez'], [235, 9.5, 8, 30, 2.5], [60, 6, 0.1, 0.4, 150, 2, 220, 22], [110, '1 dilim', '1 кусок', '1 slice'], 'r'),
+    F('doner_lavash', 'fastfood', ['Dönər / şaurma (lavaşda, toyuq)', 'Шаурма / донер в лаваше (курица)', 'Doner / shawarma wrap (chicken)'], ['шаурма', 'донер', 'saurma', 'şaurma', 'doner', 'dönər', 'lavas'], [230, 12.5, 10.5, 21, 1.5], [20, 2, 0.1, 0.3, 40, 1.4, 220, 20], [300, '1 ədəd', '1 шт.', '1 wrap'], 'r'),
+    F('doner_meat', 'fastfood', ['Dönər əti (toyuq, porsiya)', 'Мясо донер (курица, порция)', 'Doner meat (chicken)'], ['донер', 'doner', 'dönər', 'шаурма'], [212, 20, 13, 3, 0], [15, 0, 0.1, 0.3, 15, 1.1, 250, 22], [150, '1 porsiya', '1 порция', '1 serving'], 'r'),
+    F('hot_dog', 'fastfood', ['Hot-doq (çörəkdə)', 'Хот-дог', 'Hot dog (in a bun)'], ['хот-дог', 'hotdog', 'hot dog', 'sosiska'], [247, 10.6, 14.8, 18, 0.8], [0, 0, 0.3, 0.6, 50, 2.3, 140, 13], [100, '1 ədəd', '1 шт.', '1 hot dog']),
+    F('lahmacun', 'fastfood', ['Lahmacun', 'Лахмаджун', 'Lahmacun'], ['лахмаджун', 'lahmacun', 'lahmajun'], [200, 9, 6, 28, 2], [30, 4, 0.1, 0.5, 40, 2, 200, 20], [150, '1 ədəd', '1 шт.', '1 piece'], 'r'),
+    F('sushi_philadelphia', 'fastfood', ['Suşi rolu Philadelphia', 'Ролл Филадельфия', 'Philadelphia roll'], ['суши', 'ролл', 'sushi', 'susi', 'philadelphia'], [175, 7, 6, 24, 0.5], [40, 0, 1.5, 0.6, 20, 0.4, 100, 12], [30, '1 parça', '1 кусочек', '1 piece'], 'r'),
+    F('sushi_california', 'fastfood', ['Suşi rolu Kaliforniya', 'Ролл Калифорния', 'California roll'], ['суши', 'ролл', 'sushi', 'susi', 'california'], [130, 4.5, 3.5, 20, 1], [20, 1, 0.5, 0.3, 15, 0.4, 110, 12], [30, '1 parça', '1 кусочек', '1 piece'], 'r'),
+
+    /* ---------- sweets & desserts ---------- */
+    F('donut_glazed', 'sweet', ['Donut (şirli)', 'Пончик глазированный', 'Glazed donut'], ['пончик', 'донат', 'donut', 'ponçik', 'ponchik'], [421, 4.6, 22.9, 49, 1.5], [3, 0.1, 0.2, 0.1, 50, 1.3, 100, 13], [60, '1 ədəd', '1 шт.', '1 donut']),
+    F('donut_choc', 'sweet', ['Donut (şokoladlı)', 'Пончик шоколадный', 'Chocolate frosted donut'], ['пончик', 'донат', 'donut', 'ponçik', 'şokolad'], [452, 4.9, 25, 52, 2], [3, 0, 0.2, 0.1, 40, 2, 150, 25], [65, '1 ədəd', '1 шт.', '1 donut']),
+    F('muffin_blueberry', 'sweet', ['Keks / maffin (qaragiləli)', 'Маффин с черникой', 'Blueberry muffin'], ['маффин', 'кекс', 'muffin', 'keks'], [377, 4.4, 16.8, 53, 1.4], [20, 1, 0.3, 0.2, 40, 1, 100, 10], [110, '1 ədəd', '1 шт.', '1 muffin']),
+    F('muffin_choc', 'sweet', ['Keks / maffin (şokoladlı)', 'Маффин шоколадный', 'Chocolate muffin'], ['маффин', 'кекс', 'muffin', 'keks', 'şokolad'], [410, 5.5, 20, 54, 2], [20, 0, 0.3, 0.2, 40, 2, 200, 30], [100, '1 ədəd', '1 шт.', '1 muffin'], 'r'),
+    F('cheesecake', 'sweet', ['Çizkeyk', 'Чизкейк', 'Cheesecake'], ['чизкейк', 'cheesecake', 'cizkeyk'], [321, 5.5, 22.5, 25.5, 0.4], [110, 0.4, 0.4, 0.3, 50, 0.6, 90, 11], [100, '1 dilim', '1 кусок', '1 slice']),
+    F('tiramisu', 'sweet', ['Tiramisu', 'Тирамису', 'Tiramisu'], ['тирамису', 'tiramisu'], [283, 5, 18, 26, 0.5], [120, 0, 0.3, 0.3, 70, 0.8, 120, 12], [100, '1 porsiya', '1 порция', '1 serving'], 'r'),
+    F('napoleon', 'sweet', ['Napoleon tortu', 'Торт Наполеон', 'Napoleon cake'], ['наполеон', 'napoleon', 'tort'], [380, 5, 22, 41, 1], [90, 0, 0.3, 0.2, 50, 1, 80, 10], [120, '1 dilim', '1 кусок', '1 slice'], 'r'),
+    F('medovik', 'sweet', ['Medovik (ballı tort)', 'Медовик', 'Medovik (honey cake)'], ['медовик', 'medovik', 'tort', 'ballı'], [380, 5.5, 18, 50, 1], [80, 0, 0.3, 0.2, 50, 1, 100, 10], [120, '1 dilim', '1 кусок', '1 slice'], 'r'),
+    F('brownie', 'sweet', ['Brauni', 'Брауни', 'Brownie'], ['брауни', 'brownie', 'brauni'], [466, 6, 23, 63, 2.4], [30, 0, 0.1, 0.1, 35, 2.5, 175, 35], [60, '1 ədəd', '1 шт.', '1 piece']),
+    F('croissant', 'sweet', ['Kruassan (kərə yağlı)', 'Круассан', 'Butter croissant'], ['круассан', 'croissant', 'kruassan'], [406, 8.2, 21, 45.8, 2.6], [200, 0.2, 0.1, 0.2, 37, 2, 118, 16], [60, '1 ədəd', '1 шт.', '1 croissant']),
+    F('cookie_choc', 'sweet', ['Peçenye (şokolad parçalı)', 'Печенье с шоколадом', 'Chocolate chip cookie'], ['печенье', 'cookie', 'peçenye', 'pecenye'], [488, 5.4, 24, 65, 2.4], [20, 0, 0, 0, 30, 2.6, 200, 30], [15, '1 ədəd', '1 шт.', '1 cookie']),
+    F('pancake', 'sweet', ['Blinçik / pankeyk', 'Блины / панкейки', 'Pancakes'], ['блины', 'панкейк', 'pancake', 'blinçik', 'blin'], [227, 6.4, 9.7, 28, 1], [50, 0, 0.3, 0.3, 200, 1.8, 130, 15], [40, '1 ədəd', '1 шт.', '1 pancake']),
+    F('lokum', 'sweet', ['Lokum (rahat-lukum)', 'Рахат-лукум', 'Turkish delight'], ['лукум', 'lokum', 'lukum'], [360, 0.2, 0.2, 89, 0.3], [0, 0, 0, 0, 5, 0.2, 10, 1], [15, '1 ədəd', '1 шт.', '1 piece']),
+    F('gozinaki', 'sweet', ['Qozinaki (qoz-bal)', 'Козинаки', 'Gozinaki (walnut & honey)'], ['козинаки', 'qozinaki', 'kozinaki'], [520, 12, 33, 45, 4], [0, 1, 0, 0, 60, 2, 300, 100], [30, '1 ədəd', '1 шт.', '1 piece'], 'r'),
+    F('kitkat', 'sweet', ['KitKat', 'KitKat', 'KitKat'], ['kitkat', 'kit kat', 'şokolad', 'baton'], [518, 6.5, 26, 63, 2], [0, 0, 0, 0, 150, 1.5, 250, 50], [42, '1 baton', '1 батончик', '1 bar'], 'Nestlé'),
+    F('twix', 'sweet', ['Twix', 'Twix', 'Twix'], ['twix', 'твикс', 'şokolad', 'baton'], [495, 4.5, 24, 64, 1.5], [0, 0, 0, 0, 110, 1, 200, 35], [50, '1 paket', '1 упаковка', '1 pack'], 'Mars'),
+    F('mars_bar', 'sweet', ['Mars', 'Mars', 'Mars'], ['mars', 'марс', 'şokolad', 'baton'], [449, 4, 17.4, 70, 1], [0, 0, 0, 0, 120, 1, 220, 35], [51, '1 baton', '1 батончик', '1 bar'], 'Mars'),
+    F('bounty', 'sweet', ['Bounty', 'Bounty', 'Bounty'], ['bounty', 'баунти', 'şokolad', 'baton', 'kokos'], [487, 3.7, 25.7, 59, 3.5], [0, 0, 0, 0, 60, 1.5, 250, 40], [57, '1 paket', '1 упаковка', '1 pack'], 'Mars'),
+    F('milka', 'sweet', ['Milka südlü şokolad', 'Milka молочный шоколад', 'Milka milk chocolate'], ['milka', 'милка', 'şokolad', 'chocolate'], [530, 6.3, 29.5, 58.5, 2], [50, 0, 0, 0.5, 200, 1.5, 350, 50], [25, '¼ plitə', '¼ плитки', '¼ bar'], 'Mondelēz'),
+    // Azerbaijani sweets (typical home recipes — vary a lot by size and syrup)
+    F('badambura', 'dish', ['Badambura', 'Бадамбура', 'Badambura'], ['бадамбура', 'badambura', 'novruz'], [460, 7, 26, 50, 2], [60, 0, 0.2, 0.1, 50, 1.5, 150, 50], [50, '1 ədəd', '1 шт.', '1 piece'], 'r'),
+    F('qogal', 'dish', ['Qoğal', 'Гогал', 'Gogal'], ['гогал', 'qogal', 'qoğal', 'novruz'], [380, 6, 22, 40, 1.5], [150, 0, 0.3, 0.1, 30, 1.5, 80, 15], [70, '1 ədəd', '1 шт.', '1 piece'], 'r'),
+    F('pakhlava_pistachio', 'dish', ['Püstəli paxlava', 'Пахлава с фисташкой', 'Pistachio baklava'], ['пахлава', 'baklava', 'paxlava', 'puste', 'fıstıklı'], [430, 7, 24, 48, 2], [50, 1, 0.1, 0.1, 40, 1.5, 200, 40], [40, '1 dilim', '1 кусочек', '1 piece'], 'r'),
+    F('sheki_halva', 'dish', ['Şəki halvası', 'Шекинская халва', 'Sheki halva'], ['халва', 'şəki', 'seki halvasi', 'halva'], [430, 5, 18, 63, 1.5], [10, 0, 0, 0, 40, 1.5, 150, 40], [50, '1 dilim', '1 кусочек', '1 piece'], 'r'),
+    F('kata_sweet', 'dish', ['Kətə (şirin)', 'Кята (сладкая)', 'Kata (sweet pastry)'], ['кята', 'kete', 'kətə'], [380, 6, 18, 48, 1.5], [100, 0, 0.2, 0.1, 40, 1.3, 90, 12], [80, '1 dilim', '1 кусок', '1 piece'], 'r'),
+
+    /* ---------- fit products ---------- */
+    F('bombbar', 'protein', ['Bombbar protein batonu', 'Bombbar протеиновый батончик', 'Bombbar protein bar'], ['bombbar', 'бомбар', 'батончик', 'protein bar', 'baton'], [314, 33, 11, 3.7, 25], [0, 0, 0, 0, 150, 2, 200, 40], [60, '1 baton', '1 батончик', '1 bar'], 'Bombbar'),
+    F('skyr', 'dairy', ['Skyr (yağsız)', 'Скир', 'Skyr (fat-free)'], ['скир', 'skyr', 'yoqurt', 'protein'], [63, 11, 0.2, 4, 0], [0, 0, 0, 0.5, 100, 0, 150, 11], por('bowl', 150)),
+    F('oat_flour', 'grain', ['Yulaf unu', 'Овсяная мука', 'Oat flour'], ['овсяная мука', 'yulaf unu', 'oat flour'], [375, 13, 7, 64, 10], [0, 0, 0, 0, 55, 4, 370, 140], por('tbsp', 10)),
+    F('coconut_oil', 'fat', ['Kokos yağı', 'Кокосовое масло', 'Coconut oil'], ['кокосовое', 'kokos', 'coconut oil'], [892, 0, 99, 0, 0], Z, por('tbsp', 14)),
+    F('zero_syrup', 'packaged', ['Şəkərsiz sirop (zero)', 'Сироп без сахара (zero)', 'Zero-sugar syrup'], ['сироп', 'sirop', 'zero', 'diet'], [2, 0, 0, 0.5, 0], Z, por('tbsp', 15)),
+    F('stevia', 'packaged', ['Steviya (şəkər əvəzedicisi)', 'Стевия', 'Stevia sweetener'], ['стевия', 'stevia', 'steviya', 'sakarin', 'diet'], [0, 0, 0, 0, 0], Z, [1, '1 tablet', '1 таблетка', '1 tablet']),
+    F('turkey_ham', 'meat', ['Hind quşu vetçinası (light)', 'Ветчина из индейки', 'Turkey ham (light)'], ['ветчина', 'vetcina', 'jambon', 'hind'], [110, 18, 3.5, 2, 0], [0, 0, 0.2, 0.4, 10, 1, 280, 20], [30, '2 dilim', '2 ломтика', '2 slices']),
+    F('protein_pasta', 'grain', ['Protein makaron (quru)', 'Протеиновая паста (сухая)', 'Protein pasta (dry)'], ['протеиновая паста', 'protein pasta', 'makaron'], [350, 25, 2.5, 50, 10], [0, 0, 0, 0, 50, 4, 500, 80], por('serv', 80))
+  ]);
   // removed from lists at the coach's request, kept so old food logs and menus still resolve
   var HIDDEN = ['whey', 'jam'];
   window.FOODS.forEach(function (f) { if (HIDDEN.indexOf(f.id) >= 0) f.hidden = true; });

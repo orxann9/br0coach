@@ -402,7 +402,7 @@ function microNeeds(u) {
   const m = u.profile.sex === 'm';
   return { vA: m ? 900 : 700, vC: m ? 90 : 75, vD: 15, b12: 2.4, ca: 1000, fe: m ? 8 : 18, k: m ? 3400 : 2600, mg: m ? 420 : 320 };
 }
-const FOOD_CATS = ['grain', 'meat', 'fish', 'dairy', 'protein', 'veg', 'legume', 'fruit', 'nuts', 'fat', 'sweet', 'drink', 'packaged', 'dish'];
+const FOOD_CATS = ['fastfood', 'grain', 'meat', 'fish', 'dairy', 'protein', 'veg', 'legume', 'fruit', 'nuts', 'fat', 'sweet', 'drink', 'packaged', 'dish'];
 const FOOD_BY_ID = {};
 function food(id) { if (!FOOD_BY_ID.__ready) { (window.FOODS || []).forEach((f) => { FOOD_BY_ID[f.id] = f; }); FOOD_BY_ID.__ready = true; } return FOOD_BY_ID[id] || (String(id).startsWith('cf_') ? customFood(id) : null); }
 /* user-made foods (u.customFoods, per 100 g like the base list); the coach finds them through the student */

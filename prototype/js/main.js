@@ -67,6 +67,26 @@ async function askNotifyPermission() {
 }
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 
+/* ---------- auto-update: home-screen apps stay in memory for days, so check for a newer deploy
+   (asset version stamped into index.html) when the app comes back to the front and every 5 minutes ---------- */
+const APP_VER = (() => { const s = document.querySelector('script[src*="js/core.js"]'); const m = s && s.src.match(/[?&]v=([\w-]+)/); return m ? m[1] : null; })();
+let verChecking = false;
+async function checkVersion() {
+  if (!APP_VER || APP_VER === '__V__' || verChecking || !/^https?:$/.test(location.protocol)) return;
+  verChecking = true;
+  try {
+    const html = await (await fetch('index.html?check=' + Date.now(), { cache: 'no-store' })).text();
+    const m = html.match(/js\/core\.js\?v=([\w-]+)/);
+    if (m && m[1] !== APP_VER && m[1] !== '__V__') {
+      if (BACKEND) { try { await beFlush(); } catch (e) { /* keep going */ } }
+      location.reload();
+    }
+  } catch (e) { /* offline: try later */ } finally { verChecking = false; }
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkVersion(); });
+setInterval(checkVersion, 5 * 60000);
+setTimeout(checkVersion, 3000);
+
 /* ---------- add to home screen: Android/desktop Chrome → native install prompt; iPhone → Share → Add to Home Screen ---------- */
 const INSTALL = { evt: null, KEY: 'br0coach.installHide' };
 const isStandalone = () => (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;

@@ -426,7 +426,7 @@ function eatenItems(u, date) { // [{meal, fid, g, src:'log'|'menu', key}]
   MEALS.forEach((meal) => (log[meal] || []).forEach((it) => out.push({ meal, fid: it.fid, g: it.g, src: 'log', key: it.id })));
   if (isStudent(u)) {
     const menu = menuFor(u, date); const ch = (u.menuChecks && u.menuChecks[date]) || {};
-    if (menu) MEALS.forEach((meal) => (menu[meal] || []).forEach((it, i) => { if (ch[meal + ':' + i]) out.push({ meal, fid: it.fid, g: it.g, src: 'menu', key: meal + ':' + i }); }));
+    if (menu) MEALS.forEach((meal) => (menu[meal] || []).forEach((it, i) => { const c = ch[meal + ':' + i]; if (c) out.push({ meal, fid: it.fid, g: typeof c === 'number' ? c : it.g, src: 'menu', key: meal + ':' + i }); })); // a number in menuChecks = grams actually eaten
   }
   return out;
 }
@@ -447,35 +447,37 @@ function proteinPicks(u, n) {
   return mine.concat(PROTEIN_DEFAULTS.filter((x) => !mine.includes(x))).filter((id) => food(id)).slice(0, n || 4);
 }
 function mealN(items) { return (items || []).reduce((acc, it) => addN(acc, nutr(it.fid, it.g)), ZERO_N()); }
+/* per meal not eaten yet (in time order):
+   - calories already over the target → 'protein' (eat only protein until 1.2 g/kg) or 'stop' (protein goal met: eat nothing more);
+   - the coach's menu meal would push the day over → 'trim' (keep its protein, cut carbs/fat — with the coach's approval);
+   - no menu and little left (< 200 kcal) → 'near' (pick protein foods). */
 function eatingAdvice(u, date) {
   const tg = targets(u), tot = dayTotals(u, date), student = isStudent(u);
   const menu = student ? menuFor(u, date) : null;
   const checks = (u.menuChecks && u.menuChecks[date]) || {};
   const log = (u.food && u.food[date]) || {};
-  const res = { tg, tot, limit: tot.kcal >= tg.kcal - 30, offKcal: 0, offP: 0, cuts: [], over: 0, upcoming: [] };
-  // meals nothing was eaten for yet (no log, no checked menu item)
+  const pGoal = Math.round(1.2 * (currentWeight(u) || 70)), pLeft = Math.max(0, Math.round(pGoal - tot.p));
+  const remaining = Math.round(tg.kcal - tot.kcal);
   const eatenMeal = (m) => (log[m] || []).length > 0 || (menu && (menu[m] || []).some((it, i) => checks[m + ':' + i]));
-  res.upcoming = MEALS.filter((m) => !eatenMeal(m));
-  if (menu && MEALS.some((m) => (menu[m] || []).length)) {
-    const off = mealN(MEALS.flatMap((m) => log[m] || []));
-    res.offKcal = off.kcal; res.offP = off.p;
-    const remaining = MEALS.filter((m) => (menu[m] || []).length && !eatenMeal(m));
-    const projected = tot.kcal + sum(remaining.map((m) => mealN(menu[m]).kcal));
-    res.over = Math.round(projected - tg.kcal);
-    if (res.offKcal > 0 && res.over > 50) {
-      let need = res.over;
-      remaining.slice().reverse().forEach((m) => { // dinner first, then earlier meals
-        if (need <= 0) return;
-        const n = mealN(menu[m]), floor = n.p * 4 + 60; // keep the protein (+ a little for veg/oil)
-        const cut = Math.min(need, Math.max(0, n.kcal - floor));
-        if (cut < 30) return;
-        need -= cut;
-        const keep = menu[m].filter((it) => proteinDense(food(it.fid))).map((it) => it.fid);
-        const trim = menu[m].filter((it) => !proteinDense(food(it.fid))).map((it) => it.fid);
-        res.cuts.unshift({ meal: m, from: Math.round(n.kcal), to: Math.round(n.kcal - cut), p: Math.round(n.p), keep, trim });
-      });
-    }
-  }
+  const hasMenu = !!(menu && MEALS.some((m) => (menu[m] || []).length));
+  const res = { tg, tot, remaining, pGoal, pLeft, limit: remaining <= 0, hasMenu, offKcal: 0, upcoming: MEALS.filter((m) => !eatenMeal(m)), perMeal: {} };
+  if (hasMenu) res.offKcal = Math.round(mealN(MEALS.flatMap((m) => log[m] || [])).kcal);
+  const overNote = () => (pLeft > 0 ? { type: 'protein', pLeft, pGoal } : { type: 'stop', pGoal });
+  let budget = remaining;
+  res.upcoming.forEach((m) => {
+    const items = (menu && menu[m]) || [];
+    if (budget <= 0) { res.perMeal[m] = overNote(); return; }
+    if (items.length) {
+      const n = mealN(items);
+      if (n.kcal > budget + 30) {
+        const to = Math.max(Math.round(n.p * 4 + 40), Math.round(budget));
+        res.perMeal[m] = { type: 'trim', from: Math.round(n.kcal), to, p: Math.round(n.p),
+          keep: items.filter((it) => proteinDense(food(it.fid))).map((it) => it.fid),
+          trim: items.filter((it) => !proteinDense(food(it.fid))).map((it) => it.fid) };
+        budget = 0;
+      } else budget -= n.kcal;
+    } else if (!hasMenu && budget < 200) res.perMeal[m] = { type: 'near', left: budget, pLeft };
+  });
   return res;
 }
 function normSearch(s) {

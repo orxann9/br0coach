@@ -67,6 +67,7 @@ function regStepHtml() {
     ${r.goal !== 'maintain' ? `<div class="label" style="margin:14px 0 8px">${t('pace')} · ${t('kgWk')}</div><div class="seg-fit">${seg('regPace', r.pace, (r.goal === 'lose' ? [0.25, 0.5, 0.75, 1] : [0.25, 0.5]).map((v) => [v, fmtS(v, 2) + ' ' + t('kg')]))}</div>` : ''}
     <div class="row between" style="margin:18px 0 8px"><div class="label">${t('measOpt')} <button class="link tiny" data-act="measGuide">${t('measHow')}</button></div>${r.skipMeas ? `<button class="link small" data-act="regMeasShow">${t('add')}</button>` : `<button class="link small" data-act="regSkipMeas">${t('skip')}</button>`}</div>
     ${r.skipMeas ? `<p class="small muted" style="margin:0 0 8px">${t('measSkipped')}</p>` : `<div class="grid3">${['neck', 'waist', 'hips', 'chest', 'arm', 'thigh'].map((k) => `<label class="field"><span>${t('m_' + k)}</span><input class="input" inputmode="decimal" data-in="regMeas" data-k="${k}" value="${esc(r.meas[k] || '')}" placeholder="${t('cm')}"></label>`).join('')}</div>`}
+    <label class="field" style="margin-top:14px"><span>${t('hnOpt')}</span><textarea class="input" data-in="regNote" maxlength="600" placeholder="${esc(t('hnPh'))}">${esc(r.note || '')}</textarea><small class="muted">${t('hnSub')}</small></label>
     <div class="sep"></div>
     <div class="consent" data-act="regConsent" data-k="data"><span class="check${r.consents.data ? ' on' : ''}">${ic('check', 'sm')}</span><span>${t('consentData')}</span></div>
     <div class="consent" data-act="regConsent" data-k="photos"><span class="check${r.consents.photos ? ' on' : ''}">${ic('check', 'sm')}</span><span>${t('consentPhotos')}</span></div>
@@ -84,6 +85,7 @@ A.regGoal = (el) => { UI.reg.goal = el.dataset.v; if (el.dataset.v === 'gain' &&
 A.regPace = (el) => { UI.reg.pace = Number(el.dataset.v); render(); };
 A.regSkipMeas = () => { UI.reg.skipMeas = true; UI.reg.meas = {}; render(); };
 A.regMeasShow = () => { UI.reg.skipMeas = false; render(); };
+IN.regNote = (el) => { UI.reg.note = el.value; };
 IN.regMeas = (el) => { UI.reg.meas[el.dataset.k] = num(el.value); };
 A.regConsent = (el) => { UI.reg.consents[el.dataset.k] = !UI.reg.consents[el.dataset.k]; render(); };
 A.regBack = () => { regCapture(); UI.regStep = Math.max(1, UI.regStep - 1); render(); };
@@ -131,7 +133,7 @@ A.regFinish = async () => {
   const r = UI.reg;
   if (!r.consents.data) return regErr(t('errConsent'));
   const u = newUser({ phone: r.phone, email: r.email, method: r.phone ? 'phone' : 'email', salt: r.salt, pw: r.pw,
-    profile: { first: r.first.trim(), last: r.last.trim(), sex: r.sex, dob: r.dob, height: num(r.height), weight: num(r.weight), activity: r.activity, goal: r.goal, pace: r.goal === 'maintain' ? 0 : r.pace, meas: r.skipMeas ? {} : Object.assign({}, r.meas) },
+    profile: { first: r.first.trim(), last: r.last.trim(), sex: r.sex, dob: r.dob, height: num(r.height), weight: num(r.weight), activity: r.activity, goal: r.goal, pace: r.goal === 'maintain' ? 0 : r.pace, meas: r.skipMeas ? {} : Object.assign({}, r.meas), healthNote: String(r.note || '').trim().slice(0, 600) },
     consents: Object.assign({}, r.consents) });
   u.weights.push({ date: today(), kg: num(r.weight) });
   pushNote(u, { kind: 'system', tkey: 'nfWelcome', route: '#/home' });
@@ -613,7 +615,7 @@ function scrFood(u) {
         const items = menu[m]; const all = items.every((it, i) => checks[m + ':' + i]);
         return `<div style="margin-top:8px"><div class="meal-h"><button class="check${all ? ' on' : ''}" data-act="menuMeal" data-meal="${m}">${ic('check', 'sm')}</button><b class="grow">${t('meal_' + m)}</b><span class="small muted num">${fmtNum(sum(items.map((it) => nutr(it.fid, it.g).kcal)))} ${t('kcal')}</span></div>
           ${adv && adv.perMeal[m] ? adviceNote(u, adv, m) : ''}
-          ${items.map((it, i) => { const f = food(it.fid); const c = checks[m + ':' + i]; const on = !!c; const ate = typeof c === 'number' ? c : null; return `<div class="food-row${on ? '' : ' off'}" style="padding-left:36px"><button class="check${on ? ' on' : ''}" data-act="menuItem" data-key="${m}:${i}">${ic('check', 'sm')}</button><span class="grow tap" data-act="menuAmt" data-key="${m}:${i}" style="cursor:pointer">${esc(f ? foodName(f) : it.fid)}${f && f.recipe ? ' <span class="pill">' + t('approx') + '</span>' : ''}</span><span class="small muted num tap" data-act="menuAmt" data-key="${m}:${i}">${ate != null ? '<b>' + fmtNum(ate) + '</b> / ' : ''}${fmtNum(it.g)} ${t('g')} ${ic('edit', 'sm')}</span></div>`; }).join('')}</div>`;
+          ${items.map((it, i) => { const f = food(it.fid); const c = checks[m + ':' + i]; const on = !!c; const ate = typeof c === 'number' ? c : null; return `<div class="food-row${on ? '' : ' off'}" style="padding-left:36px"><button class="check${on ? ' on' : ''}" data-act="menuItem" data-key="${m}:${i}">${ic('check', 'sm')}</button><span class="grow tap" data-act="menuAmt" data-key="${m}:${i}" style="cursor:pointer">${esc(f ? foodName(f) : it.fid)}${f && f.recipe ? ' <span class="pill">' + t('approx') + '</span>' : ''}</span><span class="small muted num tap" data-act="menuAmt" data-key="${m}:${i}">${ate != null ? '<b>' + fmtNum(ate) + '</b> / ' : ''}${it.unit === 'portion' && f && f.portion ? fmtS(it.n || it.g / f.portion.g) + ' × ' + esc(f.portion.n[lang()]) + ' · ' : ''}${fmtNum(it.g)} ${t('g')} ${ic('edit', 'sm')}</span></div>`; }).join('')}</div>`;
       }).join('') : `<p class="small muted">${t('noMenu')}</p>`}
       <button class="btn block ghost" style="margin-top:14px" data-act="addFood" data-meal="">${ic('plus', 'sm')} ${t('ateOther')}</button></div>` : '';
   const microSrc = UI.microMode === 'meal' ? dayTotals(u, d, UI.microMeal) : tot;
@@ -923,6 +925,10 @@ function scrProfile(u) {
       <div class="sep"></div>
       <div class="row between" style="margin-bottom:6px"><div class="label">${t('measTitle')}</div><button class="link small" data-act="measEdit">${t(Object.values(u.profile.meas || {}).some(Boolean) ? 'edit' : 'add')}</button></div>
       <div class="grid3 small">${MEAS_KEYS.map((k) => `<div><span class="muted">${t('m_' + k)}:</span> <b>${(u.profile.meas || {})[k] ? fmtS(u.profile.meas[k]) : '—'}</b></div>`).join('')}</div>
+      <div class="sep"></div>
+      <div class="row between" style="margin-bottom:6px"><div class="label">${t('hnTitle')}</div><button class="link small" data-act="noteEdit">${t(u.profile.healthNote ? 'edit' : 'add')}</button></div>
+      ${u.profile.healthNote ? `<p class="small health-note">${esc(u.profile.healthNote)}</p>` : `<p class="small muted" style="margin:0">${t('hnSub')}</p>`}
+      ${isStudent(u) ? `<div class="recovery-note" style="margin:8px 0 0">${ic('lock', 'sm')}<div>${t('hnCoach')}</div></div>` : ''}
     </div>
     ${S.session.viaAdmin ? `<button class="btn block ghost" style="margin-bottom:10px" data-act="backToAdmin">${ic('settings', 'sm')} ${t('backToAdmin')}</button>` : ''}
     <button class="btn block danger" data-act="logout">${ic('logout', 'sm')} ${t('logout')}</button>
@@ -1038,6 +1044,19 @@ A.measSave = () => {
     m[k] = Math.round(v * 10) / 10;
   }
   u.profile.meas = m; save(); closeSheet(); toast(t('saved')); render();
+};
+A.noteEdit = () => {
+  const u = me(); if (!u) return;
+  openSheet(`<h2 style="margin-bottom:4px">${t('hnTitle')}</h2><p class="small muted" style="margin:0 0 10px">${t('hnSub')}</p>
+    ${isStudent(u) ? `<div class="recovery-note">${ic('lock', 'sm')}<div>${t('hnCoach')}</div></div>` : ''}
+    <textarea class="input" id="hn-text" maxlength="600" rows="5" placeholder="${esc(t('hnPh'))}">${esc(u.profile.healthNote || '')}</textarea>
+    <button class="btn block" style="margin-top:12px" data-act="noteSave">${t('save')}</button>`);
+};
+A.noteSave = () => {
+  const u = me(), el = $('#hn-text'); if (!u || !el) return;
+  const v = el.value.trim().slice(0, 600);
+  if (v) u.profile.healthNote = v; else delete u.profile.healthNote;
+  save(); closeSheet(); toast(t('saved')); render();
 };
 A.measGuide = () => openSheet(`<h2 style="margin-bottom:10px">${t('measHowTitle')}</h2><div class="recovery-note">${ic('scale', 'sm')}<div>${t('measWhy')}</div></div>
   ${MEAS_KEYS.map((k) => `<div class="adv-row"><b>${t('m_' + k)}</b><div class="small muted">${t('mh_' + k)}</div></div>`).join('')}<p class="tiny muted" style="margin:10px 0 0">${t('measTips')}</p>`);

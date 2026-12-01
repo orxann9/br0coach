@@ -89,8 +89,8 @@ function auProfile(u) {
     <button class="btn block ghost" data-act="impersonate" data-id="${u.id}">${ic('eyeView', 'sm')} ${t('viewAsUser')}</button>
     <button class="btn block line" style="margin-top:10px" data-act="toggleHide">${ic(u.hidden ? 'eye' : 'eyeOff', 'sm')} ${t(u.hidden ? 'unhideStudent' : 'hideStudent')}</button>
     ${pwResetCard(u)}
-  </div><div class="card"><h3 style="margin-bottom:10px">${t('measurements')}</h3>${['neck', 'waist', 'hips', 'chest', 'arm', 'thigh'].map((k) => kv(t('m_' + k), m[k] ? fmtS(m[k]) + ' ' + t('cm') : '—')).join('')}
-    <div class="sep"></div>${(() => { const b = bodySnapshot(u, currentWeight(u), m); return kv(t('pm_bmi'), fmtS(b.bmi)) + kv(t('pm_bf'), b.bf != null ? '≈' + fmtS(b.bf, 0) + '% ±' + b.bfErr : '—') + kv(t('pm_ffm'), b.ffm ? fmtS(b.ffm) + ' ' + t('kg') : '—') + kv(t('pm_whtr'), b.whtr ? fmtS(b.whtr, 2) : '—'); })()}</div>${bodyCard(u, { admin: true })}</div>`;
+  </div><div>${p.healthNote ? `<div class="card hn-card"><h3 style="margin-bottom:6px">${ic('clip', 'sm')} ${t('hnStudent')}</h3><p class="health-note">${esc(p.healthNote)}</p></div>` : ''}<div class="card"><h3 style="margin-bottom:10px">${t('measurements')}</h3>${['neck', 'waist', 'hips', 'chest', 'arm', 'thigh'].map((k) => kv(t('m_' + k), m[k] ? fmtS(m[k]) + ' ' + t('cm') : '—')).join('')}
+    <div class="sep"></div>${(() => { const b = bodySnapshot(u, currentWeight(u), m); return kv(t('pm_bmi'), fmtS(b.bmi)) + kv(t('pm_bf'), b.bf != null ? '≈' + fmtS(b.bf, 0) + '% ±' + b.bfErr : '—') + kv(t('pm_ffm'), b.ffm ? fmtS(b.ffm) + ' ' + t('kg') : '—') + kv(t('pm_whtr'), b.whtr ? fmtS(b.whtr, 2) : '—'); })()}</div>${bodyCard(u, { admin: true })}</div></div>`;
 }
 /* password help: original passwords are stored only as hashes and can't be shown — the coach sets a temporary one,
    tells it to the student, and the app asks the student for a new password at the next sign-in */
@@ -328,13 +328,29 @@ function auMenu(u) {
     <div class="card row wrap between"><div><div class="label">${esc(tArr('weekdays')[d])}</div><div class="big num" style="font-size:26px;margin-top:4px">${fmtNum(tot.kcal)} <small>/ ${fmtNum(tg.kcal)} ${t('kcal')}</small></div><div class="small muted num">${t('pShort')} ${fmtNum(tot.p)}/${fmtNum(tg.p)} · ${t('fShort')} ${fmtNum(tot.f)}/${fmtNum(tg.f)} · ${t('cShort')} ${fmtNum(tot.c)}/${fmtNum(tg.c)} ${t('g')}</div></div>
       <div class="row wrap"><span class="small muted">${t('copyDayTo')}</span><select class="input" id="copy-to" style="width:auto;min-height:38px;padding:6px 10px"><option value="all">${t('allDays')}</option>${tArr('weekdays').map((w, i) => i === d ? '' : `<option value="${i}">${esc(w)}</option>`).join('')}</select><button class="btn sm" data-act="copyDay">${ic('copy', 'sm')} ${t('copy')}</button></div></div>
     <div class="adm-grid" style="grid-template-columns:repeat(auto-fit,minmax(320px,1fr))">${MEALS.map((k) => `<div class="card" style="margin:0"><div class="row between" style="margin-bottom:10px"><h3>${t('meal_' + k)}</h3><span class="small muted num">${fmtNum(sum((m[k] || []).map((it) => nutr(it.fid, it.g).kcal)))} ${t('kcal')}</span></div>
-      ${(m[k] || []).map((it, j) => `<div class="menu-it"><button class="input food-pick" data-act="mnPick" data-m="${k}" data-j="${j}" title="${esc(t('searchFood'))}"><span>${esc(food(it.fid) ? foodName(food(it.fid)) : it.fid)}</span>${ic('search', 'sm')}</button><input class="input" inputmode="numeric" data-ch="mnSet" data-m="${k}" data-j="${j}" data-k="g" value="${it.g}"><span class="small muted num">${fmtNum(nutr(it.fid, it.g).kcal)}</span><button class="icon-btn sm" data-act="mnDel" data-m="${k}" data-j="${j}" aria-label="${esc(t('delete'))}">${ic('x', 'sm')}</button></div>`).join('')}
+      ${(m[k] || []).map((it, j) => `<div class="menu-it"><button class="input food-pick" data-act="mnPick" data-m="${k}" data-j="${j}" title="${esc(t('searchFood'))}"><span>${esc(food(it.fid) ? foodName(food(it.fid)) : it.fid)}</span>${ic('search', 'sm')}</button>${menuAmtCtl(k, j, it)}<span class="small muted num">${fmtNum(nutr(it.fid, it.g).kcal)}</span><button class="icon-btn sm" data-act="mnDel" data-m="${k}" data-j="${j}" aria-label="${esc(t('delete'))}">${ic('x', 'sm')}</button></div>`).join('')}
       <div class="fp-inline"><div class="input-wrap"><input class="input" id="mns-${k}" data-in="mnSearch" data-m="${k}" placeholder="${esc(t('searchAddFood'))}" autocomplete="off"><span class="suffix-btn">${ic('search')}</span></div><div class="fp-drop" id="drop-${k}"></div></div>
       <button class="btn sm ghost" data-act="mnAdd" data-m="${k}">${ic('search', 'sm')} ${t('browseFoods')}</button></div>`).join('')}</div>`;
 }
 const menuOf = () => { const u = curUser(); u.menu[AD.menuDay] = u.menu[AD.menuDay] || { b: [], l: [], d: [], s: [] }; return u.menu[AD.menuDay]; };
 A.menuDay = (el) => { AD.menuDay = Number(el.dataset.v); render(); };
-IN.mnSet = (el) => { const it = menuOf()[el.dataset.m][Number(el.dataset.j)]; it[el.dataset.k] = el.dataset.k === 'g' ? Math.max(0, num(el.value) || 0) : el.value; save(); render(); };
+/* amount in grams or in the food's portion (1 egg, 1 slice…); it.g always holds grams, it.unit/it.n remember the choice */
+function menuAmtCtl(k, j, it) {
+  const f = food(it.fid), por = f && f.portion, isP = por && it.unit === 'portion';
+  const val = isP ? (it.n != null ? it.n : Math.round(it.g / por.g * 2) / 2) : it.g;
+  return `<div class="amt-ctl"><input class="input" inputmode="decimal" data-ch="mnSet" data-m="${k}" data-j="${j}" data-k="amt" value="${esc(inNum(val))}" aria-label="${esc(t('amount'))}">${por ? `<select class="input" data-ch="mnSet" data-m="${k}" data-j="${j}" data-k="unit"><option value="g"${isP ? '' : ' selected'}>${t('g')}</option><option value="portion"${isP ? ' selected' : ''}>${esc(por.n[lang()])} (${por.g} ${t('g')})</option></select>` : `<span class="small muted">${t('g')}</span>`}</div>`;
+}
+IN.mnSet = (el) => {
+  const it = menuOf()[el.dataset.m][Number(el.dataset.j)], f = food(it.fid), por = f && f.portion, k = el.dataset.k;
+  if (k === 'unit') {
+    if (el.value === 'portion' && por) { it.unit = 'portion'; it.n = Math.max(0.5, Math.round(it.g / por.g * 2) / 2); it.g = Math.round(it.n * por.g); }
+    else { delete it.unit; delete it.n; }
+  } else if (k === 'amt') {
+    const v = Math.max(0, num(el.value) || 0);
+    if (it.unit === 'portion' && por) { it.n = v; it.g = Math.round(v * por.g); } else it.g = Math.round(v);
+  } else it[k] = el.value;
+  save(); render();
+};
 A.mnAdd = (el) => openFoodPicker(el.dataset.m, -1);
 /* inline search under each meal: type → matching foods drop down → tap adds with a typical portion */
 IN.mnSearch = (el) => {

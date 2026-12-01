@@ -287,6 +287,14 @@ html[data-theme="dark"] .wsum.all .wstats div { background: rgba(14, 28, 24, .08
 .wsum.all .pill { background: rgba(236, 230, 218, .14); border-color: transparent; }
 .wsum.all .pill.good { color: var(--amber-1); }
 
+/* form-check videos */
+.fc-video { display: block; width: 100%; max-height: 420px; margin-top: 10px; border-radius: 16px; background: #000; }
+/* measurements editor */
+.meas-list { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; }
+.meas-f small { display: block; margin-top: 4px; font-size: 11px; line-height: 1.35; }
+.meas-f .need { color: var(--bad); }
+@media (max-width: 380px) { .meas-list { grid-template-columns: 1fr; } }
+
 /* recovery answer note (registration / profile) */
 .recovery-note { display: flex; gap: 10px; align-items: flex-start; margin: -2px 0 14px; padding: 10px 12px; border-radius: 14px; background: rgba(210, 176, 122, .16); border: 1px solid rgba(169, 122, 69, .35); font-size: 12.5px; line-height: 1.45; }
 .recovery-note .i { flex: 0 0 auto; margin-top: 2px; }

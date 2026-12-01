@@ -337,15 +337,20 @@ function deurenbergBF(sex, bmi, age) {
   const v = 1.2 * bmi + 0.23 * (age || 30) - 10.8 * (sex === 'm' ? 1 : 0) - 5.4;
   return isFinite(v) ? clamp(v, 3, 60) : null;
 }
-/* best available body-fat estimate: Navy + RFM averaged when both exist, else one of them, else BMI-based */
+/* measurements a body-fat estimate needs: height + neck + waist (+ hips for women) — the US Navy tape method */
+function bfNeeds(u, meas) {
+  const need = ['neck', 'waist'].concat(u.profile.sex === 'm' ? [] : ['hips']);
+  return need.filter((k) => !(meas && meas[k]));
+}
+/* body fat only from tape measurements (no guess from BMI): US Navy, cross-checked with RFM (height/waist) */
 function bestBF(u, weight, meas) {
-  const p = u.profile, h = p.height, bmi = weight && h ? weight / Math.pow(h / 100, 2) : null;
+  const p = u.profile, h = p.height;
+  const missing = bfNeeds(u, meas);
+  if (!h || missing.length) return { bf: null, method: null, err: null, missing };
   const navy = navyBF(p.sex, h, meas.neck, meas.waist, meas.hips), rfm = rfmBF(p.sex, h, meas.waist);
-  if (navy != null && rfm != null) return { bf: (navy + rfm) / 2, method: 'navyRfm', err: 3, navy, rfm };
-  if (navy != null) return { bf: navy, method: 'navy', err: 3.5, navy };
-  if (rfm != null) return { bf: rfm, method: 'rfm', err: 4, rfm };
-  const d = deurenbergBF(p.sex, bmi, ageOf(p.dob));
-  return d != null ? { bf: d, method: 'bmi', err: 5 } : { bf: null, method: null, err: null };
+  if (navy == null) return { bf: null, method: null, err: null, missing: [] };
+  if (rfm != null) return { bf: (navy + rfm) / 2, method: 'navyRfm', err: 3, navy, rfm, missing: [] };
+  return { bf: navy, method: 'navy', err: 3.5, navy, missing: [] };
 }
 const BMI_CATS = [[16, 'bmiSevere'], [18.5, 'bmiUnder'], [25, 'bmiNormal'], [30, 'bmiOver'], [35, 'bmiOb1'], [40, 'bmiOb2'], [Infinity, 'bmiOb3']];
 function bmiCat(bmi) { if (bmi == null) return null; for (const [lim, k] of BMI_CATS) if (bmi < lim) return k; return null; }
@@ -365,7 +370,7 @@ function bodySnapshot(u, weight, meas) {
   return {
     weight, waist: meas.waist || null, hips: meas.hips || null, bmi, bmiCat: bmiCat(bmi), bmiPrime: bmi ? bmi / 25 : null,
     healthyMin: hm ? 18.5 * hm * hm : null, healthyMax: hm ? 24.9 * hm * hm : null,
-    bf, bfMethod: est.method, bfErr: est.err, bfCat: bfCat(u.profile.sex, bf), fatKg: bf != null && weight ? weight * bf / 100 : null,
+    bf, bfMethod: est.method, bfErr: est.err, bfMissing: est.missing || [], bfCat: bfCat(u.profile.sex, bf), fatKg: bf != null && weight ? weight * bf / 100 : null,
     ffm, ffmi, ffmiNorm: ffmi && hm ? ffmi + 6.1 * (1.8 - hm) : null,
     whtr: meas.waist && h ? meas.waist / h : null, whtrCat: whtrCat(meas.waist && h ? meas.waist / h : null),
     whr: meas.waist && meas.hips ? meas.waist / meas.hips : null

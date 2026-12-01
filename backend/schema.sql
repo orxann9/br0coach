@@ -118,3 +118,14 @@ create table if not exists public.recovery (
   updated_at timestamptz not null default now()
 );
 alter table public.recovery enable row level security;
+
+-- exercise form-check videos (added 2026-12-01): private bucket, path = <auth uid>/<file>, 50 MB, video only
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('formchecks', 'formchecks', false, 52428800, array['video/mp4', 'video/quicktime', 'video/webm', 'video/3gpp', 'video/x-m4v'])
+on conflict (id) do update set file_size_limit = excluded.file_size_limit, allowed_mime_types = excluded.allowed_mime_types;
+create policy "formcheck videos read own or admin" on storage.objects for select to authenticated
+  using (bucket_id = 'formchecks' and ((storage.foldername(name))[1] = auth.uid()::text or public.is_admin()));
+create policy "formcheck videos upload own" on storage.objects for insert to authenticated
+  with check (bucket_id = 'formchecks' and (storage.foldername(name))[1] = auth.uid()::text);
+create policy "formcheck videos delete own or admin" on storage.objects for delete to authenticated
+  using (bucket_id = 'formchecks' and ((storage.foldername(name))[1] = auth.uid()::text or public.is_admin()));

@@ -35,13 +35,14 @@ function admStudents() {
   const users = S.users.filter((u) => (AD.showHidden ? u.hidden : !u.hidden)).filter((u) => !q ||normSearch([fullName(u), u.id, u.phone || '', u.email || ''].join(' ')).includes(q))
     .sort((a, b) => order[status(a)] - order[status(b)] || fullName(a).localeCompare(fullName(b)));
   const unreadCi = (u) => u.checkins.some((c) => c.status === 'pending' && c.date <= today());
+  const newFc = (u) => (u.formChecks || []).some((x) => !x.reply);
   const tpls = S.templates || [];
   const tplCard = `<div class="card row between" style="flex-wrap:wrap;gap:10px"><div class="row" style="gap:12px"><div class="ic-sq">${ic('clip', 'sm')}</div><div><h3>${t('a_templates')} · ${tpls.length}</h3><div class="small muted">${t('tplSub')}</div></div></div>
     <div class="row" style="gap:8px"><button class="btn sm ghost" data-act="admTab" data-v="templates">${t('tplOpenLib')}</button><button class="btn sm" data-act="tplNewHome">${ic('plus', 'sm')} ${t('tplNew')}</button></div></div>`;
   return `${pwRequestsCard()}${tplCard}${reqs.length ? `<div class="card"><div class="card-h"><h3>${t('a_requests')} <span class="pill warn">${reqs.length}</span></h3></div>${reqs.map((r) => { const u = getUser(r.userId); return `<div class="list-item" style="flex-wrap:wrap"><div class="avatar sm">${esc(initials(u))}</div><div class="grow" style="min-width:160px"><b>${esc(fullName(u))}</b> <span class="tiny faint">${u.id}</span><div class="small muted">${esc(contactOf(u))} · ${esc(fmtDate(r.at))}</div></div><button class="btn sm" data-act="reqApprove" data-id="${r.id}">${t('approve')}</button><button class="btn sm line" data-act="reqReject" data-id="${r.id}">${t('reject')}</button></div>`; }).join('')}</div>` : ''}
     <div class="card"><div class="row between wrap" style="margin-bottom:10px"><div class="row" style="gap:8px;flex-wrap:wrap"><h3>${t(AD.showHidden ? 'hiddenStudents' : 'a_students')} · ${users.length}</h3>${AD.showHidden ? `<button class="btn sm ghost" data-act="hiddenClose">${ic('back', 'sm')} ${t('a_students')}</button>` : hiddenN ? `<button class="btn sm line" data-act="hiddenOpen">${ic('lock', 'sm')} ${t('hiddenStudents')} · ${hiddenN}</button>` : ''}</div><div class="input-wrap" style="max-width:320px;flex:1"><input class="input" id="adm-q" data-in="admSearch" placeholder="${esc(t('a_search'))}" value="${esc(AD.q)}"><span class="suffix-btn">${ic('search')}</span></div></div>
       ${users.length ? `<div class="adm-table"><table class="tbl"><thead><tr><th>${t('name')}</th><th>ID</th><th>${t('status')}</th><th>${t('lastCi')}</th><th>${t('lastWo')}</th><th>${t('contact')}</th></tr></thead><tbody>
-        ${users.map((u) => `<tr class="tap" data-act="go" data-to="#/admin/u/${u.id}"><td><div class="row"><div class="avatar sm">${esc(initials(u))}</div><b>${esc(fullName(u))}</b>${unreadCi(u) ? ' <span class="pill warn">' + t('ciNew') + '</span>' : ''}</div></td><td class="small">${u.id}</td><td>${statusPill(status(u))}</td><td class="small">${esc(fmtDate(lastCheckin(u)))}</td><td class="small">${esc(fmtDate(lastWorkout(u)))}</td><td class="small muted">${esc(contactOf(u))}</td></tr>`).join('')}
+        ${users.map((u) => `<tr class="tap" data-act="go" data-to="#/admin/u/${u.id}"><td><div class="row"><div class="avatar sm">${esc(initials(u))}</div><b>${esc(fullName(u))}</b>${unreadCi(u) ? ' <span class="pill warn">' + t('ciNew') + '</span>' : ''}${newFc(u) ? ' <span class="pill warn">' + t('fcNewPill') + '</span>' : ''}</div></td><td class="small">${u.id}</td><td>${statusPill(status(u))}</td><td class="small">${esc(fmtDate(lastCheckin(u)))}</td><td class="small">${esc(fmtDate(lastWorkout(u)))}</td><td class="small muted">${esc(contactOf(u))}</td></tr>`).join('')}
       </tbody></table></div>
       <div class="adm-cards">${users.map((u) => `<div class="list-item tap" data-act="go" data-to="#/admin/u/${u.id}"><div class="avatar sm">${esc(initials(u))}</div><div class="grow"><b>${esc(fullName(u))}</b> <span class="tiny faint">${u.id}</span><div class="tiny muted">${t('lastCi')}: ${esc(fmtDate(lastCheckin(u)))} · ${t('lastWo')}: ${esc(fmtDate(lastWorkout(u)))}</div></div>${statusPill(status(u))}</div>`).join('')}</div>`
       : `<div class="empty"><div class="ic">${ic('users')}</div>${S.users.length ? t('nothingFound') : t('a_noUsers')}${!S.users.length && !BACKEND ? `<div style="margin-top:12px"><button class="btn" data-act="seedDemo">${t('seedDemo')}</button></div>` : ''}</div>`}</div>`;
@@ -65,13 +66,14 @@ A.reqReject = (el) => {
 
 /* ---------- student card ---------- */
 function admUser(u) {
-  const tabs = ['profile', 'payment', 'calories', 'program', 'menu', 'checkins', 'log', 'chat'];
+  const tabs = ['profile', 'payment', 'calories', 'program', 'menu', 'checkins', 'form', 'log', 'chat'];
   if (!tabs.includes(AD.utab)) AD.utab = 'profile';
   const pendCi = u.checkins.filter((c) => c.status === 'pending' && c.date <= today()).length;
-  const body = { profile: auProfile, payment: auPayment, calories: auCalories, program: auProgram, menu: auMenu, checkins: auCheckins, log: auLog, chat: auChat }[AD.utab](u);
+  const pendFc = (u.formChecks || []).filter((x) => !x.reply).length;
+  const body = { profile: auProfile, payment: auPayment, calories: auCalories, program: auProgram, menu: auMenu, checkins: auCheckins, form: auForm, log: auLog, chat: auChat }[AD.utab](u);
   return `<div class="view">${admTop()}
     <div class="subtop" style="padding-top:4px"><button class="icon-btn" data-act="go" data-to="#/admin">${ic('back')}</button><div class="avatar sm">${esc(initials(u))}</div><div class="grow"><h2>${esc(fullName(u))}</h2><div class="small muted">${u.id} · ${esc(contactOf(u))} · coach_id: ${u.coach_id || '—'}</div></div>${statusPill(status(u))}</div>
-    <div class="chips scroll" style="margin:0 0 14px;padding:0">${tabs.map((k) => `<button class="chip${AD.utab === k ? ' on' : ''}" data-act="auTab" data-v="${k}">${t('au_' + k)}${k === 'checkins' && pendCi ? ' · ' + pendCi : ''}</button>`).join('')}</div>
+    <div class="chips scroll" style="margin:0 0 14px;padding:0">${tabs.map((k) => `<button class="chip${AD.utab === k ? ' on' : ''}" data-act="auTab" data-v="${k}">${t('au_' + k)}${k === 'checkins' && pendCi ? ' · ' + pendCi : ''}${k === 'form' && pendFc ? ' · ' + pendFc : ''}</button>`).join('')}</div>
     ${body}</div>`;
 }
 A.auTab = (el) => { AD.utab = el.dataset.v; render(); if (BACKEND) beRefresh(); };
@@ -372,6 +374,18 @@ function auCheckins(u) {
     </div>`;
   }).join('');
 }
+/* form-check videos sent by the student */
+function auForm(u) {
+  const list = (u.formChecks || []).slice().sort((a, b) => (a.at < b.at ? 1 : -1));
+  if (!list.length) return `<div class="card"><div class="empty">${t('fcEmpty')}</div></div>`;
+  return `<div class="adm-grid" style="grid-template-columns:repeat(auto-fit,minmax(320px,1fr))">${list.map((x) => fcItemHtml(x, true)).join('')}</div>`;
+}
+A.fcReply = (el) => {
+  const u = curUser(), x = (u.formChecks || []).find((y) => y.id === el.dataset.id); if (!x) return;
+  const v = ($('#fcr-' + x.id).value || '').trim(); if (!v) return toast(t('errFill'), 'err');
+  x.reply = v; x.replyAt = today();
+  pushNote(u, { kind: 'checkin', tkey: 'nfFcReply', route: '#/checkin' }); save(); toast(t('replySent')); render();
+};
 A.ciReply = (el) => {
   const u = curUser(), c = u.checkins.find((x) => x.id === el.dataset.id); const v = $('#rep-' + c.id).value.trim();
   if (!v) return toast(t('errFill'), 'err');

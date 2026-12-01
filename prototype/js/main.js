@@ -122,7 +122,7 @@ function render() {
   } else if (S.session.admin) {
     if (r.name !== 'admin') { location.replace('#/admin'); return; }
     app.classList.add('wide'); nav.classList.add('hidden'); nav.innerHTML = '';
-    view.innerHTML = renderAdmin(r.args);
+    view.innerHTML = renderAdmin(r.args); hydrateVideos();
     const c = $('#chat'); if (c) c.scrollTop = c.scrollHeight;
   } else {
     const u = me();
@@ -149,7 +149,7 @@ function render() {
     if (r.name === 'home') bindCarousel();
     const pc = $('.chip.on[data-act="progEx"]'); if (pc && pc.parentNode) pc.parentNode.scrollLeft = pc.offsetLeft - 16;
     if (r.name === 'chat') { const c = $('#chat'); if (c) window.scrollTo(0, document.body.scrollHeight); }
-    checkNotes();
+    checkNotes(); hydrateVideos();
   }
   const key = location.hash + '|' + (S.session ? (S.session.admin ? 'a' : S.session.userId) : '-');
   if (key !== lastRoute) {

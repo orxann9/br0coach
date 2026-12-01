@@ -65,7 +65,7 @@ function regStepHtml() {
     <div class="label" style="margin:16px 0 8px">${t('goal')}</div>
     ${seg('regGoal', r.goal, [['lose', t('goalLose')], ['maintain', t('goalKeep')], ['gain', t('goalGain')]])}
     ${r.goal !== 'maintain' ? `<div class="label" style="margin:14px 0 8px">${t('pace')} · ${t('kgWk')}</div><div class="seg-fit">${seg('regPace', r.pace, (r.goal === 'lose' ? [0.25, 0.5, 0.75, 1] : [0.25, 0.5]).map((v) => [v, fmtS(v, 2) + ' ' + t('kg')]))}</div>` : ''}
-    <div class="row between" style="margin:18px 0 8px"><div class="label">${t('measOpt')}</div>${r.skipMeas ? `<button class="link small" data-act="regMeasShow">${t('add')}</button>` : `<button class="link small" data-act="regSkipMeas">${t('skip')}</button>`}</div>
+    <div class="row between" style="margin:18px 0 8px"><div class="label">${t('measOpt')} <button class="link tiny" data-act="measGuide">${t('measHow')}</button></div>${r.skipMeas ? `<button class="link small" data-act="regMeasShow">${t('add')}</button>` : `<button class="link small" data-act="regSkipMeas">${t('skip')}</button>`}</div>
     ${r.skipMeas ? `<p class="small muted" style="margin:0 0 8px">${t('measSkipped')}</p>` : `<div class="grid3">${['neck', 'waist', 'hips', 'chest', 'arm', 'thigh'].map((k) => `<label class="field"><span>${t('m_' + k)}</span><input class="input" inputmode="decimal" data-in="regMeas" data-k="${k}" value="${esc(r.meas[k] || '')}" placeholder="${t('cm')}"></label>`).join('')}</div>`}
     <div class="sep"></div>
     <div class="consent" data-act="regConsent" data-k="data"><span class="check${r.consents.data ? ' on' : ''}">${ic('check', 'sm')}</span><span>${t('consentData')}</span></div>
@@ -234,7 +234,7 @@ function progressPanel(u) {
     return `<div class="metric"><div class="label">${t('pm_' + k)}</div><div class="v num">${show(vb)} ${delta}</div>${cat}<div class="from num">${t('week1')}: ${va == null ? '—' : (k === 'bf' ? '≈' + fmtS(va, 0) + '%' : fmtS(va, dec))}</div></div>`;
   }).join('');
   const inner = `<div class="card-h"><div><div class="label">${t('progressTitle')}</div><h3 style="margin-top:4px">${t('week1Now')}</h3></div>${ic('chart')}</div><div class="metrics">${tiles}</div>
-    <p class="tiny muted" style="margin:12px 0 0">${b.bf == null || b.bfMethod === 'bmi' ? t('bfHint') : t('bfMethodNote', { m: t('bfm_' + b.bfMethod) })}</p>`;
+    <p class="tiny muted" style="margin:12px 0 0">${b.bf == null ? t('bfNeedList', { list: b.bfMissing.map((k) => t('m_' + k)).join(', ') }) : t('bfMethodNote', { m: t('bfm_' + b.bfMethod) })}</p>`;
   if (student) return '<div class="card">' + inner + '</div>';
   return `<div class="card locked"><div class="blur">${inner}</div><div class="lock-over"><div class="lock-badge">${ic('lock')}</div><h3>${t('lockedTitle')}</h3><p class="small muted" style="margin:0;max-width:260px">${t('lockedSub')}</p><button class="btn" data-act="subscribe">${t('coachSub')}</button></div></div>`;
 }
@@ -838,6 +838,7 @@ function scrCheckin(u) {
     <div class="card countdown"><div class="n num">${Math.max(0, dl)}</div><div class="grow"><div class="label">${t('nextCi')}</div><div style="font-weight:650;margin-top:2px">${dl > 0 ? t('inDays', { n: dl, d: plural(dl, 'dayPl') }) : dl === 0 ? t('ciToday') : t('ciOverdue', { n: -dl, d: plural(-dl, 'dayPl') })}</div><div class="small muted">${esc(fmtDate(next, { wd: true }))}</div></div>${ic('calendar', 'lg')}</div>
     ${list[0] && list[0].status === 'pending' ? `<div class="card solid row"><span class="pill warn">${t('ciPending')}</span><span class="small grow">${t('ciPendingSub')}</span></div>` : ''}
     ${ciFormHtml(u, false)}
+    ${formCheckCard(u)}
     ${list.length ? `<div class="label" style="margin:22px 4px 10px">${t('ciHistory')}</div>` + list.map((c) => `<div class="card"><div class="row between"><b>${esc(fmtDate(c.date, { wd: true }))}</b><span class="pill ${c.status === 'pending' ? 'warn' : 'good'}">${t(c.status === 'pending' ? 'ciPending' : 'ciReviewed')}</span></div>
       <div class="small muted" style="margin-top:6px">${c.weight ? fmtS(c.weight) + ' ' + t('kg') : ''}${c.meas && c.meas.waist ? ' · ' + t('m_waist') + ' ' + fmtS(c.meas.waist) : ''}${c.meas && c.meas.hips ? ' · ' + t('m_hips') + ' ' + fmtS(c.meas.hips) : ''}</div>
       ${c.photos && Object.keys(c.photos).length ? `<div class="cmp" style="margin-top:10px">${['front', 'side', 'back'].map((k) => c.photos[k] ? photoImg(c.photos[k]) : `<div class="ph">—</div>`).join('')}</div>` : ''}
@@ -849,6 +850,7 @@ function ciFormHtml(u, demo) {
   const c = UI.ci;
   return `<div class="card"><h3 style="margin-bottom:14px">${t('newCi')}</h3>
     <label class="field"><span>${t('weightKg')}</span><input class="input" inputmode="decimal" data-in="ciField" data-k="weight" value="${esc(c.weight)}" placeholder="${esc(fmtS(currentWeight(u)))}"${demo ? ' tabindex="-1"' : ''}></label>
+    ${demo ? '' : `<div class="row between" style="margin:2px 0 6px"><span class="tiny muted">${t('ciMeasHint')}</span><button class="link tiny" data-act="measGuide">${t('measHow')}</button></div>`}
     <div class="grid3">${['neck', 'waist', 'hips', 'chest', 'arm', 'thigh'].map((k) => `<label class="field"><span>${t('m_' + k)}</span><input class="input" inputmode="decimal" data-in="ciMeas" data-k="${k}" value="${esc(c.meas[k] || '')}" placeholder="${t('cm')}"${demo ? ' tabindex="-1"' : ''}></label>`).join('')}</div>
     <div class="label" style="margin:6px 0 8px">${t('photos')}</div>
     <div class="photos">${['front', 'side', 'back'].map((k) => `<label class="photo-slot">${c.photos[k] ? `<img src="${c.photos[k]}" alt="">` : ic('camera')}<span>${t('ph_' + k)}</span>${demo ? '' : `<input type="file" accept="image/*" data-ch="ciPhoto" data-k="${k}">`}</label>`).join('')}</div>
@@ -918,6 +920,9 @@ function scrProfile(u) {
         <div><span class="muted">${t('heightCm')}:</span> <b>${fmtS(u.profile.height)}</b></div><div><span class="muted">${t('weightKg')}:</span> <b>${fmtS(currentWeight(u))}</b></div>
         <div><span class="muted">${t('age')}:</span> <b>${ageOf(u.profile.dob)}</b></div><div><span class="muted">${t('goal')}:</span> <b>${t(u.profile.goal === 'lose' ? 'goalLose' : u.profile.goal === 'gain' ? 'goalGain' : 'goalKeep')}</b></div>
       </div>
+      <div class="sep"></div>
+      <div class="row between" style="margin-bottom:6px"><div class="label">${t('measTitle')}</div><button class="link small" data-act="measEdit">${t(Object.values(u.profile.meas || {}).some(Boolean) ? 'edit' : 'add')}</button></div>
+      <div class="grid3 small">${MEAS_KEYS.map((k) => `<div><span class="muted">${t('m_' + k)}:</span> <b>${(u.profile.meas || {})[k] ? fmtS(u.profile.meas[k]) : '—'}</b></div>`).join('')}</div>
     </div>
     ${S.session.viaAdmin ? `<button class="btn block ghost" style="margin-bottom:10px" data-act="backToAdmin">${ic('settings', 'sm')} ${t('backToAdmin')}</button>` : ''}
     <button class="btn block danger" data-act="logout">${ic('logout', 'sm')} ${t('logout')}</button>
@@ -943,6 +948,99 @@ A.forcePwSave = async () => {
   else { u.salt = rid('s'); u.pw = await hashPw(u.salt, a); delete u.mustChangePw; save(); }
   toast(t('pwChanged')); go('#/home'); render();
 };
+/* ---------- form check: the student picks an exercise and sends a video, the coach watches and replies ---------- */
+const LOCAL_VIDEOS = {}; // local mode only: object URLs, gone after a reload
+function videoHtml(path) { return `<video class="fc-video" controls playsinline preload="metadata" data-vp="${esc(path)}"></video>`; }
+function hydrateVideos() {
+  $$('video[data-vp]').forEach(async (v) => {
+    if (v.dataset.done) return; v.dataset.done = '1';
+    const p = v.dataset.vp;
+    try {
+      if (p.startsWith('local:')) { if (LOCAL_VIDEOS[p]) v.src = LOCAL_VIDEOS[p]; else v.replaceWith(Object.assign(document.createElement('p'), { className: 'tiny muted', textContent: t('fcLocalGone') })); }
+      else if (BACKEND) v.src = await videoUrl(p);
+    } catch (e) { console.warn('video', e); }
+  });
+}
+function fcItemHtml(x, admin) {
+  const e = ex(x.exId);
+  return `<div class="card fc-item"><div class="row between wrap" style="gap:8px"><div><b>${esc(exName(e))}</b><div class="tiny muted">${esc(fmtDate(x.date, { wd: true }))}</div></div><span class="pill ${x.reply ? 'good' : 'warn'}">${t(x.reply ? 'fcReplied' : 'fcPending')}</span></div>
+    ${videoHtml(x.path)}
+    ${x.note ? `<p class="small" style="margin:8px 0 0">“${esc(x.note)}”</p>` : ''}
+    ${x.reply ? `<div class="reco" style="margin-top:10px"><div class="l2" style="opacity:.7">${t('coachReply')}</div><div style="margin-top:3px">${esc(x.reply)}</div></div>` : ''}
+    ${admin ? `<label class="field" style="margin:10px 0 0"><span>${t(x.reply ? 'fcEditReply' : 'fcReplyLbl')}</span><textarea class="input" id="fcr-${x.id}" placeholder="${esc(t('fcReplyPh'))}">${esc(x.reply || '')}</textarea></label><button class="btn sm" style="margin-top:8px" data-act="fcReply" data-id="${x.id}">${ic('send', 'sm')} ${t('send')}</button>`
+      : (!x.reply ? `<button class="btn sm line" style="margin-top:10px" data-act="fcDel" data-id="${x.id}">${ic('trash', 'sm')} ${t('delete')}</button>` : '')}</div>`;
+}
+function formCheckCard(u) {
+  const list = (u.formChecks || []).slice().sort((a, b) => (a.at < b.at ? 1 : -1));
+  return `<div class="label" style="margin:22px 4px 10px">${t('fcTitle')}</div>
+    <div class="card"><div class="row" style="gap:12px;align-items:flex-start"><div class="ic-sq">${ic('camera', 'sm')}</div><div class="grow"><b>${t('fcHead')}</b><div class="small muted" style="margin-top:2px">${t('fcSub')}</div></div></div>
+      <button class="btn block" style="margin-top:12px" data-act="fcNew">${ic('plus', 'sm')} ${t('fcNew')}</button></div>
+    ${list.map((x) => fcItemHtml(x, false)).join('')}`;
+}
+A.fcNew = () => {
+  const u = me();
+  const mine = []; (u.program.days || []).forEach((d) => d.items.forEach((it) => { if (!mine.includes(it.exId)) mine.push(it.exId); }));
+  const opts = (mine.length ? `<optgroup label="${esc(t('fcFromProgram'))}">${mine.map((id) => `<option value="${id}">${esc(exName(ex(id)))}</option>`).join('')}</optgroup>` : '') + exOptions(mine[0] || 'squat');
+  openSheet(`<h2 style="margin-bottom:4px">${t('fcNew')}</h2><p class="small muted" style="margin:0 0 12px">${t('fcSub')}</p>
+    <label class="field"><span>${t('fcExercise')}</span><select class="input" id="fc-ex">${opts}</select></label>
+    <label class="field"><span>${t('fcFile')}</span><input class="input" id="fc-file" type="file" accept="video/*"><small class="muted">${t('fcFileHint')}</small></label>
+    <label class="field"><span>${t('fcNote')}</span><textarea class="input" id="fc-note" placeholder="${esc(t('fcNotePh'))}"></textarea></label>
+    ${BACKEND ? '' : `<p class="tiny muted">${t('fcLocalNote')}</p>`}
+    <div id="fc-err" class="err-text"></div>
+    <button class="btn block" data-act="fcSend">${ic('send', 'sm')} ${t('fcSend')}</button>`);
+  if (mine[0]) $('#fc-ex').value = mine[0];
+};
+A.fcSend = async () => {
+  const u = me(), file = ($('#fc-file').files || [])[0], err = $('#fc-err'), exId = $('#fc-ex').value, note = $('#fc-note').value.trim();
+  if (S.session && S.session.viaAdmin) return toast(t('previewNoSave'));
+  if (!file) { err.textContent = t('fcErrFile'); return; }
+  if (!/^video\//.test(file.type || 'video/')) { err.textContent = t('fcErrType'); return; }
+  if (file.size > 50 * 1024 * 1024) { err.textContent = t('fcErrSize', { mb: Math.round(file.size / 1048576) }); return; }
+  const btn = $('[data-act="fcSend"]'); if (btn) { btn.disabled = true; btn.innerHTML = '<span class="spinner"></span> ' + esc(t('fcSending')); }
+  const id = rid('fc');
+  try {
+    let path;
+    if (BACKEND) path = await beUploadVideo(id, file);
+    else { path = 'local:' + id; LOCAL_VIDEOS[path] = URL.createObjectURL(file); }
+    u.formChecks = u.formChecks || [];
+    u.formChecks.push({ id, date: today(), at: new Date().toISOString(), exId, note, path, size: file.size });
+    save(); closeSheet(); toast(t('fcSent')); render();
+  } catch (e) {
+    console.warn('form check upload', e);
+    if (btn) { btn.disabled = false; btn.innerHTML = esc(t('fcSend')); }
+    err.textContent = /size|exceed|large/i.test(String(e && (e.message || e.error))) ? t('fcErrSize', { mb: Math.round(file.size / 1048576) }) : t('errNet');
+  }
+};
+A.fcDel = async (el) => {
+  const u = me(), x = (u.formChecks || []).find((y) => y.id === el.dataset.id); if (!x || !confirm(t('confirmDelete'))) return;
+  if (BACKEND && !x.path.startsWith('local:')) await beDeleteVideo(x.path);
+  u.formChecks = u.formChecks.filter((y) => y.id !== x.id); save(); render();
+};
+/* starting body measurements (count as week 1 in the progress comparison) — for anyone who skipped them at sign-up */
+const MEAS_KEYS = ['neck', 'waist', 'hips', 'chest', 'arm', 'thigh'];
+function measFieldsHtml(prefix, vals) {
+  return `<div class="meas-list">${MEAS_KEYS.map((k) => `<label class="field meas-f"><span>${t('m_' + k)}, ${t('cm')}${(k === 'neck' || k === 'waist' || (k === 'hips' && me() && me().profile.sex !== 'm')) ? ' <b class="need">*</b>' : ''}</span><input class="input" id="${prefix}-${k}" inputmode="decimal" value="${esc(inNum(vals[k]))}" placeholder="${t('cm')}"><small class="muted">${t('mh_' + k)}</small></label>`).join('')}</div>`;
+}
+A.measEdit = () => {
+  const u = me(); if (!u) return;
+  openSheet(`<h2 style="margin-bottom:4px">${t('measTitle')}</h2><p class="small muted" style="margin:0 0 10px">${t('measEditSub')}</p>
+    <div class="recovery-note">${ic('scale', 'sm')}<div>${t('measWhy')}</div></div>
+    ${measFieldsHtml('me', u.profile.meas || {})}
+    <div id="me-err" class="err-text"></div>
+    <button class="btn block" data-act="measSave">${t('save')}</button>`, { wide: true });
+};
+A.measSave = () => {
+  const u = me(), m = {}, err = $('#me-err');
+  for (const k of MEAS_KEYS) {
+    const v = num($('#me-' + k).value);
+    if (v == null) continue;
+    if (v < 15 || v > 250) { err.textContent = t('errMeas', { m: t('m_' + k) }); return; }
+    m[k] = Math.round(v * 10) / 10;
+  }
+  u.profile.meas = m; save(); closeSheet(); toast(t('saved')); render();
+};
+A.measGuide = () => openSheet(`<h2 style="margin-bottom:10px">${t('measHowTitle')}</h2><div class="recovery-note">${ic('scale', 'sm')}<div>${t('measWhy')}</div></div>
+  ${MEAS_KEYS.map((k) => `<div class="adv-row"><b>${t('m_' + k)}</b><div class="small muted">${t('mh_' + k)}</div></div>`).join('')}<p class="tiny muted" style="margin:10px 0 0">${t('measTips')}</p>`);
 /* set / change the recovery answer (mother's name) after sign-up */
 A.recoveryEdit = () => {
   openSheet(`<h2 style="margin-bottom:6px">${t('motherName')}</h2>
@@ -976,16 +1074,14 @@ function bodyCard(u, opts) {
     <div class="bmi-scale"><div class="bs-bar">${segs}</div><span class="bs-mk" style="left:${pos.toFixed(1)}%"></span><div class="bs-lbl"><span>15</span><span style="left:${((18.5 - lo) / (hi - lo) * 100).toFixed(1)}%">18,5</span><span style="left:${((25 - lo) / (hi - lo) * 100).toFixed(1)}%">25</span><span style="left:${((30 - lo) / (hi - lo) * 100).toFixed(1)}%">30</span><span style="left:100%">40</span></div></div>
     <p class="small" style="margin:14px 0 0">${t('healthyRange', { a: fmtS(b.healthyMin, 1), b: fmtS(b.healthyMax, 1) })}${toRange ? ' · ' + t(w > b.healthyMax ? 'aboveRange' : 'belowRange', { n: fmtS(toRange, 1) }) : ' · ' + t('inRange')}</p>
     <div class="sep"></div>
-    ${row(t('pm_bf'), b.bf == null ? '—' : '≈' + fmtS(b.bf, 1) + '%', b.bf == null ? '' : '±' + b.bfErr + ' · ' + t(b.bfCat))}
-    ${row(t('fatMass'), b.fatKg == null ? '—' : fmtS(b.fatKg, 1) + ' ' + t('kg'), '')}
-    ${row(t('pm_ffm'), b.ffm == null ? '—' : fmtS(b.ffm, 1) + ' ' + t('kg'), '')}
-    ${row('FFMI', b.ffmi == null ? '—' : fmtS(b.ffmi, 1), b.ffmiNorm ? t('ffmiNorm', { n: fmtS(b.ffmiNorm, 1) }) : '')}
+    ${b.bf == null ? `<div class="recovery-note" style="margin:4px 0 8px">${ic('scale', 'sm')}<div><b>${t('bfNeedTitle')}</b> ${t('bfNeedList', { list: b.bfMissing.map((k) => t('m_' + k)).join(', ') })}${o.admin ? '' : `<div style="margin-top:8px"><button class="btn sm" data-act="measEdit">${ic('plus', 'sm')} ${t('addMeasures')}</button></div>`}</div></div>`
+      : row(t('pm_bf'), '≈' + fmtS(b.bf, 1) + '%', '±' + b.bfErr + ' · ' + t(b.bfCat)) + row(t('fatMass'), fmtS(b.fatKg, 1) + ' ' + t('kg'), '') + row(t('pm_ffm'), fmtS(b.ffm, 1) + ' ' + t('kg'), '') + row('FFMI', fmtS(b.ffmi, 1), b.ffmiNorm ? t('ffmiNorm', { n: fmtS(b.ffmiNorm, 1) }) : '')}
     ${row(t('pm_whtr'), b.whtr == null ? '—' : fmtS(b.whtr, 2), b.whtrCat ? t(b.whtrCat) : t('needWaist'))}
     ${row(t('whr'), b.whr == null ? '—' : fmtS(b.whr, 2), b.whr == null ? t('needHips') : (b.whr >= (u.profile.sex === 'm' ? 0.9 : 0.85) ? t('whrRisk') : t('whrOk')))}
     ${row('BMI Prime', fmtS(b.bmiPrime, 2), '')}
     ${row(t('bmrShort'), fmtNum(tg.bmr) + ' ' + t('kcal'), t('tdeeShort') + ' ' + fmtNum(tg.tdee))}
-    <p class="tiny muted" style="margin:10px 0 0">${b.bfMethod ? t('bfm_' + b.bfMethod) + '. ' : ''}${t(b.bfMethod === 'bmi' || !b.bfMethod ? 'bfHint' : 'bodyNote')}</p>
-    ${o.admin ? '' : (b.bfMethod === 'bmi' ? `<button class="btn sm ghost" style="margin-top:10px" data-act="go" data-to="#/checkin">${ic('clip', 'sm')} ${t('addMeasures')}</button>` : '')}
+    <p class="tiny muted" style="margin:10px 0 0">${b.bfMethod ? t('bfm_' + b.bfMethod) + '. ' + t('bodyNote') : t('bmiOnlyNote')}</p>
+    ${o.admin || b.bf == null ? '' : `<button class="btn sm ghost" style="margin-top:10px" data-act="measEdit">${ic('edit', 'sm')} ${t('measEditBtn')}</button>`}
   </div>`;
 }
 A.setTheme = (el) => { S.prefs.theme = el.dataset.v; save(); render(); };

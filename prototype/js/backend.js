@@ -19,7 +19,7 @@ const BE = {
 
 /* ---------- document split / merge ---------- */
 const COACH_KEYS = ['coach_id', 'approved', 'approvedAt', 'rejectedAt', 'reqDoneAt', 'payments', 'override', 'program', 'menu', 'daysAdj', 'pwReset', 'hidden'];
-const SPLIT_KEYS = ['chat', 'notes', 'checkins']; // owned by both sides, split item by item
+const SPLIT_KEYS = ['chat', 'notes', 'checkins', 'formChecks']; // owned by both sides, split item by item
 const NO_DOC_KEYS = ['id', 'uid', 'login', 'salt', 'pw', 'demo']; // local-only / derived from columns
 function splitUser(u) {
   const userPart = {}, coachPart = {};
@@ -35,6 +35,11 @@ function splitUser(u) {
   userPart.checkins = cis.map((c) => { const x = Object.assign({}, c); delete x.reply; delete x.replyAt; x.status = 'pending'; return x; });
   coachPart.ciReplies = {};
   cis.forEach((c) => { if (c.reply) coachPart.ciReplies[c.id] = { reply: c.reply, at: c.replyAt || null }; });
+  // form-check videos: the student owns the entry, the coach owns the reply
+  const fcs = u.formChecks || [];
+  userPart.formChecks = fcs.map((x) => { const y = Object.assign({}, x); delete y.reply; delete y.replyAt; return y; });
+  coachPart.fcReplies = {};
+  fcs.forEach((x) => { if (x.reply) coachPart.fcReplies[x.id] = { reply: x.reply, at: x.replyAt || null }; });
   return { userPart, coachPart };
 }
 /* row: user_docs row {id, short_id, login, data}; crow: coach_docs row or null */
@@ -52,6 +57,8 @@ function mergeUser(row, crow) {
     if (r && r.reply) { x.reply = r.reply; x.replyAt = r.at || null; x.status = 'reviewed'; } else x.status = 'pending';
     return x;
   });
+  const frep = cd.fcReplies || {};
+  u.formChecks = (ud.formChecks || []).map((x) => { const y = Object.assign({}, x), r = frep[x.id]; if (r && r.reply) { y.reply = r.reply; y.replyAt = r.at || null; } return y; });
   u.id = 'BC' + row.short_id; u.uid = row.id; u.login = row.login || '';
   return u;
 }
@@ -544,3 +551,21 @@ async function pwReqDecide(id, status) {
 }
 A.pwReqApprove = (el) => pwReqDecide(el.dataset.id, 'approved');
 A.pwReqReject = (el) => pwReqDecide(el.dataset.id, 'rejected');
+
+/* ---------- form-check videos (private bucket formchecks, path <uid>/<id>.<ext>) ---------- */
+const VURL = {}; // path -> { url, exp }
+async function beUploadVideo(id, file) {
+  const ext = ((file.name || '').split('.').pop() || 'mp4').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 5) || 'mp4';
+  const path = BE.uid + '/' + id + '.' + ext;
+  const { error } = await BE.sb.storage.from('formchecks').upload(path, file, { contentType: file.type || 'video/mp4', upsert: false });
+  if (error) throw error;
+  return path;
+}
+async function videoUrl(path) {
+  const c = VURL[path]; if (c && c.exp > Date.now()) return c.url;
+  const { data, error } = await BE.sb.storage.from('formchecks').createSignedUrl(path, 3600);
+  if (error || !data) throw error || new Error('no url');
+  VURL[path] = { url: data.signedUrl, exp: Date.now() + 50 * 60000 };
+  return data.signedUrl;
+}
+async function beDeleteVideo(path) { try { await BE.sb.storage.from('formchecks').remove([path]); } catch (e) { /* already gone */ } }

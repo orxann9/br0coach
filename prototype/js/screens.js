@@ -614,7 +614,7 @@ function scrFood(u) {
       ${tg.coach ? `<div class="tiny muted" style="margin-top:10px">${ic('check', 'sm')} ${t('coachSet')}</div>` : ''}</div>
     ${menuHtml}
     ${MEALS.map((m) => { const items = log[m] || []; const k = sum(items.map((it) => nutr(it.fid, it.g).kcal)); return `<div class="card"><div class="meal-h"><div class="grow"><h3>${t('meal_' + m)}</h3><div class="small muted num">${fmtNum(k)} ${t('kcal')}</div></div><button class="icon-btn dark sm" data-act="addFood" data-meal="${m}" aria-label="${esc(t('add'))}">${ic('plus', 'sm')}</button></div>
-      ${items.length ? '<div style="margin-top:8px">' + items.map((it) => { const f = food(it.fid); const n = nutr(it.fid, it.g); return `<div class="food-row"><span class="grow">${esc(f ? foodName(f) : it.fid)}${f && f.recipe ? ' <span class="pill">' + t('approx') + '</span>' : ''}<div class="tiny muted num">${fmtNum(it.g)} ${t('g')} · ${t('pShort')} ${fmtS(n.p)} · ${t('fShort')} ${fmtS(n.f)} · ${t('cShort')} ${fmtS(n.c)}</div></span><b class="small num">${fmtNum(n.kcal)}</b><button class="icon-btn sm" data-act="delFood" data-meal="${m}" data-id="${it.id}" aria-label="${esc(t('delete'))}">${ic('x', 'sm')}</button></div>`; }).join('') + '</div>' : ''}</div>`; }).join('')}
+      ${items.length ? '<div style="margin-top:8px">' + items.map((it) => { const f = food(it.fid); const n = nutr(it.fid, it.g); return `<div class="food-row"><span class="grow tap" data-act="editFood" data-meal="${m}" data-id="${it.id}" style="cursor:pointer">${esc(f ? foodName(f) : it.fid)}${f && f.recipe ? ' <span class="pill">' + t('approx') + '</span>' : ''}<div class="tiny muted num">${fmtNum(it.g)} ${t('g')} · ${t('pShort')} ${fmtS(n.p)} · ${t('fShort')} ${fmtS(n.f)} · ${t('cShort')} ${fmtS(n.c)}</div></span><b class="small num tap" data-act="editFood" data-meal="${m}" data-id="${it.id}">${fmtNum(n.kcal)}</b><button class="icon-btn sm" data-act="editFood" data-meal="${m}" data-id="${it.id}" aria-label="${esc(t('edit'))}">${ic('edit', 'sm')}</button><button class="icon-btn sm" data-act="delFood" data-meal="${m}" data-id="${it.id}" aria-label="${esc(t('delete'))}">${ic('x', 'sm')}</button></div>`; }).join('') + '</div>' : ''}</div>`; }).join('')}
     <div class="card"><div class="card-h"><div class="label">${t('micros')}</div></div>
       ${seg('microMode', UI.microMode, [['day', t('perDay')], ['meal', t('perMeal')]])}
       ${UI.microMode === 'meal' ? `<div class="chips" style="margin-top:10px">${MEALS.map((m) => `<button class="chip${UI.microMeal === m ? ' on' : ''}" data-act="microMeal" data-v="${m}">${t('meal_' + m)}</button>`).join('')}</div>` : ''}
@@ -654,7 +654,8 @@ function afHtml() {
       ${f.portion ? `<div style="margin-bottom:12px">${seg('afUnit', af.unit, [['g', t('grams')], ['portion', t('portion') + ' (' + f.portion.n[lang()] + ' = ' + f.portion.g + ' ' + t('g') + ')']])}</div>` : ''}
       <div class="stepper" style="margin-bottom:14px"><button class="icon-btn sm" data-act="afStep" data-v="-1">${ic('minus', 'sm')}</button><input class="input grow" id="af-amt" inputmode="decimal" data-in="afAmt" value="${esc(inNum(af.amount))}" style="width:auto"><button class="icon-btn sm" data-act="afStep" data-v="1">${ic('plus', 'sm')}</button><span class="muted small" style="min-width:52px">${af.unit === 'portion' ? t('pcs') : t('g')}</span></div>
       <div class="card solid" id="af-prev" style="padding:14px">${afPrev(n, g)}</div>
-      <button class="btn block" data-act="afAdd">${t('add')}</button>`;
+      <button class="btn block" data-act="afAdd">${t(af.edit ? 'save' : 'add')}</button>
+      ${af.edit ? `<button class="btn block danger" style="margin-top:10px" data-act="afDelEdit">${ic('trash', 'sm')} ${t('delete')}</button>` : ''}`;
   }
   return `<div class="row between" style="margin-bottom:12px"><h2>${t('addFood')}</h2><span class="pill">${t('meal_' + af.meal)}</span></div>
     <div class="input-wrap" style="margin-bottom:10px"><input class="input" id="af-q" data-in="afSearch" placeholder="${esc(t('searchFood'))}" value="${esc(af.q)}" autocomplete="off"><span class="suffix-btn">${ic('search')}</span></div>
@@ -724,9 +725,29 @@ A.afAdd = () => {
   if (!g) return toast(t('errAmount'), 'err');
   const d = UI.foodDate || today();
   u.food[d] = u.food[d] || {}; u.food[d][af.meal] = u.food[d][af.meal] || [];
-  u.food[d][af.meal].push({ id: rid('f'), fid: f.id, g });
+  if (af.edit) { // replace the saved entry (same place if the meal did not change)
+    const old = u.food[d][af.edit.meal] || [], i = old.findIndex((x) => x.id === af.edit.id);
+    const entry = { id: af.edit.id, fid: f.id, g };
+    if (af.edit.meal === af.meal && i >= 0) old[i] = entry;
+    else { if (i >= 0) old.splice(i, 1); u.food[d][af.meal].push(entry); }
+  } else u.food[d][af.meal].push({ id: rid('f'), fid: f.id, g });
   u.recent = [f.id].concat(u.recent.filter((x) => x !== f.id)).slice(0, 15);
-  save(); closeSheet(); toast(t('added')); render();
+  save(); closeSheet(); toast(t(af.edit ? 'saved' : 'added')); render();
+};
+/* tap a logged food → the same sheet as adding, filled in: change the amount, the meal or the food itself */
+A.editFood = (el) => {
+  const u = me(), d = UI.foodDate || today(), meal = el.dataset.meal;
+  const it = ((u.food[d] || {})[meal] || []).find((x) => x.id === el.dataset.id); if (!it) return;
+  const f = food(it.fid);
+  let unit = 'g', amount = it.g;
+  if (f && f.portion) { const k = it.g / f.portion.g; if (Math.abs(k * 2 - Math.round(k * 2)) < 1e-9 && k > 0) { unit = 'portion'; amount = k; } }
+  UI.af = { meal, q: '', tab: 'all', cat: 'all', sel: f ? f.id : null, unit, amount, edit: { id: it.id, meal } };
+  openSheet(afHtml());
+};
+A.afDelEdit = () => {
+  const u = me(), d = UI.foodDate || today(), e = UI.af && UI.af.edit; if (!e) return;
+  u.food[d][e.meal] = ((u.food[d] || {})[e.meal] || []).filter((x) => x.id !== e.id);
+  save(); closeSheet(); toast(t('deleted')); render();
 };
 
 /* =================== CHECK-IN =================== */

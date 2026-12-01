@@ -191,6 +191,27 @@ document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') closeSheet();
   if (e.key === 'Enter') { const el = e.target.closest('[data-enter]'); if (el && A[el.dataset.enter]) { e.preventDefault(); A[el.dataset.enter](el, e); } }
 });
-A.closeSheet = () => closeSheet();
+/* tap outside a sheet: if the keyboard is open (a field in the sheet has focus), the first tap only hides the keyboard */
+A.closeSheet = () => {
+  const a = document.activeElement;
+  if (a && a.closest && a.closest('.sheet') && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) { a.blur(); return; }
+  closeSheet();
+};
+/* keep sheets above the on-screen keyboard: --kb = keyboard height, --vvh = visible height */
+(function () {
+  const vv = window.visualViewport; if (!vv) return;
+  const fit = () => {
+    const kb = Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop));
+    const root = document.documentElement.style;
+    root.setProperty('--kb', (kb > 60 ? kb : 0) + 'px');
+    root.setProperty('--vvh', Math.round(vv.height) + 'px');
+  };
+  vv.addEventListener('resize', fit); vv.addEventListener('scroll', fit); fit();
+})();
+/* typing in a sheet: keep the field in view (it stays at the top while results update below) */
+document.addEventListener('focusin', (e) => {
+  const el = e.target; if (!el.closest || !el.closest('.sheet') || el.tagName !== 'INPUT') return;
+  setTimeout(() => { try { el.scrollIntoView({ block: 'nearest' }); } catch (err) { /* old browsers */ } }, 250);
+});
 A.go = (el) => go(el.dataset.to);
 A.back = (el) => { if (el.dataset.to) go(el.dataset.to); else history.length > 1 ? history.back() : go('#/home'); };

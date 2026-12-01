@@ -1,4 +1,4 @@
-# Publishes prototype/ to GitHub Pages on every push to main.
+# GitHub Pages now only forwards the old link (orxann9.github.io/br0coach) to the app on Vercel.
 name: Deploy to GitHub Pages
 
 on:
@@ -23,11 +23,9 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
-      - name: Stamp asset versions (cache busting)
-        run: sed -i "s/__V__/${GITHUB_SHA::8}/g" prototype/index.html
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: prototype
+          path: redirect
       - id: deployment
         uses: actions/deploy-pages@v4

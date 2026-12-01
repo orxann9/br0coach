@@ -433,6 +433,51 @@ function eatenItems(u, date) { // [{meal, fid, g, src:'log'|'menu', key}]
 function dayTotals(u, date, meal) {
   return eatenItems(u, date).filter((x) => !meal || x.meal === meal).reduce((acc, x) => addN(acc, nutr(x.fid, x.g)), ZERO_N());
 }
+/* ---------- eating advice ----------
+   Students with a coach menu: food logged outside the menu (pizza instead of rice…) pushes the day over the target →
+   suggest trimming the remaining menu meals, latest first, but keep their protein ("with the coach's approval").
+   Everyone: once the day's calories are used up, upcoming meals get a "protein only" reminder with protein-rich foods
+   this person actually eats. */
+const PROTEIN_DEFAULTS = ['egg_white', 'kesmik_0', 'chicken_breast', 'greek_0', 'tuna_can', 'turkey_breast', 'po_whey'];
+const proteinDense = (f) => f && !f.hidden && f.kcal > 0 && (f.p * 4) / f.kcal >= 0.5;
+function proteinPicks(u, n) {
+  const count = {};
+  Object.keys(u.food || {}).forEach((d) => MEALS.forEach((m) => ((u.food[d] || {})[m] || []).forEach((it) => { if (proteinDense(food(it.fid))) count[it.fid] = (count[it.fid] || 0) + 1; })));
+  const mine = Object.keys(count).sort((a, b) => count[b] - count[a]);
+  return mine.concat(PROTEIN_DEFAULTS.filter((x) => !mine.includes(x))).filter((id) => food(id)).slice(0, n || 4);
+}
+function mealN(items) { return (items || []).reduce((acc, it) => addN(acc, nutr(it.fid, it.g)), ZERO_N()); }
+function eatingAdvice(u, date) {
+  const tg = targets(u), tot = dayTotals(u, date), student = isStudent(u);
+  const menu = student ? menuFor(u, date) : null;
+  const checks = (u.menuChecks && u.menuChecks[date]) || {};
+  const log = (u.food && u.food[date]) || {};
+  const res = { tg, tot, limit: tot.kcal >= tg.kcal - 30, offKcal: 0, offP: 0, cuts: [], over: 0, upcoming: [] };
+  // meals nothing was eaten for yet (no log, no checked menu item)
+  const eatenMeal = (m) => (log[m] || []).length > 0 || (menu && (menu[m] || []).some((it, i) => checks[m + ':' + i]));
+  res.upcoming = MEALS.filter((m) => !eatenMeal(m));
+  if (menu && MEALS.some((m) => (menu[m] || []).length)) {
+    const off = mealN(MEALS.flatMap((m) => log[m] || []));
+    res.offKcal = off.kcal; res.offP = off.p;
+    const remaining = MEALS.filter((m) => (menu[m] || []).length && !eatenMeal(m));
+    const projected = tot.kcal + sum(remaining.map((m) => mealN(menu[m]).kcal));
+    res.over = Math.round(projected - tg.kcal);
+    if (res.offKcal > 0 && res.over > 50) {
+      let need = res.over;
+      remaining.slice().reverse().forEach((m) => { // dinner first, then earlier meals
+        if (need <= 0) return;
+        const n = mealN(menu[m]), floor = n.p * 4 + 60; // keep the protein (+ a little for veg/oil)
+        const cut = Math.min(need, Math.max(0, n.kcal - floor));
+        if (cut < 30) return;
+        need -= cut;
+        const keep = menu[m].filter((it) => proteinDense(food(it.fid))).map((it) => it.fid);
+        const trim = menu[m].filter((it) => !proteinDense(food(it.fid))).map((it) => it.fid);
+        res.cuts.unshift({ meal: m, from: Math.round(n.kcal), to: Math.round(n.kcal - cut), p: Math.round(n.p), keep, trim });
+      });
+    }
+  }
+  return res;
+}
 function normSearch(s) {
   return String(s || '').toLowerCase().replace(/ə/g, 'e').replace(/ı/g, 'i').replace(/ş/g, 's').replace(/ç/g, 'c').replace(/ğ/g, 'g').replace(/ö/g, 'o').replace(/ü/g, 'u').replace(/ё/g, 'е').normalize('NFD').replace(/[̀-ͯ]/g, '');
 }
@@ -465,39 +510,68 @@ function exHistory(u, exId, beforeDate) {
 }
 const roundStep = (w, step) => (step ? Math.round(w / step) * step : Math.round(w * 2) / 2);
 /* Double progression. cfg: {sets, repMin, repMax, region, step}. Returns {kg, reps, reason, last} */
+/* Double progression inside the coach's range (repMin–repMax), set by set:
+   - weaker sets catch up (+1 rep) while the best set keeps its reps (10,8 → 10,9 — never 9,9);
+     when every set is equal, all get +1 (capped at repMax);
+   - once every set reaches repMax → weight up (lower body +5 %, upper +2.5 %, at least one step) and back to repMin
+     (e.g. 6–10: at 10 reps → heavier × 6; 10–12: at 12 → heavier × 10; 8–12 isolation, 8–10 compounds);
+   - a set below repMin: hold the weight (twice in a row → −10 %); 14+ days off → −5 %.
+   Returns { kg, reps, plan: [{kg, reps}] per set, reason, last, bodyweight, repMin, repMax }. */
+function catchUpReps(reps, cap) {
+  const top = Math.max.apply(null, reps);
+  if (reps.every((r) => r === top)) return reps.map((r) => Math.min(cap, r + 1));
+  return reps.map((r) => (r < top ? Math.min(top, r + 1) : r));
+}
 function recommend(u, exId, cfg, onDate) {
   const e = ex(exId) || {};
   const step = cfg.step != null ? Number(cfg.step) : (e.step || 2.5);
-  const repMin = Number(cfg.repMin || 8), repMax = Number(cfg.repMax || 12);
+  const repMin = Number(cfg.repMin || 8), repMax = Math.max(repMin, Number(cfg.repMax || 12));
   const hist = exHistory(u, exId, onDate || today()).filter((w) => (w.sets || []).length);
   const bodyweight = e.cat === 'bodyweight' || !step;
-  if (!hist.length) return { kg: bodyweight ? null : (cfg.startKg || null), reps: repMin, reason: 'first', last: null, bodyweight };
+  const base = { last: null, bodyweight, repMin, repMax };
+  const n = Math.max(1, Number(cfg.sets) || 3);
+  const fill = (kg, reps) => Array.from({ length: n }, () => ({ kg, reps }));
+  const out = (plan, reason, last) => {
+    const kg = bodyweight ? null : Math.max.apply(null, plan.map((p) => Number(p.kg) || 0)) || null;
+    return Object.assign({}, base, { kg, reps: Math.min.apply(null, plan.map((p) => p.reps)), plan, reason, last });
+  };
+  if (!hist.length) return out(fill(bodyweight ? null : (cfg.startKg || null), repMin), 'first', null);
   const last = hist[hist.length - 1];
-  const sets = last.sets.filter((s) => s.reps != null && s.reps !== '');
+  const sets = last.sets.filter((s) => s.reps != null && s.reps !== '' && Number(s.reps) > 0);
+  if (!sets.length) return out(fill(bodyweight ? null : (cfg.startKg || null), repMin), 'first', last);
+  // last session per set, padded/trimmed to the prescribed number of sets
+  const lastPlan = Array.from({ length: n }, (x, i) => { const s = sets[Math.min(i, sets.length - 1)]; return { kg: Number(s.kg) || 0, reps: Number(s.reps) }; });
   const reps = sets.map((s) => Number(s.reps));
   const w = Math.max.apply(null, sets.map((s) => Number(s.kg) || 0));
   const gap = diffDays(onDate || today(), last.date);
-  const minR = Math.min.apply(null, reps);
-  const enoughSets = sets.length >= Number(cfg.sets || sets.length);
+  const enoughSets = sets.length >= n;
   if (bodyweight) {
-    if (gap > 14) return { kg: null, reps: Math.max(1, minR - 1), reason: 'gap', last, bodyweight };
-    return { kg: null, reps: minR + 1, reason: minR >= repMax ? 'bwTop' : 'bwPlus', last, bodyweight };
+    if (gap > 14) return out(lastPlan.map((p) => ({ kg: null, reps: Math.max(1, p.reps - 1) })), 'gap', last);
+    const allTop = reps.every((r) => r >= repMax);
+    const next = allTop ? lastPlan.map((p) => p.reps + 1) : catchUpReps(lastPlan.map((p) => p.reps), repMax);
+    return out(next.map((r) => ({ kg: null, reps: r })), allTop ? 'bwTop' : 'bwPlus', last);
   }
-  if (gap > 14) return { kg: Math.max(step || 0.5, roundStep(w * 0.95, step)), reps: repMin, reason: 'gap', last, bodyweight };
+  if (gap > 14) return out(fill(Math.max(step || 0.5, roundStep(w * 0.95, step)), repMin), 'gap', last);
   if (enoughSets && reps.every((r) => r >= repMax)) {
     const up = (cfg.region || e.region) === 'lower' ? 0.05 : 0.025;
     let nw = roundStep(w * (1 + up), step);
     if (nw <= w) nw = w + step;
-    return { kg: nw, reps: repMin, reason: 'up', last, bodyweight };
+    return out(fill(nw, repMin), 'up', last);
   }
   if (reps.some((r) => r < repMin)) {
     const prev = hist[hist.length - 2];
     const prevMiss = prev && prev.sets.some((s) => Number(s.reps) < repMin) && Math.max.apply(null, prev.sets.map((s) => Number(s.kg) || 0)) === w;
-    if (prevMiss) return { kg: Math.max(step, roundStep(w * 0.9, step)), reps: repMin, reason: 'down', last, bodyweight };
-    return { kg: w, reps: repMin, reason: 'hold', last, bodyweight };
+    if (prevMiss) return out(fill(Math.max(step, roundStep(w * 0.9, step)), repMin), 'down', last);
+    // same weight; sets that fell short aim for repMin, the others keep catching up
+    const next = catchUpReps(lastPlan.map((p) => p.reps), repMax).map((r) => Math.max(repMin, r));
+    return out(lastPlan.map((p, i) => ({ kg: p.kg, reps: next[i] })), 'hold', last);
   }
-  return { kg: w, reps: Math.min(repMax, minR + 1), reason: 'plusRep', last, bodyweight };
+  const next = catchUpReps(lastPlan.map((p) => p.reps), repMax);
+  return out(lastPlan.map((p, i) => ({ kg: p.kg, reps: next[i] })), 'plusRep', last);
 }
+/* big multi-joint lifts (default range 8–10) vs small/isolation moves (8–12) */
+const COMPOUND = new Set(['squat', 'front_squat', 'bench', 'incline_bench', 'decline_bench', 'cg_bench', 'deadlift', 'sumo_dl', 'rdl', 'good_morning', 'row', 'tbar_row', 'ohp', 'hip_thrust', 'bb_glute_bridge', 'bb_lunge', 'bb_walking_lunge', 'power_clean', 'bulgarian', 'db_bench', 'incline_db', 'decline_db', 'db_ohp', 'arnold', 'db_row', 'db_rdl', 'goblet', 'db_lunge', 'step_up', 'leg_press', 'hack_squat', 'smith_squat', 'smith_bench', 'smith_incline', 'smith_ohp', 'smith_rdl', 'chest_press', 'incline_chest_press', 'shoulder_press_m', 'iso_row', 'lying_tbar', 'lat_pulldown', 'cable_row', 'pullup', 'chinup', 'dips', 'kb_front_squat', 'farmers', 'sled_push']);
+function defaultRange(exId) { return COMPOUND.has(exId) ? [8, 10] : [8, 12]; }
 const epley = (w, r) => w * (1 + r / 30);
 function e1rmSeries(u, exId) {
   return exHistory(u, exId).map((w) => {

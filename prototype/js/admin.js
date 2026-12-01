@@ -31,14 +31,15 @@ function admStudents() {
   const reqs = pendingRequests();
   const q = normSearch(AD.q);
   const order = { pending: 0, overdue: 1, grace: 2, active: 3, free: 4 };
-  const users = S.users.filter((u) => !q || normSearch([fullName(u), u.id, u.phone || '', u.email || ''].join(' ')).includes(q))
+  const hiddenN = S.users.filter((u) => u.hidden).length;
+  const users = S.users.filter((u) => (AD.showHidden ? u.hidden : !u.hidden)).filter((u) => !q ||normSearch([fullName(u), u.id, u.phone || '', u.email || ''].join(' ')).includes(q))
     .sort((a, b) => order[status(a)] - order[status(b)] || fullName(a).localeCompare(fullName(b)));
   const unreadCi = (u) => u.checkins.some((c) => c.status === 'pending' && c.date <= today());
   const tpls = S.templates || [];
   const tplCard = `<div class="card row between" style="flex-wrap:wrap;gap:10px"><div class="row" style="gap:12px"><div class="ic-sq">${ic('clip', 'sm')}</div><div><h3>${t('a_templates')} · ${tpls.length}</h3><div class="small muted">${t('tplSub')}</div></div></div>
     <div class="row" style="gap:8px"><button class="btn sm ghost" data-act="admTab" data-v="templates">${t('tplOpenLib')}</button><button class="btn sm" data-act="tplNewHome">${ic('plus', 'sm')} ${t('tplNew')}</button></div></div>`;
   return `${pwRequestsCard()}${tplCard}${reqs.length ? `<div class="card"><div class="card-h"><h3>${t('a_requests')} <span class="pill warn">${reqs.length}</span></h3></div>${reqs.map((r) => { const u = getUser(r.userId); return `<div class="list-item" style="flex-wrap:wrap"><div class="avatar sm">${esc(initials(u))}</div><div class="grow" style="min-width:160px"><b>${esc(fullName(u))}</b> <span class="tiny faint">${u.id}</span><div class="small muted">${esc(contactOf(u))} · ${esc(fmtDate(r.at))}</div></div><button class="btn sm" data-act="reqApprove" data-id="${r.id}">${t('approve')}</button><button class="btn sm line" data-act="reqReject" data-id="${r.id}">${t('reject')}</button></div>`; }).join('')}</div>` : ''}
-    <div class="card"><div class="row between wrap" style="margin-bottom:10px"><h3>${t('a_students')} · ${S.users.length}</h3><div class="input-wrap" style="max-width:320px;flex:1"><input class="input" id="adm-q" data-in="admSearch" placeholder="${esc(t('a_search'))}" value="${esc(AD.q)}"><span class="suffix-btn">${ic('search')}</span></div></div>
+    <div class="card"><div class="row between wrap" style="margin-bottom:10px"><div class="row" style="gap:8px;flex-wrap:wrap"><h3>${t(AD.showHidden ? 'hiddenStudents' : 'a_students')} · ${users.length}</h3>${AD.showHidden ? `<button class="btn sm ghost" data-act="hiddenClose">${ic('back', 'sm')} ${t('a_students')}</button>` : hiddenN ? `<button class="btn sm line" data-act="hiddenOpen">${ic('lock', 'sm')} ${t('hiddenStudents')} · ${hiddenN}</button>` : ''}</div><div class="input-wrap" style="max-width:320px;flex:1"><input class="input" id="adm-q" data-in="admSearch" placeholder="${esc(t('a_search'))}" value="${esc(AD.q)}"><span class="suffix-btn">${ic('search')}</span></div></div>
       ${users.length ? `<div class="adm-table"><table class="tbl"><thead><tr><th>${t('name')}</th><th>ID</th><th>${t('status')}</th><th>${t('lastCi')}</th><th>${t('lastWo')}</th><th>${t('contact')}</th></tr></thead><tbody>
         ${users.map((u) => `<tr class="tap" data-act="go" data-to="#/admin/u/${u.id}"><td><div class="row"><div class="avatar sm">${esc(initials(u))}</div><b>${esc(fullName(u))}</b>${unreadCi(u) ? ' <span class="pill warn">' + t('ciNew') + '</span>' : ''}</div></td><td class="small">${u.id}</td><td>${statusPill(status(u))}</td><td class="small">${esc(fmtDate(lastCheckin(u)))}</td><td class="small">${esc(fmtDate(lastWorkout(u)))}</td><td class="small muted">${esc(contactOf(u))}</td></tr>`).join('')}
       </tbody></table></div>
@@ -84,6 +85,7 @@ function auProfile(u) {
       ${st === 'pending' && !u.approved ? `<p class="small" style="margin:10px 0 0">${t('hasRequest')}</p>` : ''}</div>
     <div class="card">${kv(t('sex'), t(p.sex === 'm' ? 'male' : 'female'))}${kv(t('age'), ageOf(p.dob) + ' (' + esc(fmtNumDate(p.dob)) + ')')}${kv(t('heightCm'), fmtS(p.height))}${kv(t('weightKg'), fmtS(currentWeight(u)) + ' · ' + t('startW') + ' ' + fmtS(p.weight))}${kv(t('activity'), t('act' + p.activity))}${kv(t('goal'), t(p.goal === 'lose' ? 'goalLose' : p.goal === 'gain' ? 'goalGain' : 'goalKeep') + (p.pace ? ' · ' + fmtS(p.pace, 2) + ' ' + t('kgWk') : ''))}${kv(t('registered'), esc(fmtDate(u.createdAt, { year: true })))}${kv(t('consents'), (u.consents.data ? t('consentDataShort') : '—') + ' · ' + (u.consents.photos ? t('consentPhotosShort') : '—'))}</div>
     <button class="btn block ghost" data-act="impersonate" data-id="${u.id}">${ic('eyeView', 'sm')} ${t('viewAsUser')}</button>
+    <button class="btn block line" style="margin-top:10px" data-act="toggleHide">${ic(u.hidden ? 'eye' : 'eyeOff', 'sm')} ${t(u.hidden ? 'unhideStudent' : 'hideStudent')}</button>
     ${pwResetCard(u)}
   </div><div class="card"><h3 style="margin-bottom:10px">${t('measurements')}</h3>${['neck', 'waist', 'hips', 'chest', 'arm', 'thigh'].map((k) => kv(t('m_' + k), m[k] ? fmtS(m[k]) + ' ' + t('cm') : '—')).join('')}
     <div class="sep"></div>${(() => { const b = bodySnapshot(u, currentWeight(u), m); return kv(t('pm_bmi'), fmtS(b.bmi)) + kv(t('pm_bf'), b.bf != null ? '≈' + fmtS(b.bf, 0) + '% ±' + b.bfErr : '—') + kv(t('pm_ffm'), b.ffm ? fmtS(b.ffm) + ' ' + t('kg') : '—') + kv(t('pm_whtr'), b.whtr ? fmtS(b.whtr, 2) : '—'); })()}</div>${bodyCard(u, { admin: true })}</div>`;
@@ -202,12 +204,16 @@ IN.schedSet = (el) => { progOf().schedule[Number(el.dataset.i)] = Number(el.valu
 IN.dayName = (el) => { progOf().days[Number(el.dataset.d)].name = el.value; save(); };
 IN.itSet = (el) => {
   const it = progOf().days[Number(el.dataset.d)].items[Number(el.dataset.j)], k = el.dataset.k;
-  if (k === 'exId' || k === 'region') { it[k] = el.value; if (k === 'exId') { const e = ex(el.value); it.region = e.region; it.step = e.step; } save(); render(); return; }
+  if (k === 'exId' || k === 'region') {
+    it[k] = el.value;
+    if (k === 'exId') { const e = ex(el.value); it.region = e.region; it.step = e.step; if (e.cat === 'strength') { const r = defaultRange(e.id); it.repMin = r[0]; it.repMax = r[1]; } }
+    save(); render(); return;
+  }
   it[k] = num(el.value) || 0; save();
 };
 A.addDay = () => { const p = progOf(); p.days.push({ name: '', items: [] }); save(); render(); };
 A.delDay = (el) => { if (!confirm(t('confirmDelete'))) return; const p = progOf(), i = Number(el.dataset.d); p.days.splice(i, 1); if (p.schedule) p.schedule = p.schedule.map((x) => (x === i ? -1 : x > i ? x - 1 : x)); save(); render(); };
-A.addIt = (el) => { progOf().days[Number(el.dataset.d)].items.push({ exId: 'squat', sets: 3, repMin: 8, repMax: 12, region: 'lower', step: 2.5 }); save(); render(); };
+A.addIt = (el) => { progOf().days[Number(el.dataset.d)].items.push({ exId: 'squat', sets: 3, repMin: 8, repMax: 10, region: 'lower', step: 2.5 }); save(); render(); };
 A.delIt = (el) => { progOf().days[Number(el.dataset.d)].items.splice(Number(el.dataset.j), 1); save(); render(); };
 A.dupDay = (el) => { const p = progOf(), i = Number(el.dataset.d); p.days.splice(i + 1, 0, JSON.parse(JSON.stringify(p.days[i]))); save(); render(); };
 
@@ -239,7 +245,7 @@ A.tplAuto = () => { const tp = curTpl(); if (!tp) return; tp.autoNew = !tp.autoN
 /* copy the open draft to several students at once */
 A.tplToStudents = () => {
   const tp = curTpl(); if (!tp) return;
-  const list = S.users.slice().sort((a, b) => fullName(a).localeCompare(fullName(b)));
+  const list = S.users.filter((u) => !u.hidden || AD.showHidden).sort((a, b) => fullName(a).localeCompare(fullName(b)));
   AD.tplSel = {};
   openSheet(`<h2 style="margin-bottom:4px">${t('tplToStudents')}</h2><p class="small muted" style="margin:0 0 12px">${esc(tp.name || t('tplUntitled'))} · ${t('tplCopyNote')}</p>
     ${list.length ? list.map((u) => `<div class="consent" data-act="tplSelStu" data-id="${u.id}"><span class="check">${ic('check', 'sm')}</span><span><b>${esc(fullName(u))}</b> <span class="tiny faint">${u.id}</span> ${statusPill(status(u))}<br><span class="tiny muted">${u.program.days.length} ${plural(u.program.days.length, 'dayPl')}</span></span></div>`).join('') : `<div class="empty small">${t('a_noUsers')}</div>`}
@@ -393,7 +399,7 @@ function admBroadcasts() {
       <label class="field"><span>${t('text')}</span><textarea class="input" data-in="bcText" placeholder="${esc(t('bcPh'))}">${esc(b.text)}</textarea></label>
       <div class="field"><span>${t('imageOpt')}</span>${b.img ? `<img class="bc-img" src="${b.img}" alt=""><button class="btn sm line" data-act="bcImgDel">${ic('trash', 'sm')} ${t('delete')}</button>` : `<label class="btn sm ghost" style="cursor:pointer">${ic('image', 'sm')} ${t('chooseImage')}<input type="file" accept="image/*" data-ch="bcImg" style="display:none"></label>`}</div>
       <label class="field"><span>${t('audience')}</span><select class="input" data-ch="bcAud">${['all', 'students', 'free', 'user'].map((a) => `<option value="${a}"${b.aud === a ? ' selected' : ''}>${t('aud_' + a)}</option>`).join('')}</select></label>
-      ${b.aud === 'user' ? `<label class="field"><span>${t('user')}</span><select class="input" data-ch="bcUser"><option value="">—</option>${S.users.map((u) => `<option value="${u.id}"${b.user === u.id ? ' selected' : ''}>${esc(fullName(u))} · ${u.id}</option>`).join('')}</select></label>` : ''}
+      ${b.aud === 'user' ? `<label class="field"><span>${t('user')}</span><select class="input" data-ch="bcUser"><option value="">—</option>${S.users.filter((x) => !x.hidden || AD.showHidden).map((u) => `<option value="${u.id}"${b.user === u.id ? ' selected' : ''}>${esc(fullName(u))} · ${u.id}</option>`).join('')}</select></label>` : ''}
       <div class="field"><span>${t('bcDays')}</span><div class="chips">${[1, 3, 7, 14, 30, 0].map((d) => `<button class="chip${Number(b.days) === d ? ' on' : ''}" data-act="bcDaysPick" data-v="${d}">${d ? d + ' ' + plural(d, 'dayPl') : t('bcNoLimit')}</button>`).join('')}</div>
         <input class="input" id="bc-days" inputmode="numeric" data-in="bcDaysIn" placeholder="${esc(t('bcDaysCustom'))}" value="${[1, 3, 7, 14, 30, 0].includes(Number(b.days)) ? '' : esc(b.days)}" style="margin-top:8px"></div>
       <div class="consent" data-act="bcPromo"><span class="check${b.promo ? ' on' : ''}">${ic('check', 'sm')}</span><span>${t('markPromo')}</span></div>
@@ -426,7 +432,11 @@ A.bcDel = (el) => { if (!confirm(t('confirmDelete'))) return; S.broadcasts = S.b
 
 /* ---------- settings / demo ---------- */
 function admSettings() {
-  return `<div class="adm-grid two"><div class="card"><h3 style="margin-bottom:6px">${t('simToday')}</h3><p class="small muted" style="margin:0 0 12px">${t('simHelp')}</p>
+  return `<div class="adm-grid two"><div class="card"><h3 style="margin-bottom:6px">${t('adminPwTitle')}</h3><p class="small muted" style="margin:0 0 12px">${t(BACKEND ? 'adminPwSub' : 'adminPwLocal')}</p>
+      ${BACKEND ? `<label class="field"><span>${t('pwOld')}</span><input class="input" id="ap-old" type="password" autocomplete="current-password"></label>
+      <label class="field"><span>${t('newPw')}</span><input class="input" id="ap-new" type="password" autocomplete="new-password" placeholder="${esc(t('adminPwMin'))}"></label>
+      <label class="field"><span>${t('pwConfirm')}</span><input class="input" id="ap-new2" type="password" autocomplete="new-password"></label>
+      <div id="ap-err" class="err-text"></div><button class="btn" data-act="adminPwSave">${ic('lock', 'sm')} ${t('save')}</button>` : ''}</div><div class="card"><h3 style="margin-bottom:6px">${t('simToday')}</h3><p class="small muted" style="margin:0 0 12px">${t('simHelp')}</p>
       <div class="row wrap"><input class="input" type="date" value="${today()}" data-ch="simDate" style="width:auto"><button class="btn sm ghost" data-act="simShift" data-v="1">+1 ${plural(1, 'dayPl')}</button><button class="btn sm ghost" data-act="simShift" data-v="7">+7 ${plural(7, 'dayPl')}</button>${S.simToday ? `<button class="btn sm" data-act="simReset">${t('reset')}</button>` : ''}</div>${BACKEND ? `<p class="tiny muted" style="margin:12px 0 0">${t('simDeviceOnly')}</p>` : ''}</div>
     ${BACKEND ? '' : `<div class="card"><h3 style="margin-bottom:6px">${t('demoData')}</h3><p class="small muted" style="margin:0 0 12px">${t('demoHelp')}</p>
       <button class="btn" data-act="seedDemo">${ic('refresh', 'sm')} ${t('seedDemo')}</button>
@@ -532,4 +542,39 @@ A.seedDemo = async () => {
     { id: rid('b'), demo: true, text: 'Dekabr axını: 4 həftəlik fərdi proqram və həftəlik check-in. Ətraflı — məşqçiyə yazın.', image: null, audience: 'free', promo: true, date: addDays(td, -2) }
   );
   S.demoSeeded = true; save(); toast(t('demoLoaded')); render();
+};
+
+/* coach changes the admin password (Supabase checks the old one first) */
+A.adminPwSave = async () => {
+  const o = $('#ap-old').value, a = $('#ap-new').value, b = $('#ap-new2').value, err = $('#ap-err'); err.textContent = '';
+  if (a.length < 8) { err.textContent = t('adminPwMin'); return; }
+  if (a !== b) { err.textContent = t('errPwMatch'); return; }
+  if (await beChangePw(o, a, err)) { $('#ap-old').value = $('#ap-new').value = $('#ap-new2').value = ''; toast(t('pwChanged')); }
+};
+/* hide a student from the lists; showing hidden ones asks for the admin password again */
+A.toggleHide = () => {
+  const u = curUser(); if (!u) return;
+  if (u.hidden) delete u.hidden; else u.hidden = true;
+  save(); toast(t(u.hidden ? 'hiddenDone' : 'unhiddenDone'));
+  if (u.hidden && !AD.showHidden) go('#/admin'); else render();
+};
+A.hiddenClose = () => { AD.showHidden = false; render(); };
+A.hiddenOpen = () => {
+  openSheet(`<h2 style="margin-bottom:6px">${t('hiddenStudents')}</h2><p class="small muted" style="margin:0 0 12px">${t('hiddenPwSub')}</p>
+    <label class="field"><span>${t('adminPassword')}</span><input class="input" id="hp-pw" type="password" autocomplete="current-password" data-enter="hiddenUnlock"></label>
+    <div id="hp-err" class="err-text"></div><button class="btn block" data-act="hiddenUnlock">${ic('lock', 'sm')} ${t('hiddenShow')}</button>`);
+  setTimeout(() => { const i = $('#hp-pw'); if (i) i.focus(); }, 60);
+};
+A.hiddenUnlock = async () => {
+  const pw = $('#hp-pw').value, err = $('#hp-err'); if (!pw) return;
+  let ok = false;
+  try {
+    if (BACKEND) {
+      const r = await BE.sb.auth.signInWithPassword({ email: BE.email, password: pw });
+      if (r.error && isNetErr(r.error)) { err.textContent = t('errNet'); return; }
+      ok = !r.error;
+    } else ok = (await sha256(pw)) === ADMIN_HASH;
+  } catch (e) { err.textContent = t('errNet'); return; }
+  if (!ok) { err.textContent = t('errPwOld'); return; }
+  AD.showHidden = true; AD.tab = 'students'; closeSheet(); go('#/admin');
 };

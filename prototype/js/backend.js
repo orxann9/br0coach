@@ -18,7 +18,7 @@ const BE = {
 };
 
 /* ---------- document split / merge ---------- */
-const COACH_KEYS = ['coach_id', 'approved', 'approvedAt', 'rejectedAt', 'reqDoneAt', 'payments', 'override', 'program', 'menu', 'daysAdj', 'pwReset'];
+const COACH_KEYS = ['coach_id', 'approved', 'approvedAt', 'rejectedAt', 'reqDoneAt', 'payments', 'override', 'program', 'menu', 'daysAdj', 'pwReset', 'hidden'];
 const SPLIT_KEYS = ['chat', 'notes', 'checkins']; // owned by both sides, split item by item
 const NO_DOC_KEYS = ['id', 'uid', 'login', 'salt', 'pw', 'demo']; // local-only / derived from columns
 function splitUser(u) {

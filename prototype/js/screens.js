@@ -418,9 +418,14 @@ A.wPickPlan = () => {
 };
 A.wSetPlan = (el) => { const u = me(); setPlanOv(u, wDate(), Number(el.dataset.i)); save(); closeSheet(); toast(t('planSet')); render(); };
 A.wReset = () => { const u = me(); if (u.planOv) delete u.planOv[wDate()]; save(); render(); };
+/* today's target, set by set: '60 kq × 10 · 9 · 9' (or '60×10, 57,5×9' when weights differ) */
 function recoText(rec) {
-  if (rec.bodyweight) return t('recoToday') + ': ' + rec.reps + ' ' + t('repsShort');
-  return t('recoToday') + ': ' + (rec.kg ? fmtS(rec.kg, 2) + ' ' + t('kg') + ' × ' + rec.reps : t('recoFirst', { r: rec.reps }));
+  const plan = rec.plan || [{ kg: rec.kg, reps: rec.reps }];
+  const reps = plan.map((p) => p.reps).join(' · ');
+  if (rec.bodyweight) return t('recoToday') + ': ' + reps + ' ' + t('repsShort');
+  if (!rec.kg) return t('recoToday') + ': ' + t('recoFirst', { r: rec.repMin || rec.reps });
+  const same = plan.every((p) => Number(p.kg) === Number(plan[0].kg));
+  return t('recoToday') + ': ' + (same ? fmtS(plan[0].kg, 2) + ' ' + t('kg') + ' × ' + reps : plan.map((p) => fmtS(p.kg, 2) + '×' + p.reps).join(', '));
 }
 function lastText(w) {
   if (!w) return t('lastNone');
@@ -440,7 +445,7 @@ function initLog(key, u, exId, cfg, dayIdx, date) {
     const prev = exHistory(u, exId, td).slice(-1)[0];
     const n = cfg ? Number(cfg.sets) : (prev ? prev.sets.length : 3);
     sets = [];
-    for (let i = 0; i < n; i++) sets.push({ reps: rec ? rec.reps : (prev && prev.sets[i] ? prev.sets[i].reps : ''), kg: rec ? (rec.kg || '') : (prev && prev.sets[i] ? prev.sets[i].kg : ''), done: false });
+    for (let i = 0; i < n; i++) sets.push(rec && rec.plan && rec.plan[i] ? { reps: rec.plan[i].reps, kg: rec.plan[i].kg || '', done: false } : { reps: rec ? rec.reps : (prev && prev.sets[i] ? prev.sets[i].reps : ''), kg: rec ? (rec.kg || '') : (prev && prev.sets[i] ? prev.sets[i].kg : ''), done: false });
   }
   UI.log = { key, date: td, exId, dayIdx, sets, feel: existing ? existing.feel : 'normal', comment: existing ? existing.comment || '' : '', dur: existing ? existing.dur : '', dist: existing ? existing.dist : '', existing: !!existing, cat: e ? e.cat : 'strength' };
   return UI.log;
@@ -479,7 +484,7 @@ function logScreen(u, e, L, o) {
     <div class="subtop"><button class="icon-btn" data-act="back" data-to="${o.back}">${ic('back')}</button><div class="grow" style="min-width:0"><h2>${esc(o.title)}</h2>${o.sub ? `<div class="tiny muted">${esc(o.sub)}${o.nav ? ' · ' + (o.nav.i + 1) + '/' + o.nav.n : ''}</div>` : ''}</div></div>
     ${exImg(e, 'lg')}
     <div class="row between" style="margin:14px 2px 12px;gap:8px;flex-wrap:wrap"><span class="label">${esc(o.presc)}</span><span class="row" style="gap:6px">${!isToday ? '<span class="pill">' + ic('calendar', 'sm') + esc(fmtDate(L.date, { short: true })) + '</span>' : ''}${L.existing ? '<span class="pill good">' + t(isToday ? 'savedToday' : 'saved') + '</span>' : ''}</span></div>
-    ${o.rec ? `<div class="reco" style="margin-bottom:14px"><div class="l1">${esc(recoText(o.rec))}</div><div class="l2">${esc(last ? t('lastTime') + ' · ' + fmtDate(last.date, { short: true }) : t('lastNone'))}</div>${lastChips ? lastChips.replace('set-chips', 'set-chips inv') : ''}<div class="l2" style="margin-top:6px">${esc(t('why_' + o.rec.reason))}</div></div>` : (!cardio ? `<div class="card solid" style="padding:12px 14px"><div class="small">${esc(last ? t('lastTime') + ' · ' + fmtDate(last.date, { short: true }) : t('lastNone'))}</div>${lastChips}</div>` : '')}
+    ${o.rec ? `<div class="reco" style="margin-bottom:14px"><div class="l1">${esc(recoText(o.rec))}</div><div class="l2">${esc(last ? t('lastTime') + ' · ' + fmtDate(last.date, { short: true }) : t('lastNone'))}</div>${lastChips ? lastChips.replace('set-chips', 'set-chips inv') : ''}<div class="l2" style="margin-top:6px">${esc(t('why_' + o.rec.reason, { min: o.rec.repMin, max: o.rec.repMax }))}</div></div>` : (!cardio ? `<div class="card solid" style="padding:12px 14px"><div class="small">${esc(last ? t('lastTime') + ' · ' + fmtDate(last.date, { short: true }) : t('lastNone'))}</div>${lastChips}</div>` : '')}
     <div class="card">${table}</div>
     ${!cardio ? `<div class="card"><div class="row between"><div class="label">${t('restTimer')}</div><div class="chips">${[60, 90, 120, 180].map((s) => `<button class="chip${tmr.secs === s ? ' on' : ''}" data-act="timerSet" data-v="${s}">${s < 120 ? s + t('secShort') : s / 60 + t('minShort')}</button>`).join('')}</div></div>
       <div class="timer${tmr.run ? ' run' : ''}" id="timer" style="margin-top:12px"><div class="clock" id="timer-clock">${fmtClock(tmr.run ? tmr.left : tmr.secs)}</div><button class="btn sm${tmr.run ? ' ghost' : ''}" data-act="timerToggle">${ic(tmr.run ? 'pause' : 'play', 'sm')} ${tmr.run ? t('stop') : t('start')}</button></div></div>` : ''}
@@ -596,6 +601,7 @@ function scrFood(u) {
   const checks = (u.menuChecks && u.menuChecks[d]) || {};
   const log = (u.food && u.food[d]) || {};
   const isToday = d === today();
+  const adv = isToday ? eatingAdvice(u, d) : null;
   const menuHtml = student ? `<div class="card"><div class="card-h"><div><div class="label">${t('fromCoach')}</div><h3 style="margin-top:4px">${t(isToday ? 'menuToday' : 'menuDay')}</h3></div>${ic('clip')}</div>
       ${menu && MEALS.some((m) => (menu[m] || []).length) ? MEALS.filter((m) => (menu[m] || []).length).map((m) => {
         const items = menu[m]; const all = items.every((it, i) => checks[m + ':' + i]);
@@ -612,8 +618,9 @@ function scrFood(u) {
       <div class="legend grow">${[['p', t('protein'), tot.p, tg.p], ['f', t('fat'), tot.f, tg.f], ['c', t('carbs'), tot.c, tg.c]].map((m) => `<div class="li"><span class="sw ${m[0]}"></span><span class="nm">${m[1]}</span><b class="num">${fmtNum(m[2])}<span class="faint" style="font-weight:500">/${fmtNum(m[3])} ${t('g')}</span></b></div>`).join('')}
       <div class="tiny muted" style="margin-top:6px">${t('fiber')}: ${fmtS(tot.fib)} ${t('g')}</div></div></div>
       ${tg.coach ? `<div class="tiny muted" style="margin-top:10px">${ic('check', 'sm')} ${t('coachSet')}</div>` : ''}</div>
+    ${isToday ? recoveryHtml(u, adv) : ''}
     ${menuHtml}
-    ${MEALS.map((m) => { const items = log[m] || []; const k = sum(items.map((it) => nutr(it.fid, it.g).kcal)); return `<div class="card"><div class="meal-h"><div class="grow"><h3>${t('meal_' + m)}</h3><div class="small muted num">${fmtNum(k)} ${t('kcal')}</div></div><button class="icon-btn dark sm" data-act="addFood" data-meal="${m}" aria-label="${esc(t('add'))}">${ic('plus', 'sm')}</button></div>
+    ${MEALS.map((m) => { const items = log[m] || []; const k = sum(items.map((it) => nutr(it.fid, it.g).kcal)); return `<div class="card"><div class="meal-h"><div class="grow"><h3>${t('meal_' + m)}</h3><div class="small muted num">${fmtNum(k)} ${t('kcal')}</div></div><button class="icon-btn dark sm" data-act="addFood" data-meal="${m}" aria-label="${esc(t('add'))}">${ic('plus', 'sm')}</button></div>${isToday && adv.limit && adv.upcoming.includes(m) ? limitHtml(u, adv, m) : ''}
       ${items.length ? '<div style="margin-top:8px">' + items.map((it) => { const f = food(it.fid); const n = nutr(it.fid, it.g); return `<div class="food-row"><span class="grow tap" data-act="editFood" data-meal="${m}" data-id="${it.id}" style="cursor:pointer">${esc(f ? foodName(f) : it.fid)}${f && f.recipe ? ' <span class="pill">' + t('approx') + '</span>' : ''}<div class="tiny muted num">${fmtNum(it.g)} ${t('g')} · ${t('pShort')} ${fmtS(n.p)} · ${t('fShort')} ${fmtS(n.f)} · ${t('cShort')} ${fmtS(n.c)}</div></span><b class="small num tap" data-act="editFood" data-meal="${m}" data-id="${it.id}">${fmtNum(n.kcal)}</b><button class="icon-btn sm" data-act="editFood" data-meal="${m}" data-id="${it.id}" aria-label="${esc(t('edit'))}">${ic('edit', 'sm')}</button><button class="icon-btn sm" data-act="delFood" data-meal="${m}" data-id="${it.id}" aria-label="${esc(t('delete'))}">${ic('x', 'sm')}</button></div>`; }).join('') + '</div>' : ''}</div>`; }).join('')}
     <div class="card"><div class="card-h"><div class="label">${t('micros')}</div></div>
       ${seg('microMode', UI.microMode, [['day', t('perDay')], ['meal', t('perMeal')]])}
@@ -622,6 +629,29 @@ function scrFood(u) {
       <p class="tiny muted" style="margin:10px 0 0">${t('microNote')}</p></div>
   </div>`;
 }
+/* off-plan food today → trim the remaining menu meals, keep protein (coach's approval) */
+function recoveryHtml(u, adv) {
+  if (!adv || !adv.cuts.length) return '';
+  const names = (ids) => ids.map((id) => { const f = food(id); return f ? foodName(f) : id; }).join(', ');
+  return `<div class="card advice"><div class="row" style="gap:10px;margin-bottom:6px">${ic('bolt')}<b class="grow">${t('recoverTitle')}</b></div>
+    <p class="small" style="margin:0 0 10px">${t('recoverIntro', { off: fmtNum(adv.offKcal), over: fmtNum(adv.over) })}</p>
+    ${adv.cuts.map((c) => `<div class="adv-row"><div class="row between"><b>${t('meal_' + c.meal)}</b><span class="num"><s class="faint">${fmtNum(c.from)}</s> → <b>~${fmtNum(c.to)} ${t('kcal')}</b></span></div>
+      <div class="tiny muted">${t('recoverKeepP', { p: c.p })}${c.keep.length ? ' · ' + t('recoverKeep') + ': ' + esc(names(c.keep)) : ''}${c.trim.length ? ' · ' + t('recoverTrim') + ': ' + esc(names(c.trim)) : ''}</div></div>`).join('')}
+    <p class="tiny muted" style="margin:10px 0 0">${ic('check', 'sm')} ${t('coachApproval')}</p></div>`;
+}
+/* calories used up → in each meal not eaten yet: protein-only reminder with foods this person usually eats */
+function limitHtml(u, adv, meal) {
+  const student = isStudent(u) && menuFor(u, today());
+  const picks = proteinPicks(u, 4);
+  return `<div class="limit-note"><div class="small"><b>${t('limitTitle')}</b> ${t(student && adv.offKcal > 0 ? 'limitStudent' : 'limitAll')}</div>
+    <div class="chips" style="margin-top:8px">${picks.map((id) => `<button class="chip" data-act="quickAdd" data-meal="${meal}" data-id="${id}">${ic('plus', 'sm')} ${esc(foodName(food(id)))}</button>`).join('')}</div>
+    ${student ? `<div class="tiny muted" style="margin-top:6px">${t('coachApproval')}</div>` : ''}</div>`;
+}
+A.quickAdd = (el) => {
+  const f = food(el.dataset.id); if (!f) return;
+  UI.af = { meal: el.dataset.meal, q: '', tab: 'all', cat: 'all', sel: f.id, unit: f.portion ? 'portion' : 'g', amount: f.portion ? 1 : 100 };
+  openSheet(afHtml());
+};
 A.foodDate = (el) => { const v = Number(el.dataset.v); UI.foodDate = v === 0 ? today() : addDays(UI.foodDate || today(), v); render(); };
 A.microMode = (el) => { UI.microMode = el.dataset.v; render(); };
 A.microMeal = (el) => { UI.microMeal = el.dataset.v; render(); };

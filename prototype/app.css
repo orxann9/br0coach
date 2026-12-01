@@ -287,6 +287,12 @@ html[data-theme="dark"] .wsum.all .wstats div { background: rgba(14, 28, 24, .08
 .wsum.all .pill { background: rgba(236, 230, 218, .14); border-color: transparent; }
 .wsum.all .pill.good { color: var(--amber-1); }
 
+/* eating advice */
+.card.advice { border-color: var(--amber-1); background-image: linear-gradient(180deg, rgba(210, 176, 122, .18), var(--glass)); }
+.adv-row { padding: 8px 0; border-top: 1px solid var(--line-2); }
+.adv-row s { text-decoration-thickness: 1px; }
+.limit-note { margin-top: 10px; padding: 10px 12px; border-radius: 14px; background: rgba(210, 176, 122, .16); border: 1px solid rgba(169, 122, 69, .35); }
+
 /* admin: food search button in menu rows, template list icon */
 .food-pick { display: flex; align-items: center; justify-content: space-between; gap: 8px; text-align: left; cursor: pointer; min-width: 0; }
 .food-pick span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

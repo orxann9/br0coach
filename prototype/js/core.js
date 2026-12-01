@@ -480,6 +480,8 @@ function eatingAdvice(u, date) {
   });
   return res;
 }
+/* recovery answer (mother's name): same normalisation as the pw-help Edge Function — case, ə/e, ş/s… and spaces ignored */
+function normAnswer(s) { return normSearch(s).replace(/[^a-zа-яё0-9]+/g, ''); }
 function normSearch(s) {
   return String(s || '').toLowerCase().replace(/ə/g, 'e').replace(/ı/g, 'i').replace(/ş/g, 's').replace(/ç/g, 'c').replace(/ğ/g, 'g').replace(/ö/g, 'o').replace(/ü/g, 'u').replace(/ё/g, 'е').normalize('NFD').replace(/[̀-ͯ]/g, '');
 }

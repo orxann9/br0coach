@@ -287,6 +287,10 @@ html[data-theme="dark"] .wsum.all .wstats div { background: rgba(14, 28, 24, .08
 .wsum.all .pill { background: rgba(236, 230, 218, .14); border-color: transparent; }
 .wsum.all .pill.good { color: var(--amber-1); }
 
+/* recovery answer note (registration / profile) */
+.recovery-note { display: flex; gap: 10px; align-items: flex-start; margin: -2px 0 14px; padding: 10px 12px; border-radius: 14px; background: rgba(210, 176, 122, .16); border: 1px solid rgba(169, 122, 69, .35); font-size: 12.5px; line-height: 1.45; }
+.recovery-note .i { flex: 0 0 auto; margin-top: 2px; }
+
 /* eating advice */
 .card.advice { border-color: var(--amber-1); background-image: linear-gradient(180deg, rgba(210, 176, 122, .18), var(--glass)); }
 .adv-row { padding: 8px 0; border-top: 1px solid var(--line-2); }

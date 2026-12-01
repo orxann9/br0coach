@@ -106,3 +106,15 @@ alter table public.pw_requests enable row level security;
 create policy "pw_requests admin read" on public.pw_requests for select to authenticated using (public.is_admin());
 create policy "pw_requests admin decide" on public.pw_requests for update to authenticated using (public.is_admin()) with check (public.is_admin());
 create policy "pw_requests admin delete" on public.pw_requests for delete to authenticated using (public.is_admin());
+
+-- password recovery answer (added 2026-12-01): salted PBKDF2 hash only, written/checked by the pw-help
+-- Edge Function (service role). RLS on, no policies → unreadable for every client.
+create table if not exists public.recovery (
+  uid uuid primary key references auth.users(id) on delete cascade,
+  salt text not null,
+  hash text not null,
+  attempts int not null default 0,
+  locked_until timestamptz,
+  updated_at timestamptz not null default now()
+);
+alter table public.recovery enable row level security;

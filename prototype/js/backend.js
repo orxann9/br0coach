@@ -415,12 +415,64 @@ function forgotHtml() {
       <div class="row" style="gap:8px"><button class="btn sm" data-act="pwReqCheck">${ic('refresh', 'sm')} ${t('pwReqCheck')}</button><button class="btn sm line" data-act="pwReqCancel">${t('cancel')}</button></div>
       <p class="tiny muted" style="margin:10px 0 0">${t('forgotPwMsg')} <a href="${WA_LINK}" target="_blank" rel="noopener" data-allow-default="1">${WA_NUMBER}</a></p></div>`;
   const cur = ($('#li-id') && $('#li-id').value) || '';
-  return `<div class="card solid" style="margin-top:12px;text-align:left"><p class="small" style="margin:0 0 10px">${t('pwReqIntro')}</p>
+  // step 1: the recovery answer from registration; step 2 (fallback): a request to the coach
+  return `<div class="card solid" style="margin-top:12px;text-align:left"><p class="small" style="margin:0 0 10px">${t('fpIntro')}</p>
     <label class="field"><span>${t('phoneOrEmail')}</span><input class="input" id="pr-login" value="${esc(cur)}" placeholder="050 123 45 67" autocomplete="username"></label>
+    <label class="field"><span>${t('motherName')}</span><input class="input" id="pr-mother" autocomplete="off" autocapitalize="words" placeholder="${esc(t('motherNamePh'))}" data-enter="pwAnsCheck"></label>
     <div id="pr-err" class="err-text"></div>
-    <button class="btn block" data-act="pwReqSend">${ic('send', 'sm')} ${t('pwReqSend')}</button>
+    <button class="btn block" data-act="pwAnsCheck">${ic('check', 'sm')} ${t('fpCheck')}</button>
+    <div class="sep"></div>
+    <p class="tiny muted" style="margin:0 0 8px">${t('fpNoAnswer')}</p>
+    <button class="btn block ghost" data-act="pwReqSend">${ic('send', 'sm')} ${t('pwReqSend')}</button>
     <p class="tiny muted" style="margin:10px 0 0">${t('forgotPwMsg')} <a href="${WA_LINK}" target="_blank" rel="noopener" data-allow-default="1">${WA_NUMBER}</a></p></div>`;
 }
+/* save the recovery answer (mother's name): server keeps only a salted hash; local mode keeps a hash in the user doc */
+async function saveRecoveryAnswer(answer) {
+  const u = me(); if (!u || !answer) return false;
+  if (S.session && S.session.viaAdmin) { toast(t('previewNoSave')); return false; }
+  try {
+    if (BACKEND) {
+      const { data, error } = await BE.sb.functions.invoke('pw-help', { body: { action: 'set_answer', answer } });
+      if (error || !data || !data.ok) throw error || new Error('not saved');
+    } else { const salt = rid('rs'); u.recovery = { salt, hash: await sha256(salt + ':' + normAnswer(answer)) }; }
+    u.recoverySet = true; save(); return true;
+  } catch (e) { console.warn('recovery answer', e); return false; }
+}
+const LOCAL_TRIES = {};
+A.pwAnsCheck = async () => {
+  const raw = ($('#pr-login').value || '').trim(), ans = ($('#pr-mother').value || '').trim(), err = $('#pr-err');
+  err.textContent = '';
+  if (!raw || raw.toLowerCase() === 'admin' || (!isEmail(raw) && !normPhone(raw))) { err.textContent = t('errLoginFormat'); return; }
+  if (normAnswer(ans).length < 2) { err.textContent = t('errMother'); return; }
+  const btn = $('[data-act="pwAnsCheck"]'); if (btn) btn.disabled = true;
+  const done = () => { if (btn) btn.disabled = false; };
+  try {
+    let r;
+    if (BACKEND) {
+      const { data, error } = await BE.sb.functions.invoke('pw-help', { body: { action: 'verify_answer', login: loginToEmail(raw), answer: ans } });
+      if (error || !data) throw error || new Error('no data');
+      r = data;
+    } else {
+      const u = findUserByLogin(raw);
+      if (!u) r = { status: 'wrong' };
+      else if (!u.recovery) r = { status: 'unavailable' };
+      else if ((await sha256(u.recovery.salt + ':' + normAnswer(ans))) === u.recovery.hash) r = { status: 'ok', uid: u.id };
+      else { LOCAL_TRIES[u.id] = (LOCAL_TRIES[u.id] || 0) + 1; r = LOCAL_TRIES[u.id] >= 5 ? { status: 'locked', minutes: 30 } : { status: 'wrong', left: 5 - LOCAL_TRIES[u.id] }; }
+    }
+    if (r.status === 'ok') {
+      if (BACKEND) {
+        const s = await BE.sb.auth.signInWithPassword({ email: r.login, password: r.password });
+        if (s.error) throw s.error;
+        await beStart(s.data.session);
+      } else { const u = getUser(r.uid); u.mustChangePw = true; S.session = { userId: u.id }; save(); }
+      pwReqSave(null); toast(t('fpOk')); go('#/home'); render(); return;
+    }
+    done();
+    if (r.status === 'unavailable') err.textContent = t('fpUnavailable');
+    else if (r.status === 'locked') err.textContent = t('fpLocked', { m: r.minutes || 30 });
+    else err.textContent = r.left != null ? t('fpWrongLeft', { n: r.left }) : t('fpWrong');
+  } catch (e) { console.warn('answer check', e); done(); err.textContent = t('errNet'); }
+};
 A.forgotPw = () => { const e = $('#li-forgot'); if (e) e.innerHTML = forgotHtml(); };
 A.pwReqSend = async () => {
   const raw = ($('#pr-login').value || '').trim(), err = $('#pr-err');

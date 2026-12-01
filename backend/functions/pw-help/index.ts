@@ -3,7 +3,10 @@
 //  action 'claim'   { id, token }   → once the coach approved (public.pw_requests.status = 'approved', within 24 h),
 //                                     sets a one-time password + user_metadata.must_change_pw and returns it to the
 //                                     same device, which signs in and is asked for a new password right away.
-// The response never says whether an account exists. Only the device holding the token can claim.
+//  action 'set_answer' { answer }   → (signed in) saves the recovery answer (mother's name) as a salted PBKDF2 hash
+//  action 'verify_answer' { login, answer } → right answer: one-time password for this device (must set a new one);
+//                                     5 wrong tries → locked for 30 min; no answer saved → 'unavailable' (ask the coach)
+// Only the device holding the token can claim a coach-approved request.
 import { createClient } from 'npm:@supabase/supabase-js@2.45.4';
 
 const cors = {
@@ -28,12 +31,72 @@ function tempPassword(): string {
   return Array.from(b, (x) => abc[x % abc.length]).join('');
 }
 
+/* recovery answer ("mother's name"): case/diacritics-insensitive, stored only as salted PBKDF2 */
+function normAnswer(s: string): string {
+  return String(s || '').toLocaleLowerCase('az').replace(/ə/g, 'e').replace(/ı/g, 'i').replace(/ş/g, 's').replace(/ç/g, 'c').replace(/ğ/g, 'g').replace(/ö/g, 'o').replace(/ü/g, 'u')
+    .normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-zа-яё0-9]+/g, '');
+}
+async function pbkdf2(answer: string, saltHex: string): Promise<string> {
+  const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(normAnswer(answer)), 'PBKDF2', false, ['deriveBits']);
+  const salt = new Uint8Array(saltHex.match(/../g)!.map((h) => parseInt(h, 16)));
+  const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', salt, iterations: 100000, hash: 'SHA-256' }, key, 256);
+  return Array.from(new Uint8Array(bits), (x) => x.toString(16).padStart(2, '0')).join('');
+}
+async function findUid(admin: any, login: string): Promise<{ uid: string | null, isAdmin: boolean }> {
+  for (let page = 1; page <= 20; page++) {
+    const { data, error } = await admin.auth.admin.listUsers({ page, perPage: 1000 });
+    if (error) throw error;
+    const u = data.users.find((x: any) => (x.email || '').toLowerCase() === login);
+    if (u) return { uid: u.id, isAdmin: u.app_metadata?.role === 'admin' };
+    if (data.users.length < 1000) break;
+  }
+  return { uid: null, isAdmin: false };
+}
+const MAX_TRIES = 5, LOCK_MIN = 30;
+
 Deno.serve(async (req: Request) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
   if (req.method !== 'POST') return json({ error: 'method' }, 405);
   const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } });
   try {
     const body = await req.json().catch(() => ({}));
+
+    // signed-in user sets / changes their own recovery answer
+    if (body.action === 'set_answer') {
+      const caller = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_ANON_KEY')!, { global: { headers: { Authorization: req.headers.get('Authorization') ?? '' } }, auth: { persistSession: false } });
+      const { data: me, error: meErr } = await caller.auth.getUser();
+      if (meErr || !me.user) return json({ error: 'auth' }, 401);
+      if (normAnswer(body.answer).length < 2 || String(body.answer || '').length > 80) return json({ error: 'bad answer' }, 400);
+      const salt = randomToken(16);
+      const { error } = await admin.from('recovery').upsert({ uid: me.user.id, salt, hash: await pbkdf2(body.answer, salt), attempts: 0, locked_until: null, updated_at: new Date().toISOString() });
+      if (error) throw error;
+      return json({ ok: true });
+    }
+
+    // forgot password: login + answer → one-time password for this device, then the app asks for a new one
+    if (body.action === 'verify_answer') {
+      const login = String(body.login || '').trim().toLowerCase();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(login) || login.length > 200 || !body.answer) return json({ error: 'bad request' }, 400);
+      const { uid, isAdmin } = await findUid(admin, login);
+      if (!uid || isAdmin) return json({ status: 'wrong' });
+      const { data: r, error } = await admin.from('recovery').select('*').eq('uid', uid).maybeSingle();
+      if (error) throw error;
+      if (!r) return json({ status: 'unavailable' });
+      if (r.locked_until && new Date(r.locked_until).getTime() > Date.now()) return json({ status: 'locked', minutes: Math.ceil((new Date(r.locked_until).getTime() - Date.now()) / 60000) });
+      if (await pbkdf2(body.answer, r.salt) !== r.hash) {
+        const attempts = (r.locked_until ? 0 : r.attempts) + 1;
+        const lock = attempts >= MAX_TRIES ? new Date(Date.now() + LOCK_MIN * 60000).toISOString() : null;
+        await admin.from('recovery').update({ attempts: lock ? 0 : attempts, locked_until: lock }).eq('uid', uid);
+        return lock ? json({ status: 'locked', minutes: LOCK_MIN }) : json({ status: 'wrong', left: MAX_TRIES - attempts });
+      }
+      await admin.from('recovery').update({ attempts: 0, locked_until: null }).eq('uid', uid);
+      const { data: target, error: tErr } = await admin.auth.admin.getUserById(uid);
+      if (tErr || !target.user) return json({ status: 'wrong' });
+      const password = tempPassword();
+      const { error: uErr } = await admin.auth.admin.updateUserById(uid, { password, user_metadata: { ...(target.user.user_metadata ?? {}), must_change_pw: true } });
+      if (uErr) throw uErr;
+      return json({ status: 'ok', password, login: target.user.email });
+    }
 
     if (body.action === 'request') {
       const login = String(body.login || '').trim().toLowerCase();

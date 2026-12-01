@@ -46,6 +46,8 @@ function regStepHtml() {
       : `<label class="field"><span>${t('email')}</span><input class="input" id="rg-email" type="email" inputmode="email" placeholder="ad@mail.az" value="${esc(r.email || '')}"></label>`}
     <label class="field"><span>${t('password')}</span><div class="input-wrap"><input class="input" id="rg-pw" type="${UI.showPw ? 'text' : 'password'}" autocomplete="new-password" placeholder="${esc(t('pwMin'))}"><button class="suffix-btn" type="button" data-act="togglePw">${ic(UI.showPw ? 'eyeOff' : 'eye')}</button></div></label>
     <label class="field"><span>${t('pwConfirm')}</span><input class="input" id="rg-pw2" type="${UI.showPw ? 'text' : 'password'}" autocomplete="new-password"></label>
+    <label class="field"><span>${t('motherName')}</span><input class="input" id="rg-mother" autocomplete="off" autocapitalize="words" value="${esc(r.motherAns || '')}" placeholder="${esc(t('motherNamePh'))}"></label>
+    <div class="recovery-note">${ic('lock', 'sm')}<div><b>${t('motherNoteTitle')}</b> ${t('motherNote')}</div></div>
     <div id="rg-err" class="err-text"></div>
     <button class="btn block" data-act="regNext">${t('next')}</button>`;
   if (st === 2) return steps + `
@@ -107,6 +109,9 @@ A.regNext = async () => {
     }
     if (pw.length < 6) return regErr(t('errPwShort'));
     if (pw !== pw2) return regErr(t('errPwMatch'));
+    const mother = $('#rg-mother').value.trim();
+    if (normAnswer(mother).length < 2) return regErr(t('errMother'));
+    r.motherAns = mother; // only kept in memory until sign-up; stored as a hash on the server
     if (BACKEND) r.pwPlain = pw; // goes to Supabase sign-up at the last step, never stored
     else { r.salt = rid('s'); r.pw = await hashPw(r.salt, pw); }
     UI.regStep = 2; UI.showPw = false; return render();
@@ -134,7 +139,8 @@ A.regFinish = async () => {
     u.id = null; u.salt = ''; u.pw = '';
     if (!(await beRegister(u, r.pwPlain))) return;
     u.id = me() ? me().id : '';
-  } else { S.users.push(u); S.session = { userId: u.id }; save(); }
+    if (r.motherAns) { const ok = await saveRecoveryAnswer(r.motherAns); if (!ok) toast(t('motherSaveLater'), 'err'); }
+  } else { S.users.push(u); S.session = { userId: u.id }; await saveRecoveryAnswer(r.motherAns); save(); }
   UI.reg = { method: 'phone', sex: '', activity: 1, goal: 'maintain', pace: 0.5, meas: {}, consents: { data: false, photos: false } }; UI.regStep = 1; UI.authTab = 'login';
   toast(t('regDone', { id: u.id }));
   go('#/home');
@@ -889,6 +895,7 @@ function scrProfile(u) {
     <div class="subtop"><h2 style="font-size:26px">${t('nav_profile')}</h2><button class="icon-btn" data-act="editProfile" aria-label="${esc(t('editProfile'))}">${ic('edit')}</button></div>
     <div class="card row" style="gap:16px"><div class="avatar">${esc(initials(u))}</div><div class="grow"><h2>${esc(fullName(u))}</h2><div class="small muted">${esc(contactOf(u))}</div><div class="tiny faint" style="margin-top:4px">ID ${u.id} · ${t('loginVia')}: ${t(u.method === 'email' ? 'email' : 'phone')}</div></div></div>
     <div class="card">${sub}</div>
+    ${!u.recoverySet && !S.session.viaAdmin ? `<div class="card advice tap" data-act="recoveryEdit"><div class="row" style="gap:10px">${ic('lock')}<div class="grow"><b>${t('recoveryAskTitle')}</b><div class="small muted" style="margin-top:2px">${t('recoveryAsk')}</div></div>${ic('chev')}</div></div>` : ''}
     <div class="card">
       <div class="set-row tap" data-act="go" data-to="#/chat">${ic('chat')}<span class="grow">${t('contactCoach')}</span>${ic('chev')}</div>
       <a class="set-row tap" href="${WA_LINK}" target="_blank" rel="noopener" data-allow-default="1" style="text-decoration:none">${ic('phone')}<span class="grow">WhatsApp · ${WA_NUMBER}</span>${ic('chev')}</a>
@@ -902,6 +909,7 @@ function scrProfile(u) {
     ${installCard({ always: true })}
     <div class="card">
       <div class="set-row tap" data-act="changePw">${ic('lock')}<span class="grow">${t('changePw')}</span>${ic('chev')}</div>
+      <div class="set-row tap" data-act="recoveryEdit">${ic('user')}<span class="grow">${t('motherName')}<div class="tiny muted">${t(u.recoverySet ? 'recoverySet' : 'recoveryNotSet')}</div></span>${u.recoverySet ? ic('chev') : '<span class="pill warn">!</span>'}</div>
     </div>
     ${bodyCard(u)}
     <div class="card">
@@ -934,6 +942,23 @@ A.forcePwSave = async () => {
   if (BACKEND) { const ok = await beSetNewPw(a, err); if (btn) btn.disabled = false; if (!ok) return; }
   else { u.salt = rid('s'); u.pw = await hashPw(u.salt, a); delete u.mustChangePw; save(); }
   toast(t('pwChanged')); go('#/home'); render();
+};
+/* set / change the recovery answer (mother's name) after sign-up */
+A.recoveryEdit = () => {
+  openSheet(`<h2 style="margin-bottom:6px">${t('motherName')}</h2>
+    <div class="recovery-note" style="margin:0 0 12px">${ic('lock', 'sm')}<div><b>${t('motherNoteTitle')}</b> ${t('motherNote')}</div></div>
+    <label class="field"><span>${t('motherName')}</span><input class="input" id="rc-mother" autocomplete="off" autocapitalize="words" placeholder="${esc(t('motherNamePh'))}" data-enter="recoverySave"></label>
+    <div id="rc-err" class="err-text"></div>
+    <button class="btn block" data-act="recoverySave">${t('save')}</button>`);
+  setTimeout(() => { const i = $('#rc-mother'); if (i) i.focus(); }, 60);
+};
+A.recoverySave = async () => {
+  const v = ($('#rc-mother').value || '').trim(), err = $('#rc-err');
+  if (normAnswer(v).length < 2) { err.textContent = t('errMother'); return; }
+  const btn = $('[data-act="recoverySave"]'); if (btn) btn.disabled = true;
+  const ok = await saveRecoveryAnswer(v);
+  if (!ok) { if (btn) btn.disabled = false; err.textContent = t('errNet'); return; }
+  closeSheet(); toast(t('recoverySaved')); render();
 };
 /* body metrics: BMI with scale, healthy weight range, body fat (best method), lean mass, FFMI, waist ratios, energy */
 function bodyCard(u, opts) {

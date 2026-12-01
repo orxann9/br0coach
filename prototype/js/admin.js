@@ -189,14 +189,14 @@ ${daysEditor(p)}
 function daysEditor(p) {
   return `    ${p.days.map((d, i) => `<div class="card"><div class="row" style="margin-bottom:12px"><h3 style="white-space:nowrap">${t('dayN', { n: ordinal(i + 1) })}</h3><input class="input grow" data-ch="dayName" data-d="${i}" value="${esc(d.name || '')}" placeholder="${esc(t('dayNamePh'))}"><button class="icon-btn sm" data-act="dupDay" data-d="${i}" aria-label="${esc(t('duplicate'))}">${ic('copy', 'sm')}</button><button class="icon-btn sm" data-act="delDay" data-d="${i}" aria-label="${esc(t('delete'))}">${ic('trash', 'sm')}</button></div>
       <div class="prog-ex prog-headrow"><span class="prog-head">${t('exercise')}</span><span class="prog-head">${t('sets')}</span><span class="prog-head">${t('repMin')}</span><span class="prog-head">${t('repMax')}</span><span class="prog-head">${t('region')}</span><span class="prog-head">${t('step')}</span><span></span></div>
-      ${d.items.map((it, j) => `<div class="prog-ex"><select class="input exsel" data-ch="itSet" data-d="${i}" data-j="${j}" data-k="exId">${exOptions(it.exId)}</select>
+      ${d.items.map((it, j) => `<div class="prog-ex"><button class="input exsel food-pick" data-act="exPick" data-d="${i}" data-j="${j}" title="${esc(t('searchEx'))}"><span>${esc(exName(ex(it.exId)))}</span>${ic('search', 'sm')}</button>
         <input class="input" inputmode="numeric" data-ch="itSet" data-d="${i}" data-j="${j}" data-k="sets" value="${it.sets}" aria-label="${esc(t('sets'))}">
         <input class="input" inputmode="numeric" data-ch="itSet" data-d="${i}" data-j="${j}" data-k="repMin" value="${it.repMin}" aria-label="${esc(t('repMin'))}">
         <input class="input" inputmode="numeric" data-ch="itSet" data-d="${i}" data-j="${j}" data-k="repMax" value="${it.repMax}" aria-label="${esc(t('repMax'))}">
         <select class="input" data-ch="itSet" data-d="${i}" data-j="${j}" data-k="region">${['upper', 'lower', 'core'].map((r) => `<option value="${r}"${it.region === r ? ' selected' : ''}>${t('reg_' + r)}</option>`).join('')}</select>
         <input class="input" inputmode="decimal" data-ch="itSet" data-d="${i}" data-j="${j}" data-k="step" value="${inNum(it.step)}" aria-label="${esc(t('step'))}">
         <button class="icon-btn sm" data-act="delIt" data-d="${i}" data-j="${j}" aria-label="${esc(t('delete'))}">${ic('x', 'sm')}</button></div>`).join('')}
-      <button class="btn sm ghost" data-act="addIt" data-d="${i}">${ic('plus', 'sm')} ${t('addExercise')}</button></div>`).join('')}
+      <button class="btn sm ghost" data-act="exPick" data-d="${i}" data-j="-1">${ic('search', 'sm')} ${t('addExercise')}</button></div>`).join('')}
     <button class="btn" data-act="addDay">${ic('plus', 'sm')} ${t('addDay')}</button>`;
 }
 /* progOf(): the program being edited — the open student's, or the open template */
@@ -215,6 +215,31 @@ IN.itSet = (el) => {
 };
 A.addDay = () => { const p = progOf(); p.days.push({ name: '', items: [] }); save(); render(); };
 A.delDay = (el) => { if (!confirm(t('confirmDelete'))) return; const p = progOf(), i = Number(el.dataset.d); p.days.splice(i, 1); if (p.schedule) p.schedule = p.schedule.map((x) => (x === i ? -1 : x > i ? x - 1 : x)); save(); render(); };
+/* exercise picker with search (name in en/az/ru), equipment and type filters — add a new item or replace one */
+function expListHtml() {
+  const P = AD.xp; const list = searchEx(P.q, P.c).filter((e) => P.e === 'all' || (e.eq || 'none') === P.e).sort((a, b) => exName(a).localeCompare(exName(b)));
+  if (!list.length) return `<div class="empty small">${t('nothingFound')}</div>`;
+  return list.map((e) => `<div class="list-item tap" data-act="exPicked" data-id="${e.id}">${exImg(e)}<div class="grow"><div style="font-weight:650">${esc(exName(e))}</div><div class="tiny muted">${t('eq_' + (e.eq || 'none'))} · ${t('reg_' + e.region)} · ${t('cat_' + e.cat)}</div></div>${ic(P.j < 0 ? 'plus' : 'check', 'sm')}</div>`).join('');
+}
+A.exPick = (el) => {
+  AD.xp = { d: Number(el.dataset.d), j: Number(el.dataset.j), q: '', c: 'all', e: 'all' };
+  openSheet(`<h2 style="margin-bottom:12px">${t(AD.xp.j < 0 ? 'addExercise' : 'changeExercise')}</h2>
+    <div class="input-wrap" style="margin-bottom:10px"><input class="input" id="xp-q" data-in="xpSearch" placeholder="${esc(t('searchEx'))}" autocomplete="off"><span class="suffix-btn">${ic('search')}</span></div>
+    <div class="chips scroll" id="xp-eq" style="margin:0 -18px 6px;padding:0 18px 2px">${['all'].concat(EQ_ORDER.filter((q) => EXERCISES.some((e) => (e.eq || 'none') === q))).map((q) => `<button class="chip${q === 'all' ? ' on' : ''}" data-act="xpEq" data-v="${q}">${t(q === 'all' ? 'all' : 'eq_' + q)}</button>`).join('')}</div>
+    <div class="chips scroll" id="xp-cat" style="margin:0 -18px 6px;padding:0 18px 2px">${['all', 'strength', 'bodyweight', 'time', 'cardio'].map((c) => `<button class="chip${c === 'all' ? ' on' : ''}" data-act="xpCat" data-v="${c}">${t('cat_' + c)}</button>`).join('')}</div>
+    <div id="xp-list">${expListHtml()}</div>`, { wide: true });
+  setTimeout(() => { const i = $('#xp-q'); if (i) i.focus(); }, 60);
+};
+IN.xpSearch = (el) => { AD.xp.q = el.value; $('#xp-list').innerHTML = expListHtml(); };
+A.xpEq = (el) => { AD.xp.e = el.dataset.v; $$('#xp-eq .chip').forEach((c) => c.classList.toggle('on', c === el)); $('#xp-list').innerHTML = expListHtml(); };
+A.xpCat = (el) => { AD.xp.c = el.dataset.v; $$('#xp-cat .chip').forEach((c) => c.classList.toggle('on', c === el)); $('#xp-list').innerHTML = expListHtml(); };
+A.exPicked = (el) => {
+  const P = AD.xp, e = ex(el.dataset.id), day = progOf() && progOf().days[P.d]; if (!e || !day) return;
+  const r = e.cat === 'strength' ? defaultRange(e.id) : null;
+  if (P.j < 0) day.items.push({ exId: e.id, sets: e.cat === 'cardio' ? 1 : 3, repMin: r ? r[0] : (e.cat === 'cardio' ? 20 : e.cat === 'time' ? 30 : 8), repMax: r ? r[1] : (e.cat === 'cardio' ? 30 : e.cat === 'time' ? 60 : 12), region: e.region, step: e.step });
+  else { const it = day.items[P.j]; it.exId = e.id; it.region = e.region; it.step = e.step; if (r) { it.repMin = r[0]; it.repMax = r[1]; } }
+  save(); closeSheet(); render();
+};
 A.addIt = (el) => { progOf().days[Number(el.dataset.d)].items.push({ exId: 'squat', sets: 3, repMin: 8, repMax: 10, region: 'lower', step: 2.5 }); save(); render(); };
 A.delIt = (el) => { progOf().days[Number(el.dataset.d)].items.splice(Number(el.dataset.j), 1); save(); render(); };
 A.dupDay = (el) => { const p = progOf(), i = Number(el.dataset.d); p.days.splice(i + 1, 0, JSON.parse(JSON.stringify(p.days[i]))); save(); render(); };
@@ -305,7 +330,7 @@ function auMenu(u) {
     <div class="adm-grid" style="grid-template-columns:repeat(auto-fit,minmax(320px,1fr))">${MEALS.map((k) => `<div class="card" style="margin:0"><div class="row between" style="margin-bottom:10px"><h3>${t('meal_' + k)}</h3><span class="small muted num">${fmtNum(sum((m[k] || []).map((it) => nutr(it.fid, it.g).kcal)))} ${t('kcal')}</span></div>
       ${(m[k] || []).map((it, j) => `<div class="menu-it"><button class="input food-pick" data-act="mnPick" data-m="${k}" data-j="${j}" title="${esc(t('searchFood'))}"><span>${esc(food(it.fid) ? foodName(food(it.fid)) : it.fid)}</span>${ic('search', 'sm')}</button><input class="input" inputmode="numeric" data-ch="mnSet" data-m="${k}" data-j="${j}" data-k="g" value="${it.g}"><span class="small muted num">${fmtNum(nutr(it.fid, it.g).kcal)}</span><button class="icon-btn sm" data-act="mnDel" data-m="${k}" data-j="${j}" aria-label="${esc(t('delete'))}">${ic('x', 'sm')}</button></div>`).join('')}
       <div class="fp-inline"><div class="input-wrap"><input class="input" id="mns-${k}" data-in="mnSearch" data-m="${k}" placeholder="${esc(t('searchAddFood'))}" autocomplete="off"><span class="suffix-btn">${ic('search')}</span></div><div class="fp-drop" id="drop-${k}"></div></div>
-      <button class="btn sm ghost" data-act="mnAdd" data-m="${k}">${ic('plus', 'sm')} ${t('browseFoods')}</button></div>`).join('')}</div>`;
+      <button class="btn sm ghost" data-act="mnAdd" data-m="${k}">${ic('search', 'sm')} ${t('browseFoods')}</button></div>`).join('')}</div>`;
 }
 const menuOf = () => { const u = curUser(); u.menu[AD.menuDay] = u.menu[AD.menuDay] || { b: [], l: [], d: [], s: [] }; return u.menu[AD.menuDay]; };
 A.menuDay = (el) => { AD.menuDay = Number(el.dataset.v); render(); };

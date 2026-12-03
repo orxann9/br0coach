@@ -503,3 +503,6 @@ html[data-theme="dark"] .wsum.all .wstats div { background: rgba(14, 28, 24, .08
 .sync-pill.show { opacity: 1; transition-delay: .3s; }
 .health-note { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.5; }
 .hn-card { border-color: rgba(169, 122, 69, .45); background: rgba(210, 176, 122, .12); }
+.diary-meal { margin-top: 10px; }
+.diary-meal .food-row { padding-left: 4px; }
+.num.over { color: var(--bad, #b5523b); }

@@ -66,17 +66,17 @@ A.reqReject = (el) => {
 
 /* ---------- student card ---------- */
 function admUser(u) {
-  const tabs = ['profile', 'payment', 'calories', 'program', 'menu', 'checkins', 'form', 'log', 'chat'];
+  const tabs = ['profile', 'payment', 'calories', 'program', 'menu', 'diary', 'checkins', 'form', 'log', 'chat'];
   if (!tabs.includes(AD.utab)) AD.utab = 'profile';
   const pendCi = u.checkins.filter((c) => c.status === 'pending' && c.date <= today()).length;
   const pendFc = (u.formChecks || []).filter((x) => !x.reply).length;
-  const body = { profile: auProfile, payment: auPayment, calories: auCalories, program: auProgram, menu: auMenu, checkins: auCheckins, form: auForm, log: auLog, chat: auChat }[AD.utab](u);
+  const body = { profile: auProfile, payment: auPayment, calories: auCalories, program: auProgram, menu: auMenu, diary: auDiary, checkins: auCheckins, form: auForm, log: auLog, chat: auChat }[AD.utab](u);
   return `<div class="view">${admTop()}
     <div class="subtop" style="padding-top:4px"><button class="icon-btn" data-act="go" data-to="#/admin">${ic('back')}</button><div class="avatar sm">${esc(initials(u))}</div><div class="grow"><h2>${esc(fullName(u))}</h2><div class="small muted">${u.id} · ${esc(contactOf(u))} · coach_id: ${u.coach_id || '—'}</div></div>${statusPill(status(u))}</div>
     <div class="chips scroll" style="margin:0 0 14px;padding:0">${tabs.map((k) => `<button class="chip${AD.utab === k ? ' on' : ''}" data-act="auTab" data-v="${k}">${t('au_' + k)}${k === 'checkins' && pendCi ? ' · ' + pendCi : ''}${k === 'form' && pendFc ? ' · ' + pendFc : ''}</button>`).join('')}</div>
     ${body}</div>`;
 }
-A.auTab = (el) => { AD.utab = el.dataset.v; render(); if (BACKEND) beRefresh(); };
+A.auTab = (el) => { AD.utab = el.dataset.v; AD.diaryN = 7; render(); if (BACKEND) beRefresh(); };
 const curUser = () => getUser(parseHash().args[1]);
 function kv(k, v) { return `<div class="row between" style="padding:7px 0;border-bottom:1px solid var(--line-2)"><span class="muted small">${k}</span><b class="small" style="text-align:right">${v}</b></div>`; }
 function auProfile(u) {
@@ -439,6 +439,37 @@ function auLog(u) {
   const by = {}; ws.forEach((w) => { (by[w.date] = by[w.date] || []).push(w); });
   return Object.keys(by).map((d) => `<div class="card"><div class="label" style="margin-bottom:6px">${esc(fmtDate(d, { wd: true }))}${by[d][0].dayIdx != null && u.program.days[by[d][0].dayIdx] ? ' · ' + t('dayN', { n: ordinal(by[d][0].dayIdx + 1) }) : ''}</div>${by[d].map((w) => `<div class="list-item"><div class="grow"><b>${esc(exName(ex(w.exId)))}</b><div class="small muted">${esc(workSummary(w))}</div>${w.comment ? `<div class="small" style="margin-top:3px">“${esc(w.comment)}”</div>` : ''}</div>${w.feel ? `<span class="pill ${w.feel === 'hard' ? 'bad' : w.feel === 'easy' ? 'good' : ''}">${t(w.feel)}</span>` : ''}</div>`).join('')}</div>`).join('');
 }
+/* student's own entries, day by day: food they logged or ticked from the coach menu, workouts, weigh-ins */
+function diaryDays(u) {
+  const set = new Set();
+  Object.keys(u.food || {}).forEach((d) => { const l = u.food[d] || {}; if (MEALS.some((m) => (l[m] || []).length)) set.add(d); });
+  Object.keys(u.menuChecks || {}).forEach((d) => { if (Object.values(u.menuChecks[d] || {}).some(Boolean)) set.add(d); });
+  (u.workouts || []).forEach((w) => set.add(w.date));
+  (u.weights || []).forEach((w) => set.add(w.date));
+  return [...set].filter((d) => d && d <= today()).sort().reverse();
+}
+function diaryDay(u, d) {
+  const items = eatenItems(u, d), tot = dayTotals(u, d), tg = targets(u);
+  const ws = (u.workouts || []).filter((w) => w.date === d);
+  const wt = (u.weights || []).filter((w) => w.date === d).slice(-1)[0];
+  const over = tg.kcal && tot.kcal > tg.kcal * 1.05;
+  const foods = items.length ? MEALS.map((m) => {
+    const list = items.filter((x) => x.meal === m); if (!list.length) return '';
+    const k = sum(list.map((x) => nutr(x.fid, x.g).kcal));
+    return `<div class="diary-meal"><div class="row between small"><b>${t('meal_' + m)}</b><span class="muted num">${fmtNum(k)} ${t('kcal')}</span></div>${list.map((x) => { const f = food(x.fid), n = nutr(x.fid, x.g); return `<div class="food-row"><span class="grow">${esc(f ? foodName(f) : x.fid)}${x.src === 'menu' ? ' <span class="pill">' + t('fromMenu') + '</span>' : ''}<div class="tiny muted num">${fmtNum(x.g)} ${t('g')} · ${t('pShort')} ${fmtS(n.p)} · ${t('fShort')} ${fmtS(n.f)} · ${t('cShort')} ${fmtS(n.c)}</div></span><b class="small num">${fmtNum(n.kcal)}</b></div>`; }).join('')}</div>`;
+  }).join('') : `<p class="small muted" style="margin:6px 0 0">${t('diaryNoFood')}</p>`;
+  const works = ws.length ? `<div class="sep"></div><div class="label" style="margin-bottom:4px">${ic('dumbbell', 'sm')} ${t('nav_workout')}</div>${ws.map((w) => `<div class="food-row"><span class="grow"><b>${esc(exName(ex(w.exId)))}</b><div class="small muted">${esc(workSummary(w))}</div>${w.comment ? `<div class="small" style="margin-top:3px">“${esc(w.comment)}”</div>` : ''}</span>${w.feel ? `<span class="pill ${w.feel === 'hard' ? 'bad' : w.feel === 'easy' ? 'good' : ''}">${t(w.feel)}</span>` : ''}</div>`).join('')}` : '';
+  return `<div class="card"><div class="row between" style="align-items:flex-start;gap:10px"><div><h3>${esc(fmtDate(d, { wd: true }))}</h3>${wt ? `<div class="small muted">${t('weightKg')}: <b>${fmtS(wt.kg)}</b></div>` : ''}</div>
+    <div style="text-align:right"><b class="num${over ? ' over' : ''}">${fmtNum(tot.kcal)}</b><span class="small muted num"> / ${fmtNum(tg.kcal)} ${t('kcal')}</span><div class="tiny muted num">${t('pShort')} ${fmtNum(tot.p)}/${fmtNum(tg.p)} · ${t('fShort')} ${fmtNum(tot.f)}/${fmtNum(tg.f)} · ${t('cShort')} ${fmtNum(tot.c)}/${fmtNum(tg.c)}</div></div></div>
+    ${foods}${works}</div>`;
+}
+function auDiary(u) {
+  const days = diaryDays(u), n = AD.diaryN || 7;
+  if (!days.length) return `<div class="card"><div class="empty">${t('diaryEmpty')}</div></div>`;
+  return `<p class="small muted" style="margin:0 0 10px">${t('diarySub')}</p><div class="diary">${days.slice(0, n).map((d) => diaryDay(u, d)).join('')}</div>
+    ${days.length > n ? `<button class="btn block ghost" data-act="diaryMore">${t('diaryMore')}</button>` : ''}`;
+}
+A.diaryMore = () => { AD.diaryN = (AD.diaryN || 7) + 7; render(); };
 function auChat(u) {
   return `<div class="card" style="max-width:720px"><div class="chat" id="chat">${u.chat.length ? u.chat.map((m) => `<div class="msg ${m.from === 'c' ? 'me' : 'them'}">${esc(m.text)}<span class="tm">${esc(fmtDate(m.at.slice(0, 10), { short: true }))} ${fmtTime(m.at)}</span></div>`).join('') : `<div class="empty">${t('chatEmpty')}</div>`}</div>
     <div class="composer" style="position:static"><input id="achat-in" placeholder="${esc(t('typeMsg'))}" data-enter="admSend" autocomplete="off"><button class="icon-btn dark sm" data-act="admSend">${ic('send', 'sm')}</button></div></div>`;

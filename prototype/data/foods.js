@@ -210,7 +210,7 @@
     F('mandarin', 'fruit', ['Naringi (mandarin)', 'Мандарин', 'Mandarin'], ['мандарин', 'naringi', 'mandarin'], [53, 0.8, 0.3, 13.3, 1.8], [34, 26.7, 0, 0, 37, 0.2, 166, 12], por('piece', 80)),
     F('grapefruit', 'fruit', ['Qreypfrut', 'Грейпфрут', 'Grapefruit'], ['грейпфрут', 'qreypfrut', 'grapefruit'], [42, 0.8, 0.1, 10.7, 1.6], [58, 31.2, 0, 0, 22, 0.1, 135, 9], [150, '½ ədəd', '½ шт.', '½ fruit']),
     F('lemon', 'fruit', ['Limon', 'Лимон', 'Lemon'], ['лимон', 'limon', 'lemon'], [29, 1.1, 0.3, 9.3, 2.8], [1, 53, 0, 0, 26, 0.6, 138, 8], por('piece', 60)),
-    F('persimmon', 'fruit', ['Xurma', 'Хурма', 'Persimmon'], ['хурма', 'xurma'], [70, 0.6, 0.2, 18.6, 3.6], [81, 7.5, 0, 0, 8, 0.2, 161, 9], [170, '1 ədəd', '1 шт.', '1 fruit']),
+    F('persimmon', 'fruit', ['Xurma (persimmon, təzə, narıncı)', 'Хурма', 'Persimmon'], ['хурма', 'xurma'], [70, 0.6, 0.2, 18.6, 3.6], [81, 7.5, 0, 0, 8, 0.2, 161, 9], [170, '1 ədəd', '1 шт.', '1 fruit']),
     F('feijoa', 'fruit', ['Feyxoa', 'Фейхоа', 'Feijoa'], ['фейхоа', 'feyxoa', 'feijoa'], [55, 1, 0.6, 13, 6.4], [0, 32.9, 0, 0, 17, 0.1, 172, 9], por('piece', 50)),
     F('kiwi', 'fruit', ['Kivi', 'Киви', 'Kiwi'], ['киви', 'kivi', 'kiwi'], [61, 1.1, 0.5, 14.7, 3], [4, 92.7, 0, 0, 34, 0.3, 312, 17], por('piece', 75)),
     F('peach', 'fruit', ['Şaftalı', 'Персик', 'Peach'], ['персик', 'saftali', 'peach'], [39, 0.9, 0.3, 9.5, 1.5], [16, 6.6, 0, 0, 6, 0.3, 190, 9], por('piece', 150)),
@@ -229,7 +229,7 @@
     F('mango', 'fruit', ['Manqo', 'Манго', 'Mango'], ['манго', 'manqo', 'mango'], [60, 0.8, 0.4, 15, 1.6], [54, 36.4, 0, 0, 11, 0.2, 168, 10], por('piece', 200)),
     F('pineapple', 'fruit', ['Ananas', 'Ананас', 'Pineapple'], ['ананас', 'ananas', 'pineapple'], [50, 0.5, 0.1, 13.1, 1.4], [3, 47.8, 0, 0, 13, 0.3, 109, 12], [150, '1 dilim', '1 ломоть', '1 slice']),
     F('avocado', 'fruit', ['Avokado', 'Авокадо', 'Avocado'], ['авокадо', 'avokado', 'avocado'], [160, 2, 14.7, 8.5, 6.7], [7, 10, 0, 0, 12, 0.6, 485, 29], [100, '½ ədəd', '½ шт.', '½ fruit']),
-    F('dates', 'fruit', ['Xurma (qurudulmuş, finik)', 'Финики', 'Dates (dried)'], ['финики', 'finik', 'dates'], [277, 1.8, 0.2, 75, 6.7], [7, 0, 0, 0, 64, 0.9, 696, 54], [24, '1 ədəd', '1 шт.', '1 date']),
+    F('dates', 'fruit', ['Xurma (finik, quru, ümumi)', 'Финики', 'Dates (dried)'], ['финики', 'finik', 'dates'], [277, 1.8, 0.2, 75, 6.7], [7, 0, 0, 0, 64, 0.9, 696, 54], [24, '1 ədəd', '1 шт.', '1 date']),
     F('raisins', 'fruit', ['Kişmiş', 'Изюм', 'Raisins'], ['изюм', 'kismis', 'raisins'], [299, 3.1, 0.5, 79, 3.7], [0, 2.3, 0, 0, 50, 1.9, 749, 32], por('handful')),
     F('dried_apricot', 'fruit', ['Qaysı qurusu (kuraqa)', 'Курага', 'Dried apricots'], ['курага', 'qaysi', 'kuraga', 'apricot'], [241, 3.4, 0.5, 62.6, 7.3], [180, 1, 0, 0, 55, 2.7, 1162, 32], por('handful')),
     F('prunes', 'fruit', ['Gavalı qurusu', 'Чернослив', 'Prunes'], ['чернослив', 'gavali', 'prunes'], [240, 2.2, 0.4, 63.9, 7.1], [39, 0.6, 0, 0, 43, 0.9, 732, 41], por('handful')),
@@ -417,6 +417,137 @@
     F('turkey_ham', 'meat', ['Hind quşu vetçinası (light)', 'Ветчина из индейки', 'Turkey ham (light)'], ['ветчина', 'vetcina', 'jambon', 'hind'], [110, 18, 3.5, 2, 0], [0, 0, 0.2, 0.4, 10, 1, 280, 20], [30, '2 dilim', '2 ломтика', '2 slices']),
     F('protein_pasta', 'grain', ['Protein makaron (quru)', 'Протеиновая паста (сухая)', 'Protein pasta (dry)'], ['протеиновая паста', 'protein pasta', 'makaron'], [350, 25, 2.5, 50, 10], [0, 0, 0, 0, 50, 4, 500, 80], por('serv', 80))
   ]);
+  /* ---------- more fruit, dates, everyday & diet dishes (added 2026-12-03) ----------
+     Fruit: USDA-type reference values per 100 g (approximate). Dishes: typical home recipes, approximate ('r'). */
+  var PIECE = function (g) { return [g, '1 ədəd', '1 шт.', '1 piece']; };
+  var CUP = function (g) { return [g, '1 stəkan', '1 стакан', '1 cup']; };
+  var DATE1 = function (g) { return [g, '1 ədəd', '1 шт.', '1 date']; };
+  var BOWL = function (g) { return [g, '1 kasa', '1 тарелка', '1 bowl']; };
+  window.FOODS = window.FOODS.concat([
+    /* fruit & berries */
+    F('nectarine', 'fruit', ['Nektarin', 'Нектарин', 'Nectarine'], ['нектарин', 'nektarin', 'nectarine', 'şaftalı'], [44, 1.1, 0.3, 10.6, 1.7], [17, 5.4, 0, 0, 6, 0.3, 201, 9], PIECE(140)),
+    F('lime', 'fruit', ['Laym', 'Лайм', 'Lime'], ['лайм', 'laym', 'lime'], [30, 0.7, 0.2, 10.5, 2.8], [2, 29, 0, 0, 33, 0.6, 102, 6], PIECE(65)),
+    F('pomelo', 'fruit', ['Pomelo', 'Помело', 'Pomelo'], ['помело', 'pomelo'], [38, 0.8, 0, 9.6, 1], [8, 61, 0, 0, 4, 0.1, 216, 6], por('serv', 150)),
+    F('clementine', 'fruit', ['Klementin', 'Клементин', 'Clementine'], ['клементин', 'klementin', 'mandarin', 'naringi'], [47, 0.9, 0.2, 12, 1.7], [2, 48.8, 0, 0, 30, 0.1, 177, 10], PIECE(75)),
+    F('kumquat', 'fruit', ['Kumkvat', 'Кумкват', 'Kumquat'], ['кумкват', 'kumkvat', 'kumquat'], [71, 1.9, 0.9, 15.9, 6.5], [15, 43.9, 0, 0, 62, 0.9, 186, 20], PIECE(20)),
+    F('blackberry', 'fruit', ['Böyürtkən', 'Ежевика', 'Blackberries'], ['ежевика', 'boyurtken', 'blackberry'], [43, 1.4, 0.5, 9.6, 5.3], [11, 21, 0, 0, 29, 0.6, 162, 20], CUP(145)),
+    F('blackcurrant', 'fruit', ['Qara qarağat', 'Чёрная смородина', 'Blackcurrants'], ['смородина', 'qaragat', 'qarağat', 'currant'], [63, 1.4, 0.4, 15.4, 4.3], [12, 181, 0, 0, 55, 1.5, 322, 24], CUP(110)),
+    F('redcurrant', 'fruit', ['Qırmızı qarağat', 'Красная смородина', 'Redcurrants'], ['смородина', 'qaragat', 'qarağat', 'currant'], [56, 1.4, 0.2, 13.8, 4.3], [2, 41, 0, 0, 33, 1, 275, 13], CUP(110)),
+    F('gooseberry', 'fruit', ['Krıjovnik (bektaşi üzümü)', 'Крыжовник', 'Gooseberries'], ['крыжовник', 'krijovnik', 'gooseberry'], [44, 0.9, 0.6, 10.2, 4.3], [15, 27.7, 0, 0, 25, 0.3, 198, 10], CUP(150)),
+    F('cranberry', 'fruit', ['Klyukva (təzə)', 'Клюква', 'Cranberries (fresh)'], ['клюква', 'klyukva', 'cranberry'], [46, 0.5, 0.1, 12, 3.6], [3, 14, 0, 0, 8, 0.3, 80, 6], CUP(100)),
+    F('cranberry_dried', 'fruit', ['Klyukva qurusu (şəkərli)', 'Клюква сушёная', 'Dried cranberries (sweetened)'], ['клюква', 'klyukva', 'cranberry', 'quru meyvə'], [308, 0.1, 1.1, 82.8, 5.3], [2, 0.2, 0, 0, 9, 0.4, 40, 4], por('handful', 30)),
+    F('cornel', 'fruit', ['Zoğal', 'Кизил', 'Cornelian cherries'], ['кизил', 'zogal', 'zoğal', 'cornel'], [44, 1, 0.3, 10.5, 1.5], [0, 50, 0, 0, 40, 0.5, 300, 20], CUP(130)),
+    F('lavashana', 'fruit', ['Lavaşana (meyvə lavaşı, turş)', 'Лаваш фруктовый (тклапи)', 'Fruit leather (lavashana)'], ['лавашана', 'тклапи', 'lavasana', 'lavaşana', 'turşu'], [270, 2, 0.5, 68, 5], [0, 5, 0, 0, 40, 1.5, 500, 30], [20, '1 parça', '1 кусочек', '1 piece']),
+    F('sea_buckthorn', 'fruit', ['Çaytikanı', 'Облепиха', 'Sea buckthorn'], ['облепиха', 'caytikani', 'çaytikanı', 'sea buckthorn'], [82, 1.2, 5.4, 5.7, 2], [250, 200, 0, 0, 22, 1.4, 193, 30], por('tbsp', 30)),
+    F('rosehip', 'fruit', ['İtburnu', 'Шиповник', 'Rose hips'], ['шиповник', 'itburnu', 'rosehip'], [162, 1.6, 0.3, 38.2, 24.1], [217, 426, 0, 0, 169, 1.1, 429, 69], por('handful', 20)),
+    F('medlar', 'fruit', ['Əzgil', 'Мушмула (германская)', 'Medlar'], ['мушмула', 'ezgil', 'əzgil', 'medlar'], [52, 0.5, 0.2, 12, 4], [10, 1, 0, 0, 30, 0.3, 250, 10], PIECE(25)),
+    F('loquat', 'fruit', ['Yeni dünya (muşmula)', 'Мушмула японская (локва)', 'Loquat'], ['локва', 'мушмула', 'yeni dunya', 'yenidünya', 'loquat'], [47, 0.4, 0.2, 12.1, 1.7], [76, 1, 0, 0, 16, 0.3, 266, 13], PIECE(30)),
+    F('jujube', 'fruit', ['İnnab (təzə)', 'Унаби / зизифус', 'Jujube (fresh)'], ['унаби', 'зизифус', 'innab', 'çiləbuyu', 'jujube'], [79, 1.2, 0.2, 20.2, 2], [2, 69, 0, 0, 21, 0.5, 250, 10], por('handful', 50)),
+    F('jujube_dried', 'fruit', ['İnnab qurusu', 'Унаби сушёный', 'Jujube (dried)'], ['унаби', 'innab', 'jujube', 'quru meyvə'], [287, 3.7, 1.1, 73.6, 6], [0, 13, 0, 0, 79, 1.8, 531, 37], por('handful', 30)),
+    F('dried_fig', 'fruit', ['Əncir qurusu', 'Инжир сушёный', 'Dried figs'], ['инжир', 'encir', 'əncir', 'fig', 'quru meyvə'], [249, 3.3, 0.9, 63.9, 9.8], [0, 1.2, 0, 0, 162, 2, 680, 68], [20, '1 ədəd', '1 шт.', '1 fig']),
+    F('dried_apple', 'fruit', ['Alma qurusu', 'Яблоки сушёные', 'Dried apples'], ['сушёные яблоки', 'alma qurusu', 'dried apple', 'quru meyvə'], [243, 0.9, 0.3, 65.9, 8.7], [0, 3.9, 0, 0, 14, 1.4, 450, 16], por('handful', 30)),
+    F('dried_mulberry', 'fruit', ['Tut qurusu', 'Шелковица сушёная', 'Dried mulberries'], ['шелковица', 'tut qurusu', 'mulberry', 'quru meyvə'], [310, 3.5, 1.5, 70, 7], [0, 10, 0, 0, 150, 3, 700, 50], por('handful', 30)),
+    F('goji', 'fruit', ['Qoci giləmeyvəsi (quru)', 'Ягоды годжи', 'Goji berries (dried)'], ['годжи', 'qoci', 'goji'], [349, 14.3, 0.4, 77, 13], [0, 48, 0, 0, 190, 6.8, 1132, 0], por('tbsp', 15)),
+    F('papaya', 'fruit', ['Papayya', 'Папайя', 'Papaya'], ['папайя', 'papaya', 'papayya'], [43, 0.5, 0.3, 10.8, 1.7], [47, 60.9, 0, 0, 20, 0.3, 182, 21], por('serv', 150)),
+    F('passion_fruit', 'fruit', ['Marakuya', 'Маракуйя', 'Passion fruit'], ['маракуйя', 'marakuya', 'passion fruit'], [97, 2.2, 0.7, 23.4, 10.4], [64, 30, 0, 0, 12, 1.6, 348, 29], PIECE(20)),
+    F('dragon_fruit', 'fruit', ['Pitaya (əjdaha meyvəsi)', 'Питахайя', 'Dragon fruit'], ['питахайя', 'питайя', 'pitaya', 'dragon fruit'], [60, 1.2, 0.4, 13, 3], [0, 3, 0, 0, 18, 0.7, 116, 40], PIECE(200)),
+    F('lychee', 'fruit', ['Liçi', 'Личи', 'Lychee'], ['личи', 'lici', 'liçi', 'lychee'], [66, 0.8, 0.4, 16.5, 1.3], [0, 71.5, 0, 0, 5, 0.3, 171, 10], [10, '1 ədəd', '1 шт.', '1 lychee']),
+    F('guava', 'fruit', ['Quava', 'Гуава', 'Guava'], ['гуава', 'quava', 'guava'], [68, 2.6, 1, 14.3, 5.4], [31, 228, 0, 0, 18, 0.3, 417, 22], PIECE(55)),
+    F('star_fruit', 'fruit', ['Karambola', 'Карамбола', 'Star fruit'], ['карамбола', 'karambola', 'star fruit'], [31, 1, 0.3, 6.7, 2.8], [3, 34.4, 0, 0, 3, 0.1, 133, 10], PIECE(90)),
+    F('coconut', 'fruit', ['Kokos (təzə əti)', 'Кокос (мякоть)', 'Coconut meat (fresh)'], ['кокос', 'kokos', 'coconut'], [354, 3.3, 33.5, 15.2, 9], [0, 3.3, 0, 0, 14, 2.4, 356, 32], por('serv', 40)),
+    F('coconut_flakes', 'fruit', ['Kokos qırıntısı (şəkərsiz)', 'Кокосовая стружка', 'Desiccated coconut'], ['кокосовая стружка', 'kokos', 'coconut'], [660, 6.9, 64.5, 23.7, 16.3], [0, 1.5, 0, 0, 26, 3.3, 543, 90], por('tbsp', 7)),
+    /* dates, incl. the kinds eaten at iftar in Ramadan */
+    F('dates_medjool', 'fruit', ['Xurma Mədcul (Medjool, iri)', 'Финики Меджул', 'Medjool dates'], ['финики', 'xurma', 'finik', 'medjool', 'mədcul', 'ramazan', 'iftar', 'oruc', 'dates'], [277, 1.8, 0.2, 75, 6.7], [7, 0, 0, 0, 64, 0.9, 696, 54], DATE1(24)),
+    F('dates_mazafati', 'fruit', ['İran xurması (Məzafati, yumşaq)', 'Иранские финики (Мазафати)', 'Iranian dates (Mazafati, soft)'], ['финики', 'иранские', 'xurma', 'iran xurmasi', 'iran xurması', 'mazafati', 'məzafati', 'finik', 'ramazan', 'iftar', 'oruc', 'dates'], [255, 2, 0.3, 66, 6], [5, 0, 0, 0, 50, 1, 650, 50], DATE1(12)),
+    F('dates_ajwa', 'fruit', ['Əcvə xurması (Mədinə, Ajwa)', 'Финики Аджва (Медина)', 'Ajwa dates (Madinah)'], ['финики', 'аджва', 'xurma', 'ajwa', 'əcvə', 'medine', 'mədinə', 'finik', 'ramazan', 'iftar', 'oruc', 'dates'], [285, 2.4, 0.4, 75, 7], [5, 0, 0, 0, 120, 1.2, 700, 55], DATE1(8)),
+    F('dates_deglet', 'fruit', ['Xurma Deqlet Nur (quru, kiçik)', 'Финики Деглет Нур', 'Deglet Noor dates'], ['финики', 'xurma', 'deglet', 'finik', 'ramazan', 'iftar', 'oruc', 'dates'], [282, 2.5, 0.4, 75, 8], [10, 0.4, 0, 0, 39, 1, 656, 43], DATE1(7)),
+
+    /* everyday & national dishes */
+    F('cabbage_dolma', 'dish', ['Kələm dolması', 'Голубцы / кялям долмасы', 'Cabbage dolma'], ['голубцы', 'долма', 'kelem dolmasi', 'kələm', 'dolma'], [130, 7, 7.5, 9, 1.5], Z, por('serv', 250), 'r'),
+    F('summer_dolma', 'dish', ['Bibər-badımcan-pomidor dolması (üç bacı)', 'Долма из перца, баклажана и помидора', 'Pepper, eggplant & tomato dolma'], ['долма', 'üç bacı', 'uc baci', 'bibər dolması', 'badımcan dolması', 'dolma'], [120, 6, 7, 8, 2], Z, por('serv', 300), 'r'),
+    F('saj_chicken', 'dish', ['Toyuq sacı (kartof, tərəvəz)', 'Садж с курицей', 'Chicken saj'], ['садж', 'sac', 'saj', 'toyuq'], [160, 11, 9.5, 8, 1.5], Z, por('serv', 350), 'r'),
+    F('saj_meat', 'dish', ['Ət sacı (qoyun, kartof, tərəvəz)', 'Садж с бараниной', 'Lamb saj'], ['садж', 'sac', 'saj', 'et'], [200, 11, 14, 8, 1.5], Z, por('serv', 350), 'r'),
+    F('qovurma', 'dish', ['Ət qovurması (qoyun)', 'Говурма (жареная баранина)', 'Qovurma (fried lamb)'], ['говурма', 'qovurma', 'ət qovurma', 'et'], [300, 20, 24, 2, 0.3], Z, por('serv', 150), 'r'),
+    F('buglama', 'dish', ['Qoyun buğlaması', 'Буглама из баранины', 'Lamb buglama (stew)'], ['буглама', 'buglama', 'buğlama'], [135, 9, 9, 5, 1.2], Z, por('serv', 350), 'r'),
+    F('chighirtma', 'dish', ['Toyuq çığırtması', 'Чыхыртма из курицы', 'Chicken chighirtma'], ['чихиртма', 'cigirtma', 'çığırtma', 'toyuq'], [150, 13, 9.5, 3.5, 1], Z, por('serv', 250), 'r'),
+    F('levengi_chicken', 'dish', ['Toyuq ləvəngisi', 'Лявянги из курицы', 'Chicken levengi'], ['лявянги', 'levengi', 'ləvəngi', 'toyuq'], [220, 18, 14, 6, 1], Z, por('serv', 250), 'r'),
+    F('levengi_fish', 'dish', ['Balıq ləvəngisi', 'Лявянги из рыбы', 'Fish levengi'], ['лявянги', 'levengi', 'ləvəngi', 'balıq'], [170, 18, 8, 6, 0.8], Z, por('serv', 250), 'r'),
+    F('tava_kabab', 'dish', ['Tava kabab', 'Таве-кебаб', 'Tava kebab'], ['таве', 'tava', 'kabab', 'kebab'], [230, 16, 17, 3, 0.4], Z, por('serv', 200), 'r'),
+    F('ciz_biz', 'dish', ['Cız-bız', 'Джыз-быз', 'Jiz-biz'], ['джыз-быз', 'cizbiz', 'cız-bız', 'ciz biz'], [180, 13, 11, 8, 1], Z, por('serv', 250), 'r'),
+    F('liver_qovurma', 'dish', ['Ciyər qovurması (soğanlı)', 'Жареная печень с луком', 'Fried liver with onion'], ['печень', 'ciyer', 'ciyər', 'liver'], [200, 21, 10, 7, 0.8], Z, por('serv', 150), 'r'),
+    F('sabzi_qovurma', 'dish', ['Səbzi qovurma', 'Сабзи говурма', 'Sabzi qovurma (herb & meat stew)'], ['сабзи', 'sebzi', 'səbzi', 'qovurma'], [220, 15, 15, 6, 2.5], Z, por('serv', 250), 'r'),
+    F('kufta_bozbash', 'dish', ['Küftə bozbaş', 'Кюфта-бозбаш', 'Kufta bozbash'], ['кюфта', 'kufta', 'küftə', 'bozbaş', 'bozbash'], [120, 7.5, 7, 7, 1.5], Z, BOWL(400), 'r'),
+    F('shah_plov', 'dish', ['Şah plov', 'Шах-плов', 'Shah plov'], ['шах плов', 'sah plov', 'şah plov', 'plov'], [250, 7, 12, 29, 1], Z, [300, '1 boşqab', '1 тарелка', '1 plate'], 'r'),
+    F('khash', 'dish', ['Xaş (çörəksiz)', 'Хаш (без хлеба)', 'Khash (without bread)'], ['хаш', 'xas', 'xaş', 'khash'], [90, 9, 5.5, 0.5, 0], Z, BOWL(400), 'r'),
+    F('kalla_pacha', 'dish', ['Kəllə-paça', 'Келле-пача', 'Kalla-pacha'], ['келле', 'kelle', 'kəllə', 'paca', 'paça'], [140, 12, 10, 1, 0], Z, BOWL(400), 'r'),
+    F('arishta_soup', 'dish', ['Əriştə aşı', 'Суп с домашней лапшой (аришта)', 'Arishta (noodle soup)'], ['аришта', 'eriste', 'əriştə', 'lapsa', 'şorba'], [75, 3.5, 2.5, 9.5, 1.5], Z, BOWL(350), 'r'),
+    F('chicken_soup', 'dish', ['Toyuq şorbası (əriştəli)', 'Куриный суп с лапшой', 'Chicken noodle soup'], ['куриный суп', 'toyuq şorbası', 'sorba', 'şorba', 'soup'], [50, 4, 1.8, 4.5, 0.4], Z, BOWL(350), 'r'),
+    F('umac', 'dish', ['Umac aşı', 'Умадж (суп с клёцками)', 'Umaj soup'], ['умадж', 'umac', 'umac aşı', 'şorba'], [70, 3, 2.5, 9, 1], Z, BOWL(350), 'r'),
+    F('lobio', 'dish', ['Lobya (pomidorlu, soğanlı)', 'Лобио', 'Lobio (bean stew)'], ['лобио', 'lobya', 'lobio', 'fasulye'], [120, 6.5, 4.5, 14, 5], Z, por('serv', 250), 'r'),
+    F('ajapsandal', 'dish', ['Ajapsandal / tərəvəz ragusu', 'Аджапсандал / овощное рагу', 'Ajapsandal (vegetable stew)'], ['аджапсандал', 'рагу', 'ajapsandal', 'ragu', 'tərəvəz'], [80, 1.8, 4.5, 8.5, 2.5], Z, por('serv', 250), 'r'),
+    F('eggplant_salad', 'dish', ['Badımcan salatı (qızardılmış)', 'Салат из жареных баклажанов', 'Fried eggplant salad'], ['баклажан', 'badımcan', 'badimcan', 'salat'], [130, 1.5, 10, 9, 3], Z, por('serv', 150), 'r'),
+    F('qutab_pumpkin', 'dish', ['Qutab (balqabaq)', 'Кутаб с тыквой', 'Qutab with pumpkin'], ['кутаб', 'qutab', 'gutab', 'balqabaq'], [200, 4, 8, 29, 2], Z, [80, '1 ədəd', '1 шт.', '1 piece'], 'r'),
+    F('gurza', 'dish', ['Gürzə', 'Гюрза', 'Gurza (fried dumplings)'], ['гюрза', 'gurze', 'gürzə'], [270, 11, 13, 27, 1.2], Z, por('serv', 150), 'r'),
+    F('fasali', 'dish', ['Fəsəli', 'Фесели', 'Fasali (layered pastry)'], ['фесели', 'fesali', 'fəsəli'], [440, 6.5, 26, 45, 1.5], Z, [100, '1 ədəd', '1 шт.', '1 piece'], 'r'),
+    F('quymaq', 'dish', ['Quymaq', 'Гуймаг', 'Quymaq (flour halva)'], ['гуймаг', 'quymaq', 'qüymaq'], [380, 4, 16, 55, 1], Z, por('serv', 100), 'r'),
+    F('xeshil', 'dish', ['Xəşil', 'Хашиль', 'Khashil (flour porridge)'], ['хашиль', 'xesil', 'xəşil'], [220, 3.5, 10, 30, 1], Z, [200, '1 kasa', '1 пиала', '1 bowl'], 'r'),
+    F('firni', 'dish', ['Firni (südlü düyü)', 'Фирни (рисовый пудинг)', 'Firni (rice pudding)'], ['фирни', 'firni', 'sütlaç', 'sud siyigi', 'süd sıyığı'], [120, 3.2, 3, 20, 0.1], Z, [200, '1 kasa', '1 пиала', '1 bowl'], 'r'),
+    F('samani_halva', 'dish', ['Səməni halvası', 'Самени халва', 'Samani halva'], ['самени', 'semeni', 'səməni', 'halva', 'novruz'], [330, 6, 4, 68, 3], Z, [30, '1 xörək qaşığı', '1 ст. ложка', '1 tbsp'], 'r'),
+    F('pide', 'dish', ['Pide (ətli)', 'Пиде с мясом', 'Pide (with meat)'], ['пиде', 'pide'], [250, 11, 9, 31, 1.5], Z, [200, '1 ədəd', '1 шт.', '1 piece'], 'r'),
+    F('olivier', 'dish', ['Olivye salatı (Stolichny)', 'Оливье / Столичный', 'Olivier salad'], ['оливье', 'столичный', 'olivye', 'stolicni', 'salat'], [190, 5.5, 15.5, 7.5, 1.4], Z, por('serv', 200), 'r'),
+    F('vinegret', 'dish', ['Vineqret', 'Винегрет', 'Vinegret (beet salad)'], ['винегрет', 'vineqret', 'vinegret', 'salat'], [85, 1.5, 4.5, 9.5, 2.5], Z, por('serv', 200), 'r'),
+    F('mimosa_salad', 'dish', ['Mimoza salatı', 'Салат «Мимоза»', 'Mimosa salad'], ['мимоза', 'mimoza', 'salat'], [220, 9, 18, 4.5, 0.8], Z, por('serv', 150), 'r'),
+    F('choban_salad', 'dish', ['Çoban salatı (zeytun yağı ilə)', 'Пастуший салат (с оливковым маслом)', 'Shepherd salad (with olive oil)'], ['чобан', 'coban', 'çoban', 'salat', 'pomidor xiyar'], [60, 0.9, 4.5, 4, 1.3], Z, por('serv', 200), 'r'),
+    F('borsch', 'dish', ['Borş', 'Борщ', 'Borscht'], ['борщ', 'bors', 'borş', 'şorba'], [55, 2.5, 2.5, 5.5, 1.2], Z, BOWL(350), 'r'),
+    F('solyanka', 'dish', ['Solyanka', 'Солянка', 'Solyanka'], ['солянка', 'solyanka', 'şorba'], [80, 5, 5.5, 2.5, 0.6], Z, BOWL(350), 'r'),
+    F('okroshka', 'dish', ['Okroşka (kefirli)', 'Окрошка на кефире', 'Okroshka (kefir)'], ['окрошка', 'okroska', 'okroşka'], [55, 3, 2.5, 5, 0.8], Z, BOWL(350), 'r'),
+    F('pelmeni', 'dish', ['Pelmeni', 'Пельмени', 'Pelmeni'], ['пельмени', 'pelmeni', 'gurze'], [250, 11, 12, 25, 1], Z, por('plate', 200), 'r'),
+    F('manti', 'dish', ['Manty', 'Манты', 'Manti'], ['манты', 'manti', 'manty'], [210, 9, 9.5, 22, 1], Z, por('plate', 250), 'r'),
+    F('kotlet_meat', 'dish', ['Ət kotleti (qızardılmış)', 'Котлета мясная (жареная)', 'Meat cutlet (fried)'], ['котлета', 'kotlet', 'kotleta'], [250, 16, 17, 9, 0.5], Z, [80, '1 ədəd', '1 шт.', '1 piece'], 'r'),
+    F('kotlet_chicken', 'dish', ['Toyuq kotleti', 'Котлета куриная', 'Chicken cutlet'], ['котлета', 'kotlet', 'toyuq'], [190, 17, 10, 8, 0.4], Z, [80, '1 ədəd', '1 шт.', '1 piece'], 'r'),
+    F('pasta_navy', 'dish', ['Ətli makaron (qiyməli)', 'Макароны по-флотски', 'Pasta with minced meat'], ['макароны', 'по-флотски', 'makaron', 'qiymə'], [200, 9, 8.5, 22, 1.2], Z, por('plate', 250), 'r'),
+    F('buckwheat_meat', 'dish', ['Ətli qarabaşaq', 'Гречка с мясом (по-купечески)', 'Buckwheat with meat'], ['гречка', 'qreçka', 'qarabasaq', 'et'], [160, 9, 6.5, 17, 2], Z, por('plate', 250), 'r'),
+    F('mashed_potato', 'dish', ['Kartof püresi (süd, kərə yağı)', 'Картофельное пюре', 'Mashed potatoes'], ['пюре', 'pure', 'püre', 'kartof'], [105, 2, 4.2, 15, 1.3], Z, por('plate', 200), 'r'),
+    F('fried_potato', 'dish', ['Qızardılmış kartof (evdə, tavada)', 'Жареная картошка', 'Pan-fried potatoes'], ['жареная картошка', 'kartof', 'qızartma', 'qizartma'], [190, 2.8, 10, 22, 2.2], Z, por('plate', 200), 'r'),
+    F('menemen', 'dish', ['Pomidor-yumurta (menemen)', 'Яичница с помидорами (менемен)', 'Eggs with tomatoes (menemen)'], ['менемен', 'pomidor yumurta', 'menemen', 'yumurta'], [110, 6.5, 8, 3.5, 0.8], Z, por('serv', 200), 'r'),
+    F('omelette', 'dish', ['Omlet (süd ilə)', 'Омлет с молоком', 'Omelette (with milk)'], ['омлет', 'omlet', 'qayqanaq', 'yumurta'], [155, 10, 11.5, 2, 0], Z, por('serv', 150), 'r'),
+    F('syrniki', 'dish', ['Sırnik (kəsmikli, qızardılmış)', 'Сырники', 'Syrniki (cottage cheese pancakes)'], ['сырники', 'sirnik', 'sırnik', 'kəsmik'], [220, 15, 10, 17, 0.3], Z, [50, '1 ədəd', '1 шт.', '1 piece'], 'r'),
+    F('fried_fish', 'dish', ['Balıq qızartması (unlu)', 'Жареная рыба (в муке)', 'Pan-fried fish (floured)'], ['жареная рыба', 'balıq', 'baliq', 'qızartma'], [210, 19, 12, 6, 0.3], Z, por('serv', 150), 'r'),
+    F('fried_chicken', 'dish', ['Toyuq qızartması (dərili, evdə)', 'Жареная курица (с кожей)', 'Pan-fried chicken (skin on)'], ['жареная курица', 'toyuq', 'qızartma'], [240, 22, 16, 1.5, 0], Z, por('serv', 200), 'r'),
+
+    /* diet / fit dishes */
+    F('d_steamed_veg', 'dish', ['Buxarda tərəvəz qarışığı', 'Овощи на пару', 'Steamed vegetables'], ['овощи', 'tərəvəz', 'buxarda', 'diet', 'dieta', 'fit'], [35, 2.2, 0.3, 6, 2.6], Z, por('serv', 200), 'r'),
+    F('d_grill_veg', 'dish', ['Qril tərəvəz (az yağlı)', 'Овощи гриль', 'Grilled vegetables'], ['гриль', 'qril', 'tərəvəz', 'diet', 'fit'], [60, 1.5, 3.5, 6, 2.5], Z, por('serv', 200), 'r'),
+    F('d_steamed_fish', 'dish', ['Buxarda ağ balıq', 'Белая рыба на пару', 'Steamed white fish'], ['рыба', 'balıq', 'buxarda', 'diet', 'fit'], [100, 20, 1.5, 0.5, 0], Z, por('serv', 200), 'r'),
+    F('d_egg_white_omelette', 'dish', ['Ağ omlet (yumurta ağı, tərəvəz)', 'Белковый омлет с овощами', 'Egg-white omelette with veg'], ['омлет', 'omlet', 'yumurta ağı', 'diet', 'fit'], [60, 9, 1.5, 2.5, 0.8], Z, por('serv', 200), 'r'),
+    F('d_oat_pancake', 'dish', ['Yulaf blinçiki (yumurta, süd)', 'Овсяноблин', 'Oat pancake'], ['овсяноблин', 'yulaf', 'blinçik', 'pankeyk', 'diet', 'fit'], [175, 10, 6, 20, 2.5], Z, por('serv', 150), 'r'),
+    F('d_protein_pancake', 'dish', ['Protein pankeyk', 'Протеиновые панкейки', 'Protein pancakes'], ['панкейк', 'pankeyk', 'protein', 'diet', 'fit'], [180, 20, 4.5, 15, 2], Z, por('serv', 150), 'r'),
+    F('d_overnight_oats', 'dish', ['Overnight oats (yulaf, süd, yoqurt)', 'Ленивая овсянка в банке', 'Overnight oats'], ['овсянка', 'yulaf', 'overnight', 'diet', 'fit'], [130, 6.5, 3, 19, 2.5], Z, [250, '1 banka', '1 банка', '1 jar'], 'r'),
+    F('d_chia_pudding', 'dish', ['Çia pudinqi (südlü)', 'Чиа-пудинг', 'Chia pudding'], ['чиа', 'cia', 'çia', 'pudinq', 'diet', 'fit'], [130, 4.5, 6.5, 13, 6], Z, [200, '1 kasa', '1 пиала', '1 bowl'], 'r'),
+    F('d_cottage_berries', 'dish', ['Kəsmik + giləmeyvə', 'Творог с ягодами', 'Cottage cheese with berries'], ['творог', 'kəsmik', 'kesmik', 'diet', 'fit'], [85, 11, 1, 8, 1], Z, [200, '1 kasa', '1 пиала', '1 bowl'], 'r'),
+    F('d_tuna_salad', 'dish', ['Tunes salatı (yoqurtlu, tərəvəzli)', 'Салат с тунцом (йогуртовый)', 'Tuna salad (yogurt dressing)'], ['тунец', 'tunes', 'salat', 'diet', 'fit'], [95, 13, 2.5, 4.5, 1.2], Z, por('serv', 200), 'r'),
+    F('d_chicken_salad', 'dish', ['Toyuq salatı (yüngül, yoqurtlu)', 'Салат с курицей (лёгкий)', 'Light chicken salad'], ['курица', 'toyuq', 'salat', 'diet', 'fit'], [105, 14, 3.5, 4, 1.2], Z, por('serv', 200), 'r'),
+    F('d_caesar', 'dish', ['Sezar salatı (toyuqlu, souslu)', 'Цезарь с курицей', 'Chicken Caesar salad'], ['цезарь', 'sezar', 'caesar', 'salat'], [165, 11, 11, 6, 1.2], Z, por('serv', 250), 'r'),
+    F('d_greek_salad', 'dish', ['Yunan salatı', 'Греческий салат', 'Greek salad'], ['греческий', 'yunan', 'greek', 'salat'], [95, 3, 7.5, 4, 1.4], Z, por('serv', 200), 'r'),
+    F('d_lentil_salad', 'dish', ['Mərci salatı', 'Салат из чечевицы', 'Lentil salad'], ['чечевица', 'mərci', 'merci', 'salat', 'diet', 'fit'], [115, 7, 3.5, 14, 5], Z, por('serv', 200), 'r'),
+    F('d_quinoa_salad', 'dish', ['Kinoa salatı (tərəvəzli)', 'Салат с киноа', 'Quinoa salad'], ['киноа', 'kinoa', 'quinoa', 'salat', 'diet', 'fit'], [120, 4, 4.5, 16, 2.5], Z, por('serv', 200), 'r'),
+    F('d_veg_soup', 'dish', ['Tərəvəz şorbası (yüngül)', 'Овощной суп', 'Vegetable soup'], ['овощной суп', 'tərəvəz şorbası', 'şorba', 'diet', 'fit'], [30, 1, 0.8, 4.8, 1.2], Z, BOWL(350), 'r'),
+    F('d_turkey_meatballs', 'dish', ['Hind quşu küftəsi (sobada)', 'Тефтели из индейки (в духовке)', 'Baked turkey meatballs'], ['тефтели', 'индейка', 'küftə', 'hind', 'diet', 'fit'], [150, 19, 6.5, 4, 0.5], Z, por('serv', 150), 'r'),
+    F('d_buckwheat_chicken', 'dish', ['Qarabaşaq + toyuq döşü (meal prep)', 'Гречка с куриной грудкой', 'Buckwheat & chicken breast (meal prep)'], ['гречка', 'qreçka', 'toyuq', 'meal prep', 'diet', 'fit'], [135, 12, 2.5, 15, 1.8], Z, [350, '1 qab', '1 контейнер', '1 box'], 'r'),
+    F('d_rice_chicken_broccoli', 'dish', ['Düyü + toyuq + brokkoli (meal prep)', 'Рис, курица и брокколи', 'Rice, chicken & broccoli (meal prep)'], ['рис', 'курица', 'düyü', 'toyuq', 'brokkoli', 'meal prep', 'diet', 'fit'], [125, 11, 2, 15, 1.4], Z, [400, '1 qab', '1 контейнер', '1 box'], 'r'),
+    F('d_chicken_wrap', 'dish', ['Toyuq dürüm (tam taxıllı lavaş)', 'Ролл с курицей (цельнозерновой лаваш)', 'Chicken wrap (whole-wheat)'], ['ролл', 'durum', 'dürüm', 'toyuq', 'lavaş', 'diet', 'fit'], [190, 14, 5.5, 21, 2.5], Z, [220, '1 ədəd', '1 шт.', '1 wrap'], 'r'),
+    F('d_protein_smoothie', 'dish', ['Protein smuzi (banan, süd, whey)', 'Протеиновый смузи', 'Protein smoothie'], ['смузи', 'smuzi', 'smoothie', 'protein', 'fit'], [75, 7, 1, 9.5, 0.8], Z, [350, '1 stəkan', '1 стакан', '1 glass'], 'r')
+  ]);
+  /* coach rule (2026-12-03): home-recipe estimates undercount cooking fat, so every approximate recipe (recipe: true)
+     gets +10% kcal, ~90% of it as fat and ~10% as carbs. The base values above stay as written; this runs once on load. */
+  window.FOODS.forEach(function (f) {
+    if (!f.recipe) return;
+    var d = f.kcal * 0.1;
+    f.kcal = Math.round(f.kcal + d);
+    f.f = Math.round((f.f + d * 0.9 / 9) * 10) / 10;
+    f.c = Math.round((f.c + d * 0.1 / 4) * 10) / 10;
+    f.adj = 10;
+  });
   // removed from lists at the coach's request, kept so old food logs and menus still resolve
   var HIDDEN = ['whey', 'jam'];
   window.FOODS.forEach(function (f) { if (HIDDEN.indexOf(f.id) >= 0) f.hidden = true; });

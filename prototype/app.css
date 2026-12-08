@@ -507,46 +507,13 @@ html[data-theme="dark"] .wsum.all .wstats div { background: rgba(14, 28, 24, .08
 .diary-meal .food-row { padding-left: 4px; }
 .num.over { color: var(--bad, #b5523b); }
 
-/* ---------- white refresh (2026-12-09): light theme mixes white surfaces into the sage palette ----------
-   White: cards, sheets, inputs, lists. Green stays as the accent: today card, week calendar, coach advice, page wash. */
-html:not([data-theme="dark"]) {
-  --bg-a: #ffffff; --bg-b: #f1f6f3; --bg-c: #d9e6df; --bg-d: #aac2b7;
-  --glass: rgba(255, 255, 255, .82); --glass-2: #ffffff; --glass-in: #ffffff;
-  --line: rgba(14, 28, 24, .075); --line-2: rgba(14, 28, 24, .07);
-  --mint: #e6f0ea; --mint-2: #d3e4da; --mint-line: rgba(47, 107, 82, .16);
-  --shadow: 0 14px 34px -20px rgba(14, 28, 24, .28), 0 1px 3px rgba(14, 28, 24, .05);
-}
-html:not([data-theme="dark"]) body {
-  background-image:
-    radial-gradient(70% 38% at 90% 0%, rgba(207, 226, 215, .7), transparent 70%),
-    radial-gradient(55% 30% at 0% 55%, rgba(220, 234, 226, .55), transparent 70%),
-    linear-gradient(180deg, var(--bg-a) 0%, var(--bg-b) 45%, var(--bg-c) 82%, var(--bg-d) 100%);
-}
-html:not([data-theme="dark"]) .card { backdrop-filter: none; -webkit-backdrop-filter: none; }
-html:not([data-theme="dark"]) .sheet { background: #fff; background-image: none; }
-/* green accent sections */
-html:not([data-theme="dark"]) .today-card,
-html:not([data-theme="dark"]) .card.cal,
-html:not([data-theme="dark"]) .card.tint { background: linear-gradient(160deg, var(--mint) 0%, var(--mint-2) 100%); border-color: var(--mint-line); }
-html:not([data-theme="dark"]) .cal .week .d { background: rgba(255, 255, 255, .75); }
-html:not([data-theme="dark"]) .cal .week .d.sel { background: var(--btn); }
-html:not([data-theme="dark"]) .seg { background: var(--mint); border-color: var(--mint-line); }
-html:not([data-theme="dark"]) .chip:not(.on) { background: #fff; }
-html:not([data-theme="dark"]) .thumb { background: #fff; }
-html:not([data-theme="dark"]) .input:focus { border-color: var(--good); }
-html:not([data-theme="dark"]) .empty .ic { background: var(--mint); border-color: var(--mint-line); color: var(--good); }
-
 /* ---------- exercise animations (js/moves.js): one stick-figure style for every exercise ---------- */
 .thumb.exa-wrap { padding: 3px; overflow: hidden; }
 .thumb.lg.exa-wrap { padding: 10px; }
-.exa { width: 100%; height: 100%; display: block; color: var(--forest-2); }
-html[data-theme="dark"] .exa { color: var(--ivory); }
-.exa path { fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; }
-.exa .exa-far { opacity: .38; }
-.exa .exa-eq { stroke: var(--amber-2); }
-.exa .exa-prop { stroke: var(--faint); opacity: .75; }
-.exa .exa-floor { stroke: var(--faint); opacity: .45; }
-.exa .exa-head { fill: currentColor; }
+.exa { width: 100%; height: 100%; display: block; }
+.exa-lazy { display: block; width: 100%; height: 100%; }
+.thumb.exa-wrap { background: linear-gradient(180deg, #ffffff, #f1f4f2) !important; }
+html[data-theme="dark"] .thumb.exa-wrap { background: linear-gradient(180deg, #eef2ef, #dfe6e1) !important; }
 
 /* ---------- phone-app feel (2026-12-09) ---------- */
 html { touch-action: manipulation; -webkit-text-size-adjust: 100%; } /* no double-tap zoom */
@@ -613,57 +580,6 @@ table.dt tr.empty td, table.dt tr.empty th { background-image: linear-gradient(r
 table.dt tr.wk th, table.dt tr.wk td { border-bottom: 2px solid var(--mint-line, var(--line-2)); }
 table.dt tbody tr:hover td { background-color: rgba(46, 125, 90, .05); }
 
-/* ---------- eco refresh (2026-12-10): ~15% fresh leaf greens, ~20% white sections, the rest of the palette unchanged ----------
-   Light theme: white page that fades into a pale leaf tint (no grey-sage wash). Dark theme: key cards turn white,
-   the day's workout card turns leaf green. Leaf green marks progress: active tab, done checks, selected day, chart bars. */
-:root { --eco: #3f9b5f; --eco-2: #74c08a; --eco-ink: #1f6a3d; --eco-soft: #e6f4e1; --eco-soft-2: #cfeac7; --eco-line: rgba(63, 155, 95, .22); }
-html:not([data-theme="dark"]) {
-  --bg-a: #ffffff; --bg-b: #f8fbf6; --bg-c: #eef6ea; --bg-d: #e1efdb;
-  --mint: #ebf6e7; --mint-2: #d8eed1; --mint-line: var(--eco-line);
-}
-html:not([data-theme="dark"]) body {
-  background-image:
-    radial-gradient(65% 30% at 100% 0%, rgba(205, 234, 199, .55), transparent 70%),
-    radial-gradient(50% 28% at 0% 60%, rgba(230, 244, 225, .8), transparent 70%),
-    linear-gradient(180deg, var(--bg-a) 0%, var(--bg-b) 40%, var(--bg-c) 80%, var(--bg-d) 100%);
-}
-html:not([data-theme="dark"]) .today-card { background: linear-gradient(135deg, #e2f3dc 0%, #f6fbf4 100%); border-color: var(--eco-line); }
-.today-card .ic { background: var(--eco); color: #fff; }
-html:not([data-theme="dark"]) .bars .b i { background: var(--eco-2); opacity: .5; }
-html:not([data-theme="dark"]) .bars .b.sel i { background: var(--eco); opacity: 1; }
-.nav button.on { background: var(--eco-soft-2); color: var(--eco-ink); }
-.nav button.on .nav-dot { box-shadow: 0 0 0 2px var(--eco-soft-2); }
-.check.on { background: var(--eco); border-color: var(--eco); color: #fff; }
-.cal .week .d.sel, html:not([data-theme="dark"]) .cal .week .d.sel { background: var(--eco); color: #fff; }
-.cal .week .d.train .mk::before { background: var(--eco); }
-.pill.good { color: var(--eco-ink); background: var(--eco-soft); border-color: var(--eco-line); }
-html:not([data-theme="dark"]) .empty .ic { background: var(--eco-soft); color: var(--eco); }
-.ic-badge { background: var(--eco-soft); color: var(--eco-ink); }
-/* dark theme: white hero cards (home calories, food day) carry the light palette inside them */
-html[data-theme="dark"] body {
-  background-image:
-    radial-gradient(60% 32% at 90% 0%, rgba(63, 155, 95, .2), transparent 70%),
-    radial-gradient(50% 35% at 0% 50%, rgba(116, 192, 138, .07), transparent 70%),
-    linear-gradient(180deg, var(--bg-a) 0%, var(--bg-b) 40%, var(--bg-c) 80%, var(--bg-d) 100%);
-}
-html[data-theme="dark"] .card.hero {
-  --text: #0e1c18; --muted: #4f6159; --faint: #7a8b84;
-  --glass: #f2f6f0; --glass-2: #ffffff; --glass-in: #f2f6f0; --line: rgba(14, 28, 24, .08); --line-2: rgba(14, 28, 24, .07);
-  --bar: #2c4a41; --bar-sel: #0e1c18; --bar-dim: rgba(27, 51, 45, .14);
-  --good: #2f6b52; --bad: #9a4a3c; --warn: #9a7440; --btn: #0e1c18; --btn-text: #ece6da;
-  background: #fbfcf9; color: var(--text); border-color: transparent; backdrop-filter: none; -webkit-backdrop-filter: none;
-}
-html[data-theme="dark"] .card.hero .bars .b i { background: var(--eco-2); opacity: .55; }
-html[data-theme="dark"] .card.hero .bars .b.sel i { background: var(--eco); opacity: 1; }
-html[data-theme="dark"] .today-card {
-  --text: #ffffff; --muted: rgba(255, 255, 255, .82); --faint: rgba(255, 255, 255, .7);
-  background: linear-gradient(135deg, #2c7a4b 0%, #3f9b5f 100%); border-color: transparent; color: var(--text);
-}
-html[data-theme="dark"] .today-card .ic { background: rgba(255, 255, 255, .95); color: var(--eco-ink); }
-html[data-theme="dark"] .today-card .pill { background: rgba(255, 255, 255, .18); color: #fff; border-color: transparent; }
-html[data-theme="dark"] .card.cal.hero .week .d { background: #f2f6f0; border-color: transparent; }
-html[data-theme="dark"] .card.cal.hero .week .d.sel { background: var(--eco); color: #fff; }
-
 /* ---------- voice food logging ---------- */
 .vf-cta { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; font: inherit; color: var(--text); cursor: pointer; padding: 12px 14px; }
 .vf-cta .grow { display: flex; flex-direction: column; gap: 2px; }
@@ -693,3 +609,148 @@ table.dt.wt .wt-cell .num { white-space: nowrap; }
 table.dt.wt .wt-tr { font-style: normal; font-size: 10px; margin-left: 4px; }
 table.dt.wt .wt-tr.up { color: var(--eco); } table.dt.wt .wt-tr.down { color: #c0392b; }
 table.dt.wt .wt-cm { white-space: normal; max-width: 200px; }
+
+/* =====================================================================================================
+   Theme v3 (2026-12-10): clean white + deep green, iOS-style "liquid glass" surfaces.
+   Cards, nav, sheets and charts are frosted glass over a soft green-tinted page; the day's workout card is a
+   solid deep-green banner. Everything below overrides the original palette variables.
+   ===================================================================================================== */
+:root {
+  --g-900: #163a28; --g-700: #1f5137; --g-500: #2f7350; --g-300: #7fb596; --g-100: #e3efe7; --g-50: #f2f7f3;
+  --text: #10231a; --muted: #56685f; --faint: #8a978f;
+  --bg-a: #fbfcfa; --bg-b: #f3f6f2; --bg-c: #eef3ee; --bg-d: #e8efe9;
+  --glass: rgba(255, 255, 255, .56); --glass-2: rgba(255, 255, 255, .8); --glass-in: rgba(255, 255, 255, .72);
+  --line: rgba(255, 255, 255, .78); --line-2: rgba(16, 35, 26, .08);
+  --bar: var(--g-300); --bar-sel: var(--g-700); --bar-dim: rgba(31, 81, 55, .13);
+  --good: #1f7a4a; --btn: var(--g-700); --btn-text: #ffffff;
+  --nav: rgba(255, 255, 255, .6); --nav-btn: transparent; --nav-line: transparent; --nav-icon: #3d5b4b;
+  --eco: var(--g-700); --eco-2: var(--g-300); --eco-ink: var(--g-700); --eco-soft: var(--g-100); --eco-soft-2: #cfe3d6; --eco-line: rgba(31, 81, 55, .16);
+  --mint: var(--g-100); --mint-2: #d4e7da; --mint-line: rgba(31, 81, 55, .14);
+  --lg-edge: inset 0 1px 0 rgba(255, 255, 255, .95), inset 0 -1px 0 rgba(255, 255, 255, .35), inset 0 0 0 1px rgba(255, 255, 255, .25);
+  --shadow: var(--lg-edge), 0 12px 32px -16px rgba(22, 58, 40, .28), 0 2px 6px rgba(22, 58, 40, .04);
+}
+html[data-theme="dark"] {
+  --text: #eef4ef; --muted: #a9bbb0; --faint: #7f9488;
+  --bg-a: #11251a; --bg-b: #0c1a13; --bg-c: #0a160f; --bg-d: #07110b;
+  --glass: rgba(255, 255, 255, .07); --glass-2: rgba(255, 255, 255, .12); --glass-in: rgba(255, 255, 255, .08);
+  --line: rgba(255, 255, 255, .14); --line-2: rgba(255, 255, 255, .08);
+  --bar: #5f9c78; --bar-sel: #cfe8d8; --bar-dim: rgba(127, 181, 150, .2);
+  --good: #8fd1a8; --btn: #3a8a60; --btn-text: #ffffff;
+  --nav: rgba(18, 40, 28, .6); --nav-icon: #cfe3d6;
+  --eco: #4fa576; --eco-2: #7fb596; --eco-ink: #a8dcbc; --eco-soft: rgba(127, 181, 150, .16); --eco-soft-2: rgba(127, 181, 150, .28); --eco-line: rgba(127, 181, 150, .25);
+  --mint: rgba(127, 181, 150, .14); --mint-2: rgba(127, 181, 150, .22); --mint-line: rgba(127, 181, 150, .22);
+  --lg-edge: inset 0 1px 0 rgba(255, 255, 255, .2), inset 0 -1px 0 rgba(255, 255, 255, .05), inset 0 0 0 1px rgba(255, 255, 255, .04);
+  --shadow: var(--lg-edge), 0 18px 40px -18px rgba(0, 0, 0, .7);
+}
+/* page: soft green light behind the glass */
+body, html:not([data-theme="dark"]) body {
+  background-color: var(--bg-b);
+  background-image:
+    radial-gradient(38% 26% at 100% 0%, rgba(31, 81, 55, .26), transparent 72%),
+    radial-gradient(42% 30% at 0% 32%, rgba(127, 181, 150, .32), transparent 72%),
+    radial-gradient(46% 28% at 100% 70%, rgba(47, 115, 80, .14), transparent 72%),
+    radial-gradient(40% 26% at 0% 100%, rgba(127, 181, 150, .22), transparent 72%),
+    linear-gradient(180deg, var(--bg-a) 0%, var(--bg-b) 50%, var(--bg-d) 100%);
+  background-attachment: fixed;
+}
+html[data-theme="dark"] body {
+  background-image:
+    radial-gradient(40% 28% at 100% 0%, rgba(47, 115, 80, .45), transparent 72%),
+    radial-gradient(42% 30% at 0% 35%, rgba(31, 81, 55, .5), transparent 72%),
+    radial-gradient(46% 28% at 100% 75%, rgba(47, 115, 80, .22), transparent 72%),
+    linear-gradient(180deg, var(--bg-a) 0%, var(--bg-b) 50%, var(--bg-d) 100%);
+}
+/* liquid glass surfaces */
+.card, html:not([data-theme="dark"]) .card {
+  background: linear-gradient(155deg, rgba(255, 255, 255, .74) 0%, rgba(255, 255, 255, .5) 100%);
+  border: 1px solid rgba(255, 255, 255, .7);
+  backdrop-filter: blur(24px) saturate(185%); -webkit-backdrop-filter: blur(24px) saturate(185%);
+  box-shadow: var(--shadow);
+}
+.card.solid { background: linear-gradient(155deg, rgba(255, 255, 255, .86), rgba(255, 255, 255, .66)); }
+html[data-theme="dark"] .card { background: linear-gradient(155deg, rgba(255, 255, 255, .11) 0%, rgba(255, 255, 255, .04) 100%); border-color: rgba(255, 255, 255, .12); }
+html[data-theme="dark"] .card.solid { background: linear-gradient(155deg, rgba(255, 255, 255, .14), rgba(255, 255, 255, .06)); }
+.card.hero { background: linear-gradient(155deg, rgba(255, 255, 255, .8) 0%, rgba(255, 255, 255, .56) 100%); }
+html[data-theme="dark"] .card.hero { background: linear-gradient(155deg, rgba(255, 255, 255, .13), rgba(255, 255, 255, .05)); }
+/* the day's workout: deep green banner, glass icon */
+.today-card, html:not([data-theme="dark"]) .today-card, html[data-theme="dark"] .today-card {
+  --text: #ffffff; --muted: rgba(255, 255, 255, .8); --faint: rgba(255, 255, 255, .66);
+  background: radial-gradient(80% 120% at 100% 0%, rgba(127, 181, 150, .35), transparent 60%), linear-gradient(135deg, var(--g-900) 0%, var(--g-700) 55%, var(--g-500) 100%);
+  border-color: rgba(255, 255, 255, .18); color: var(--text);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .25), 0 16px 34px -16px rgba(22, 58, 40, .6);
+}
+.today-card .ic { background: rgba(255, 255, 255, .16); color: #fff; border: 1px solid rgba(255, 255, 255, .3); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .35); }
+.today-card .pill { background: rgba(255, 255, 255, .16); color: #fff; border-color: rgba(255, 255, 255, .25); }
+.today-card .btn.sm { background: #fff; color: var(--g-700); }
+.today-card .ring .bg { stroke: rgba(255, 255, 255, .25); }
+/* own-program setup card keeps the glass look but a green icon */
+.myprog-setup .ic-badge, .ic-badge { background: var(--g-100); color: var(--g-700); }
+html[data-theme="dark"] .ic-badge { background: rgba(127, 181, 150, .18); color: var(--eco-ink); }
+/* bottom nav: floating glass bar, deep-green active pill */
+.nav {
+  background: var(--nav); border: 1px solid rgba(255, 255, 255, .7);
+  backdrop-filter: blur(26px) saturate(190%); -webkit-backdrop-filter: blur(26px) saturate(190%);
+  box-shadow: var(--lg-edge), 0 18px 36px -14px rgba(22, 58, 40, .35);
+}
+html[data-theme="dark"] .nav { border-color: rgba(255, 255, 255, .12); }
+.nav button { border: 0; background: transparent; color: var(--nav-icon); }
+.nav button.on { background: var(--g-700); color: #fff; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .25); }
+html[data-theme="dark"] .nav button.on { background: var(--btn); }
+.nav button.on .nav-dot { box-shadow: 0 0 0 2px var(--g-700); }
+.nav-dot { box-shadow: 0 0 0 2px #fff; }
+/* controls */
+.icon-btn { background: rgba(255, 255, 255, .62); border-color: rgba(255, 255, 255, .8); box-shadow: var(--lg-edge), 0 6px 16px -10px rgba(22, 58, 40, .35); backdrop-filter: blur(18px) saturate(180%); -webkit-backdrop-filter: blur(18px) saturate(180%); }
+html[data-theme="dark"] .icon-btn { background: rgba(255, 255, 255, .1); border-color: rgba(255, 255, 255, .14); }
+.icon-btn.dark { background: var(--btn); color: #fff; border-color: transparent; }
+.btn.ghost { background: rgba(255, 255, 255, .62); border-color: rgba(255, 255, 255, .85); box-shadow: var(--lg-edge); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); color: var(--text); }
+html[data-theme="dark"] .btn.ghost { background: rgba(255, 255, 255, .08); border-color: rgba(255, 255, 255, .14); }
+.btn { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .18); }
+.seg, html:not([data-theme="dark"]) .seg { background: rgba(255, 255, 255, .5); border: 1px solid rgba(255, 255, 255, .8); box-shadow: var(--lg-edge); backdrop-filter: blur(18px) saturate(180%); -webkit-backdrop-filter: blur(18px) saturate(180%); }
+html[data-theme="dark"] .seg { background: rgba(255, 255, 255, .06); border-color: rgba(255, 255, 255, .12); }
+.seg button.on { background: var(--btn); color: #fff; box-shadow: 0 4px 12px -6px rgba(22, 58, 40, .5); }
+.chip, html:not([data-theme="dark"]) .chip:not(.on) { background: rgba(255, 255, 255, .6); border-color: rgba(255, 255, 255, .85); }
+html[data-theme="dark"] .chip:not(.on) { background: rgba(255, 255, 255, .07); border-color: rgba(255, 255, 255, .12); }
+.chip.on { background: var(--btn); color: #fff; border-color: transparent; }
+.pill.dark { background: var(--btn); color: #fff; }
+.pill.good { color: var(--g-700); background: var(--g-100); border-color: transparent; }
+html[data-theme="dark"] .pill.good { color: var(--eco-ink); background: rgba(127, 181, 150, .16); }
+.check.on { background: var(--btn); border-color: var(--btn); color: #fff; }
+.input, select.input, textarea.input { background: rgba(255, 255, 255, .7); border-color: rgba(16, 35, 26, .07); }
+html[data-theme="dark"] .input, html[data-theme="dark"] select.input, html[data-theme="dark"] textarea.input { background: rgba(255, 255, 255, .07); border-color: rgba(255, 255, 255, .12); }
+.input:focus { border-color: var(--g-500); background: rgba(255, 255, 255, .92); box-shadow: 0 0 0 3px rgba(47, 115, 80, .12); }
+html[data-theme="dark"] .input:focus { background: rgba(255, 255, 255, .1); }
+/* sheets: thicker glass */
+.sheet, html:not([data-theme="dark"]) .sheet {
+  background: linear-gradient(180deg, rgba(255, 255, 255, .9), rgba(255, 255, 255, .8)); border-color: rgba(255, 255, 255, .9);
+  backdrop-filter: blur(30px) saturate(190%); -webkit-backdrop-filter: blur(30px) saturate(190%); box-shadow: var(--lg-edge), 0 -20px 50px -20px rgba(22, 58, 40, .35);
+}
+html[data-theme="dark"] .sheet { background: linear-gradient(180deg, rgba(22, 44, 32, .92), rgba(12, 26, 19, .9)); border-color: rgba(255, 255, 255, .1); }
+/* home charts / tiles as glass on glass */
+.metric, .macro { background: rgba(255, 255, 255, .45); border-color: rgba(255, 255, 255, .7); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .8); }
+html[data-theme="dark"] .metric, html[data-theme="dark"] .macro { background: rgba(255, 255, 255, .05); border-color: rgba(255, 255, 255, .1); box-shadow: none; }
+.bars .b i, html:not([data-theme="dark"]) .bars .b i { background: var(--g-300); opacity: .55; }
+.bars .b.sel i, html:not([data-theme="dark"]) .bars .b.sel i { background: var(--g-700); opacity: 1; }
+html[data-theme="dark"] .bars .b.sel i { background: #9fdcb7; }
+/* week calendar */
+.card.cal, html:not([data-theme="dark"]) .card.cal { background: linear-gradient(155deg, rgba(255, 255, 255, .74), rgba(255, 255, 255, .5)); }
+html[data-theme="dark"] .card.cal { background: linear-gradient(155deg, rgba(255, 255, 255, .11), rgba(255, 255, 255, .04)); }
+.cal .week .d { background: rgba(255, 255, 255, .55); border-color: rgba(255, 255, 255, .8); }
+html[data-theme="dark"] .cal .week .d { background: rgba(255, 255, 255, .06); border-color: rgba(255, 255, 255, .1); }
+.cal .week .d.sel, html:not([data-theme="dark"]) .cal .week .d.sel { background: var(--btn); color: #fff; border-color: transparent; }
+.cal .week .d.train .mk::before { background: var(--g-500); }
+.cal .week .d.now { outline-color: var(--g-300); }
+/* lists, thumbs, empty states */
+.thumb, html:not([data-theme="dark"]) .thumb { background: #fff; border-color: rgba(16, 35, 26, .06); }
+html[data-theme="dark"] .thumb { background: rgba(255, 255, 255, .92); }
+.empty .ic, html:not([data-theme="dark"]) .empty .ic { background: var(--g-100); color: var(--g-700); border-color: transparent; }
+html[data-theme="dark"] .empty .ic { background: rgba(127, 181, 150, .16); color: var(--eco-ink); }
+.vf-cta-ic { background: var(--g-100); color: var(--g-700); }
+.vf-mic { background: var(--g-700); box-shadow: 0 10px 24px -10px rgba(31, 81, 55, .7); }
+table.dt thead th, table.dt thead .dt-d { background: #eef5f0; }
+.vf-perm { display: flex; gap: 10px; align-items: flex-start; padding: 12px; border-radius: 16px; margin-bottom: 12px; background: var(--g-100); color: var(--text); }
+.vf-perm .small { color: var(--muted); margin-top: 2px; line-height: 1.4; }
+.vf-perm-ic { width: 32px; height: 32px; flex: 0 0 32px; border-radius: 10px; display: grid; place-items: center; background: var(--g-700); color: #fff; }
+.vf-perm.bad { background: #fbe9e6; }
+.vf-perm.bad .vf-perm-ic { background: #b4473a; }
+html[data-theme="dark"] .vf-perm { background: rgba(127, 181, 150, .14); }
+html[data-theme="dark"] .vf-perm.bad { background: rgba(194, 73, 59, .18); }

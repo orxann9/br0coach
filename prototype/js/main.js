@@ -16,7 +16,7 @@ function applyTheme() {
   const dark = p === 'dark' || (p === 'system' && mq && mq.matches);
   document.documentElement.dataset.theme = dark ? 'dark' : 'light';
   document.documentElement.lang = lang();
-  const meta = $('meta[name="theme-color"]'); if (meta) meta.content = dark ? '#0f1d19' : '#ffffff';
+  const meta = $('meta[name="theme-color"]'); if (meta) meta.content = dark ? '#0c1a13' : '#f3f6f2';
 }
 const NAV = [['home', 'home', 'nav_home'], ['workout', 'dumbbell', 'nav_workout'], ['food', 'apple', 'nav_food'], ['checkin', 'clip', 'nav_checkin'], ['profile', 'user', 'nav_profile']];
 const TAB_OF = { home: 'home', bell: 'home', workout: 'workout', log: 'workout', flog: 'workout', food: 'food', checkin: 'checkin', profile: 'profile', chat: 'profile' };

@@ -104,6 +104,7 @@ function vfListHtml() {
 function vfHtml() {
   const V = UI.vf, sup = vfSupported();
   return `<h2 style="margin-bottom:4px">${t('vfTitle')}</h2><p class="small muted" style="margin:0 0 12px">${t('vfHint')}</p>
+    ${sup ? vfPermHtml() : ''}
     <div class="vf-mic-wrap">
       <button class="vf-mic${V.on ? ' on' : ''}" data-act="vfMic" aria-label="${esc(t('vfTap'))}"${sup ? '' : ' disabled'}>${ic('mic', 'lg')}</button>
       <div class="small" style="font-weight:650">${sup ? t(V.on ? 'vfListening' : 'vfTap') : t('vfNoSupport')}</div>
@@ -113,17 +114,54 @@ function vfHtml() {
     <div class="label" style="margin:12px 0 6px">${t('meal')}</div><div class="chips" id="vf-meal" style="flex-wrap:wrap">${MEALS.map((m) => `<button class="chip${V.meal === m ? ' on' : ''}" data-act="vfMeal" data-v="${m}">${t('meal_' + m)}</button>`).join('')}</div>
     <div id="vf-list" style="margin-top:12px">${vfListHtml()}</div>`;
 }
+/* microphone permission: explain first, then let the browser show its own Allow prompt (it appears at the top) */
+function vfPlatform() {
+  const ua = navigator.userAgent || '', ios = /iP(hone|ad|od)/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const standalone = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
+  if (ios) return standalone ? 'iosApp' : 'ios';
+  if (/Android/.test(ua)) return 'android';
+  return 'desktop';
+}
+function vfPermHtml() {
+  const p = UI.vf.perm;
+  if (p === 'granted') return '';
+  if (p === 'denied') return `<div class="vf-perm bad"><div class="vf-perm-ic">${ic('lock', 'sm')}</div><div class="grow"><b>${t('vfDeniedTitle')}</b><div class="small">${t('vfDenied_' + vfPlatform())}</div>
+      <button class="btn sm ghost" style="margin-top:8px" data-act="vfPermAsk">${ic('refresh', 'sm')} ${t('vfRetry')}</button></div></div>`;
+  return `<div class="vf-perm"><div class="vf-perm-ic">${ic('mic', 'sm')}</div><div class="grow"><b>${t('vfPermTitle')}</b><div class="small">${t('vfPermText')}</div>
+      <button class="btn sm" style="margin-top:8px" data-act="vfPermAsk">${ic('check', 'sm')} ${t('vfPermBtn')}</button></div></div>`;
+}
+async function vfPermCheck() {
+  try {
+    const st = await navigator.permissions.query({ name: 'microphone' });
+    const set = () => { if (!UI.vf) return; const was = UI.vf.perm; UI.vf.perm = st.state; if (was !== st.state && $('.sheet .vf-mic')) setSheet(vfHtml()); };
+    set(); st.onchange = set;
+  } catch (e) { /* Safari before 16 has no permissions API: we learn the state when asking */ }
+}
+/* opens the browser's own Allow / Block prompt; on Allow we start listening right away */
+A.vfPermAsk = async () => {
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { toast(t('vfMicErr'), 'err'); return; }
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    stream.getTracks().forEach((tr) => tr.stop());
+    UI.vf.perm = 'granted'; setSheet(vfHtml()); A.vfMic();
+  } catch (e) {
+    UI.vf.perm = e && (e.name === 'NotAllowedError' || e.name === 'SecurityError') ? 'denied' : UI.vf.perm;
+    setSheet(vfHtml()); if (UI.vf.perm !== 'denied') toast(t('vfErr'), 'err');
+  }
+};
 function vfRefresh() { const el = $('#vf-list'); if (el) el.innerHTML = vfListHtml(); }
 function vfSetText(txt) { UI.vf.text = txt; UI.vf.items = vfParse(txt); const ta = $('#vf-text'); if (ta && ta.value !== txt) ta.value = txt; vfRefresh(); }
 A.voiceFood = (el) => {
-  UI.vf = { meal: (el && el.dataset.meal) || defaultMeal(), text: '', items: [], on: false, lang: lang() };
+  UI.vf = { meal: (el && el.dataset.meal) || defaultMeal(), text: '', items: [], on: false, lang: lang(), perm: 'unknown' };
   openSheet(vfHtml(), { onClose: vfStop });
+  vfPermCheck();
 };
 let VF_REC = null;
 function vfStop() { if (VF_REC) { try { VF_REC.stop(); } catch (e) { /* already stopped */ } } }
 A.vfMic = () => {
   const V = UI.vf, SR = window.SpeechRecognition || window.webkitSpeechRecognition; if (!SR) return;
   if (V.on) { vfStop(); return; }
+  if (V.perm !== 'granted') { A.vfPermAsk(); return; } // ask first: the browser shows its Allow prompt, then we listen
   const base = V.text.trim();
   const rec = new SR(); VF_REC = rec;
   rec.lang = VF_LANGS[V.lang] || 'az-AZ'; rec.interimResults = true; rec.continuous = false; rec.maxAlternatives = 1;
@@ -131,7 +169,7 @@ A.vfMic = () => {
     let s = ''; for (let i = 0; i < e.results.length; i++) s += e.results[i][0].transcript;
     vfSetText((base ? base + ', ' : '') + s.trim());
   };
-  rec.onerror = (e) => { if (e.error === 'not-allowed' || e.error === 'service-not-allowed') toast(t('vfMicErr'), 'err'); else if (e.error !== 'no-speech' && e.error !== 'aborted') toast(t('vfErr'), 'err'); };
+  rec.onerror = (e) => { if (e.error === 'not-allowed' || e.error === 'service-not-allowed') { V.perm = 'denied'; if ($('.sheet .vf-mic')) setSheet(vfHtml()); } else if (e.error !== 'no-speech' && e.error !== 'aborted') toast(t('vfErr'), 'err'); };
   rec.onend = () => { V.on = false; VF_REC = null; if ($('.sheet .vf-mic')) setSheet(vfHtml()); };
   try { rec.start(); V.on = true; if (window.haptic) window.haptic(10); setSheet(vfHtml()); } catch (e) { toast(t('vfErr'), 'err'); }
 };

@@ -272,50 +272,155 @@
     j.tt = q.t; j.p = q;
     return j;
   }
-  function figurePaths(mv, j) {
-    if (mv.view === 'front') {
-      return { far: 'M' + pt(j.Sl) + 'L' + pt(j.E2) + 'L' + pt(j.W2) + 'M' + pt(j.Hl) + 'L' + pt(j.K2) + 'L' + pt(j.A2) + 'L' + pt(j.T2),
-        near: 'M' + pt(j.Sl) + 'L' + pt(j.Sr) + 'M' + pt(j.H) + 'L' + pt(j.S) + 'M' + pt(j.Hl) + 'L' + pt(j.Hr) + 'M' + pt(j.Sr) + 'L' + pt(j.E) + 'L' + pt(j.W) + 'M' + pt(j.Hr) + 'L' + pt(j.K) + 'L' + pt(j.A) + 'L' + pt(j.T) };
-    }
-    return { far: 'M' + pt(j.S) + 'L' + pt(j.E2) + 'L' + pt(j.W2) + 'M' + pt(j.H) + 'L' + pt(j.K2) + 'L' + pt(j.A2) + 'L' + pt(j.T2),
-      near: 'M' + pt(j.H) + 'L' + pt(j.S) + 'M' + pt(j.S) + 'L' + pt(j.E) + 'L' + pt(j.W) + 'M' + pt(j.H) + 'L' + pt(j.K) + 'L' + pt(j.A) + 'L' + pt(j.T) };
+  /* ---------- renderer: grey mannequin with volume, worked muscles in red ----------
+     Limbs are thick round strokes (outline + fill) grouped by width so each group is one morphing path.
+     Muscles are short strokes laid along a limb on its front/back side (side view) or centre/inner/outer (front view). */
+  var COL = { out: '#8a9197', fill: '#d3d7da', fout: '#9ca3a9', ffill: '#b8bec3', mus: '#e0473c', fmus: '#ea8c84', eq: '#2e3337', eqFill: '#454c52', prop: '#3b4146', floor: '#dde2e5' };
+  var WID = { torso: 12.5, torsoF: 14.5, th: 8.6, sh: 6.2, ua: 6, fa: 5, ft: 3.8, neck: 4.4, sh2: 9, hip: 10 };
+  /* muscle codes per movement */
+  var MUS = {
+    squat_back: 'Q G', squat_front: 'Q G', squat_goblet: 'Q G', squat_bw: 'Q G', hack_squat: 'Q G',
+    deadlift: 'G H B Q', power_clean: 'G H T Q', hinge: 'H G B', good_morning: 'H B G', kb_swing: 'G H', pull_through: 'G H', back_ext: 'B G H',
+    row: 'L T Bi', row_db: 'L T Bi', row_seated: 'L T Bi', row_inverted: 'L T Bi', pulldown: 'L Bi', straight_pulldown: 'L', face_pull: 'D T',
+    pushdown: 'Tr', oh_ext: 'Tr', kickback: 'Tr', skull: 'Tr',
+    bench: 'P Tr D', bench_incline: 'P D Tr', bench_decline: 'P Tr', press_seated: 'P Tr', press_seated_incline: 'P D', ohp: 'D Tr', ohp_seated: 'D Tr', hspu: 'D Tr',
+    curl: 'Bi F', curl_cable: 'Bi F', curl_preacher: 'Bi', curl_incline: 'Bi', curl_conc: 'Bi',
+    dips: 'P Tr', bench_dips: 'Tr', pushup: 'P Tr', pushup_incline: 'P Tr', pushup_decline: 'P D Tr', pullup: 'L Bi', leg_raise: 'A',
+    crunch: 'A', crunch_rev: 'A', crunch_cable: 'A', twist: 'O A', rollout: 'A L', mountain: 'A Q', superman: 'B G', plank: 'A', side_plank: 'O A',
+    bridge: 'G H', bridge_single: 'G H', hip_thrust: 'G H', lunge: 'Q G', lunge_bb: 'Q G', lunge_bw: 'Q G', split_squat: 'Q G', step_up: 'Q G', box_jump: 'Q G C',
+    calf: 'C', calf_bb: 'C', calf_seated: 'C', leg_press: 'Q G', leg_ext: 'Q', leg_curl: 'H', leg_curl_seated: 'H', abduct: 'Ab', adduct: 'Ad',
+    lateral: 'D', lateral_cable: 'D', front_raise: 'D', fly: 'P D', fly_cable: 'P', fly_low: 'P', rear_fly: 'D T', shrug: 'T', shrug_db: 'T',
+    upright: 'D T', upright_db: 'D T', upright_cable: 'D T', chop: 'O A', pullover: 'L P', high_pull: 'D T G', kick_cable: 'G', kick_quad: 'G',
+    farmers: 'F T', walk: 'Q C', run: 'Q H C', treadmill_walk: 'Q C', treadmill: 'Q H C', stairs: 'Q G', rope: 'C', battle: 'D', sled: 'Q G C',
+    bike: 'Q', elliptical: 'Q G', rower: 'L H', stand: ''
+  };
+  /* [segment, side, from, to] — side: f front, b back, c centre, o outer, i inner; front-view variants after '|' */
+  var MSPEC = {
+    Q: [['th', 'f', 0.14, 0.86]], H: [['th', 'b', 0.16, 0.86]], G: [['th', 'b', -0.06, 0.3, 1.25]], C: [['sh', 'b', 0.08, 0.55]],
+    P: [['torso', 'f', 0.6, 0.93]], A: [['torso', 'f', 0.1, 0.58]], L: [['torso', 'b', 0.42, 0.88]], B: [['torso', 'b', 0.04, 0.42]],
+    T: [['torso', 'b', 0.88, 1.06]], O: [['torso', 'c', 0.14, 0.52]], D: [['ua', 'c', -0.04, 0.3, 1.4]], Bi: [['ua', 'f', 0.3, 0.86]], Tr: [['ua', 'b', 0.3, 0.86]],
+    F: [['fa', 'c', 0.08, 0.6]], Ad: [['th', 'c', 0.1, 0.75]], Ab: [['th', 'c', 0.05, 0.6]]
+  };
+  var MSPEC_F = {
+    Q: [['th', 'c', 0.14, 0.86]], H: [], G: [], C: [['sh', 'c', 0.1, 0.5]],
+    P: [['torso', 'L', 0.68, 0.86], ['torso', 'R', 0.68, 0.86]], A: [['torso', 'c', 0.12, 0.56]], L: [['torso', 'LL', 0.42, 0.84], ['torso', 'RR', 0.42, 0.84]], B: [],
+    T: [['trapL', 'c', 0, 0.75], ['trapR', 'c', 0, 0.75]], O: [['torso', 'LL', 0.14, 0.5], ['torso', 'RR', 0.14, 0.5]],
+    D: [['ua', 'c', -0.06, 0.28, 1.2]], Bi: [['ua', 'c', 0.3, 0.86]], Tr: [['ua', 'o', 0.3, 0.86]], F: [['fa', 'c', 0.08, 0.6]],
+    Ad: [['th', 'i', 0.08, 0.72]], Ab: [['th', 'o', 0.04, 0.6]]
+  };
+  function segEnds(j, front, seg, far) {
+    if (seg === 'torso') return [j.H, j.S];
+    if (seg === 'trapL') return [j.S, j.Sl]; if (seg === 'trapR') return [j.S, j.Sr];
+    var S = front ? (far ? j.Sl : j.Sr) : j.S, H = front ? (far ? j.Hl : j.Hr) : j.H;
+    if (seg === 'ua') return [S, far ? j.E2 : j.E];
+    if (seg === 'fa') return far ? [j.E2, j.W2] : [j.E, j.W];
+    if (seg === 'th') return [H, far ? j.K2 : j.K];
+    if (seg === 'sh') return far ? [j.K2, j.A2] : [j.K, j.A];
+    return null;
   }
-  var CACHE = {}, STEPS = 7;
+  function lp(a, b, s) { return [a[0] + (b[0] - a[0]) * s, a[1] + (b[1] - a[1]) * s]; }
+  /* one muscle stroke for one frame: returns [width, 'M..L..'] */
+  function muscleSeg(j, front, sp, far) {
+    var seg = sp[0], side = sp[1], e = segEnds(j, front, seg, far); if (!e) return null;
+    var a = e[0], b = e[1], ang = Math.atan2(b[1] - a[1], b[0] - a[0]) / R;
+    var torso = seg === 'torso', w = torso ? (front ? WID.torsoF : WID.torso) : seg === 'trapL' || seg === 'trapR' ? WID.sh2 : WID[seg];
+    var mw = w * (torso && front && side.length === 1 && side !== 'c' ? 0.42 : torso && front && side.length === 2 ? 0.22 : 0.5) * (sp[4] || 1), off = 0, n = 0;
+    if (front) {
+      var tn = j.tt + 90; // body's left→right axis
+      if (side === 'L' || side === 'R') { n = tn; off = (side === 'R' ? 1 : -1) * w * 0.24; }
+      else if (side === 'LL' || side === 'RR') { n = tn; off = (side === 'RR' ? 1 : -1) * w * 0.38; }
+      else if (side === 'o' || side === 'i') { n = far ? ang + 90 : ang - 90; off = (side === 'o' ? 1 : -1) * w * 0.26; }
+    } else if (side === 'f' || side === 'b') { n = torso ? ang + 90 : ang - 90; off = (side === 'f' ? 1 : -1) * w * 0.24; }
+    var d = off ? dir(n, off) : [0, 0];
+    return [Math.round(mw * 10) / 10, 'M' + pt(add(lp(a, b, sp[2]), d)) + 'L' + pt(add(lp(a, b, sp[3]), d))];
+  }
+  /* group strokes by width: { width: [pathPerFrame...] } */
+  function addGroup(G, key, w, perFrame) { var k = key + '|' + w; if (!G[k]) G[k] = { w: w, key: key, d: perFrame.map(function () { return ''; }) }; perFrame.forEach(function (s, i) { G[k].d[i] += s; }); }
+  function line(a, b) { return 'M' + pt(a) + 'L' + pt(b); }
+  var CACHE = {}, STEPS = 9, HOLD = 2, CYC = /^(walk|run|treadmill|treadmill_walk|stairs|rope|battle|sled|farmers|mountain)$/;
+  function easeIO(x) { return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; }
   function build(id, eqOverride, propOverride, still) {
     var mv = MOVES[id] || MOVES.stand, key = id + '|' + (eqOverride == null ? '' : eqOverride) + '|' + (propOverride || '') + (still ? '|s' : '');
     if (CACHE[key]) return CACHE[key];
-    var eq = eqOverride != null ? eqOverride : (mv.eq || ''), n = mv.frames.length, closed = mv.closed !== false, samples = [], i, s;
-    var segs = closed ? n : n - 1;
+    var eq = eqOverride != null ? eqOverride : (mv.eq || ''), n = mv.frames.length, closed = mv.closed !== false, samples = [], i, s, h;
+    // strength moves: ease in-out with a short hold at each end; cyclic cardio moves flow without holds
+    var cyc = mv.bike || mv.ellip || CYC.test(id), segs = closed ? n : n - 1, steps = mv.bike || mv.ellip ? 6 : cyc ? 7 : STEPS, hold = cyc ? 0 : HOLD;
     for (i = 0; i < segs; i++) {
       var a = poseAt(mv, i), b = poseAt(mv, (i + 1) % n);
-      for (s = 0; s < STEPS; s++) { var e = (1 - Math.cos(Math.PI * s / STEPS)) / 2; samples.push(lerp(a, b, e)); }
+      for (h = 0; h < hold; h++) samples.push(a);
+      for (s = 0; s < steps; s++) samples.push(lerp(a, b, mv.bike || mv.ellip ? s / steps : cyc ? (1 - Math.cos(Math.PI * s / steps)) / 2 : easeIO(s / steps)));
     }
     samples.push(poseAt(mv, closed ? 0 : n - 1));
-    var J = samples.map(function (p) { return frameJoints(mv, p); });
-    // extents: joints + head + equipment margin
+    var J0 = samples.map(function (p) { return frameJoints(mv, p); }), front = mv.view === 'front';
+    // a still picture shows the working position, framed exactly like the animation so nothing jumps when it starts
+    var J = still ? [frameJoints(mv, poseAt(mv, n > 1 && !cyc ? 1 : 0))] : J0;
     var bx = [1e9, 1e9, -1e9, -1e9];
     function grow(p, r) { bx[0] = Math.min(bx[0], p[0] - r); bx[1] = Math.min(bx[1], p[1] - r); bx[2] = Math.max(bx[2], p[0] + r); bx[3] = Math.max(bx[3], p[1] + r); }
-    J.forEach(function (j) { ['H', 'S', 'E', 'W', 'E2', 'W2', 'K', 'A', 'T', 'K2', 'A2', 'T2'].forEach(function (k) { if (j[k]) grow(j[k], 2); }); grow(j.C, L.head + 1); if (eq) { grow(j.W, /bar|bbk|ez/.test(eq) ? 9 : 6); if (/bbk/.test(eq)) grow(j.S, 9); if (/hipbar/.test(eq)) grow(add(j.H, [0, -7]), 8); if (/kb/.test(eq)) grow(add(j.W, [0, 6]), 5); } });
+    var jall = J0;
+    jall.forEach(function (j) { ['H', 'S', 'E', 'W', 'E2', 'W2', 'K', 'A', 'T', 'K2', 'A2', 'T2', 'Sr', 'Sl', 'Hr', 'Hl'].forEach(function (k) { if (j[k]) grow(j[k], k === 'H' || k === 'S' ? 7 : 5); }); grow(j.C, L.head + 1.5); if (eq) { grow(j.W, /bar|bbk|ez/.test(eq) ? 9 : 6); if (/bbk/.test(eq)) grow(j.S, 9); if (/hipbar/.test(eq)) grow(add(j.H, [0, -7]), 8); if (/kb/.test(eq)) grow(add(j.W, [0, 6]), 5); } });
     eq.split(' ').forEach(function (s2) { var m = s2.split(':'); if (m[1]) grow(m[1].split(',').map(Number), 3); });
-    var j0 = J[0], prop = propOverride || mv.props, propD = prop && PROPS[prop] ? PROPS[prop](j0) : '';
-    var pb = propD ? pathBox(propD) : null; if (pb) { grow([pb[0], pb[1]], 1); grow([pb[2], pb[3]], 1); }
+    var j0 = J0[0], prop = propOverride || mv.props, propD = prop && PROPS[prop] ? PROPS[prop](j0) : '';
+    var pb = propD ? pathBox(propD) : null; if (pb) { grow([pb[0], pb[1]], 2); grow([pb[2], pb[3]], 2); }
     var floorY = mv.floor != null ? (mv.anchor === 'A' || mv.anchor === 'T' || mv.anchor === 'A2' ? (mv.anchorAt || [0, 0])[1] + mv.floor : mv.floor) : null;
-    if (floorY == null && mv.floorAt) floorY = Math.max.apply(null, J.map(function (j) { return j[mv.floorAt][1]; })) + 2.5;
+    if (floorY == null && mv.floorAt) floorY = Math.max.apply(null, jall.map(function (j) { return j[mv.floorAt][1]; })) + 2.5;
     if (floorY == null && (mv.anchor === 'A' || mv.anchor === 'T' || mv.anchor === 'A2')) floorY = 2.5;
-    if (floorY != null) grow([bx[0], floorY], 0);
-    var w = bx[2] - bx[0], h = bx[3] - bx[1], sc = Math.min(86 / w, 86 / h, 1.25), tx = 50 - (bx[0] + w / 2) * sc, ty = 50 - (bx[1] + h / 2) * sc;
-    var sw = f1(3.4 / sc), sw2 = f1(2.4 / sc), dur = (mv.dur || 2) + 's';
-    var P = J.map(function (j) { return figurePaths(mv, j); });
-    function anim(attr, vals) { return still ? '' : '<animate attributeName="' + attr + '" dur="' + dur + '" repeatCount="indefinite" values="' + vals.join(';') + '"/>'; }
-    var eqVals = eq ? J.map(function (j) { return eqPath(eq, j, j.p); }) : null;
-    var svg = '<svg class="exa" viewBox="0 0 100 100" aria-hidden="true"><g transform="translate(' + f1(tx) + ' ' + f1(ty) + ') scale(' + Math.round(sc * 1000) / 1000 + ')">' +
-      (floorY != null ? '<path class="exa-floor" stroke-width="' + sw2 + '" d="M' + f1(bx[0] - 4) + ' ' + f1(floorY) + 'H' + f1(bx[2] + 4) + '"/>' : '') +
-      (propD ? '<path class="exa-prop" stroke-width="' + sw2 + '" d="' + propD + '"/>' : '') +
-      '<path class="exa-far" stroke-width="' + sw + '" d="' + P[0].far + '">' + anim('d', P.map(function (x) { return x.far; })) + '</path>' +
-      (eqVals ? '<path class="exa-eq" stroke-width="' + sw2 + '" d="' + eqVals[0] + '">' + anim('d', eqVals) + '</path>' : '') +
-      '<path class="exa-body" stroke-width="' + sw + '" d="' + P[0].near + '">' + anim('d', P.map(function (x) { return x.near; })) + '</path>' +
-      '<circle class="exa-head" r="' + L.head + '" cx="' + f1(J[0].C[0]) + '" cy="' + f1(J[0].C[1]) + '">' + anim('cx', J.map(function (j) { return f1(j.C[0]); })) + anim('cy', J.map(function (j) { return f1(j.C[1]); })) + '</circle>' +
-      '</g></svg>';
+    if (floorY != null) grow([bx[0], floorY + 2], 0);
+    var w = bx[2] - bx[0], hh = bx[3] - bx[1], sc = Math.min(88 / w, 88 / hh, 1.25), tx = 50 - (bx[0] + w / 2) * sc, ty = 50 - (bx[1] + hh / 2) * sc;
+    var dur = (cyc ? (mv.dur || 2) : (mv.dur || 2) * 1.25).toFixed(2) + 's';
+    function anim(attr, vals) { return still || vals.length < 2 ? '' : '<animate attributeName="' + attr + '" dur="' + dur + '" repeatCount="indefinite" values="' + vals.join(';') + '"/>'; }
+    function pathEl(d, attrs) { return '<path ' + attrs + ' d="' + d[0] + '">' + anim('d', d) + '</path>'; }
+    function strokePair(G, outC, fillC) {
+      var o = '';
+      Object.keys(G).forEach(function (k) { var g = G[k]; o += pathEl(g.d, 'fill="none" stroke="' + outC + '" stroke-width="' + f1(g.w + 1.5) + '"'); });
+      Object.keys(G).forEach(function (k) { var g = G[k]; o += pathEl(g.d, 'fill="none" stroke="' + fillC + '" stroke-width="' + g.w + '"'); });
+      return o;
+    }
+    // limb groups
+    var far = {}, legs = {}, torso = {}, arm = {};
+    var Sn = front ? 'Sr' : 'S', Hn = front ? 'Hr' : 'H', Sf = front ? 'Sl' : 'S', Hf = front ? 'Hl' : 'H';
+    if (front) {
+      addGroup(far, 'u', WID.ua, J.map(function (j) { return line(j[Sf], j.E2); })); addGroup(far, 'a', WID.fa, J.map(function (j) { return line(j.E2, j.W2); }));
+      addGroup(far, 't', WID.th, J.map(function (j) { return line(j[Hf], j.K2); })); addGroup(far, 's', WID.sh, J.map(function (j) { return line(j.K2, j.A2); }));
+    } else {
+      addGroup(far, 'a', 5.4, J.map(function (j) { return line(j[Sf], j.E2) + line(j.E2, j.W2); }));
+      addGroup(far, 't', 7.4, J.map(function (j) { return line(j[Hf], j.K2) + line(j.K2, j.A2); }));
+    }
+    addGroup(far, 'f', WID.ft, J.map(function (j) { return line(j.A2, j.T2); }));
+    addGroup(legs, 't', WID.th, J.map(function (j) { return line(j[Hn], j.K); }));
+    addGroup(legs, 's', WID.sh, J.map(function (j) { return line(j.K, j.A); }));
+    addGroup(legs, 'f', WID.ft, J.map(function (j) { return line(j.A, j.T); }));
+    addGroup(torso, 'n', WID.neck, J.map(function (j) { return line(j.S, lp(j.S, j.C, 0.55)); }));
+    addGroup(torso, 'b', front ? WID.torsoF : WID.torso, J.map(function (j) { return line(j.H, lp(j.H, j.S, 0.96)); }));
+    if (front) { addGroup(torso, 'x', WID.sh2, J.map(function (j) { return line(j.Sl, j.Sr); })); addGroup(torso, 'y', WID.hip, J.map(function (j) { return line(j.Hl, j.Hr); })); }
+    addGroup(arm, 'u', WID.ua, J.map(function (j) { return line(j[Sn], j.E); }));
+    addGroup(arm, 'f', WID.fa, J.map(function (j) { return line(j.E, j.W); }));
+    // muscles: near ones by body part, far ones lighter
+    var codes = (MUS[id] != null ? MUS[id] : '').split(' ').filter(Boolean), specs = front ? MSPEC_F : MSPEC;
+    var mFar = {}, mLeg = {}, mTorso = {}, mArm = {};
+    codes.forEach(function (c) {
+      (specs[c] || []).forEach(function (sp) {
+        var limb = sp[0] !== 'torso' && sp[0] !== 'trapL' && sp[0] !== 'trapR';
+        [false, true].forEach(function (isFar) {
+          if (isFar && !limb) return;
+          var per = J.map(function (j) { return muscleSeg(j, front, sp, isFar); }); if (!per[0]) return;
+          var target = isFar ? mFar : sp[0] === 'th' || sp[0] === 'sh' ? mLeg : limb ? mArm : mTorso;
+          addGroup(target, c, per[0][0], per.map(function (x) { return x[1]; }));
+        });
+      });
+    });
+    function mus(G, col) { var o = ''; Object.keys(G).forEach(function (k) { o += pathEl(G[k].d, 'fill="none" stroke="' + col + '" stroke-width="' + G[k].w + '"'); }); return o; }
+    var eqVals = eq ? J.map(function (j) { return eqPath(eq, j, j.p); }) : null, eqLine = /rope|wave|cable/.test(eq) && !/db|bar|kb|ez/.test(eq);
+    var body = '';
+    if (floorY != null) body += '<path stroke="' + COL.floor + '" stroke-width="' + f1(2 / sc) + '" d="M' + f1(bx[0] - 4) + ' ' + f1(floorY) + 'H' + f1(bx[2] + 4) + '"/>' +
+      '<ellipse fill="rgba(40,50,56,.1)" cx="' + f1((bx[0] + bx[2]) / 2) + '" cy="' + f1(floorY) + '" rx="' + f1(w / 2.4) + '" ry="1.8"/>';
+    if (propD) body += '<path fill="none" stroke="' + COL.prop + '" stroke-width="' + f1(3.6) + '" d="' + propD + '"/>';
+    body += front ? strokePair(far, COL.out, COL.fill) + mus(mFar, COL.mus) : strokePair(far, COL.fout, COL.ffill) + mus(mFar, COL.fmus);
+    if (eqVals) body += pathEl(eqVals, 'fill="' + (eqLine ? 'none' : COL.eqFill) + '" stroke="' + COL.eq + '" stroke-width="2"');
+    body += strokePair(legs, COL.out, COL.fill) + mus(mLeg, COL.mus);
+    body += strokePair(torso, COL.out, COL.fill) + mus(mTorso, COL.mus);
+    body += '<circle r="' + f1(L.head + 0.5) + '" fill="' + COL.fill + '" stroke="' + COL.out + '" stroke-width="1.5" cx="' + f1(J[0].C[0]) + '" cy="' + f1(J[0].C[1]) + '">' + anim('cx', J.map(function (j) { return f1(j.C[0]); })) + anim('cy', J.map(function (j) { return f1(j.C[1]); })) + '</circle>';
+    body += strokePair(arm, COL.out, COL.fill) + mus(mArm, COL.mus);
+    var svg = '<svg class="exa" viewBox="0 0 100 100" aria-hidden="true"' + (still ? ' data-still="1"' : '') + '><g transform="translate(' + f1(tx) + ' ' + f1(ty) + ') scale(' + Math.round(sc * 1000) / 1000 + ')" stroke-linecap="round" stroke-linejoin="round">' + body + '</g></svg>';
     CACHE[key] = svg;
     return svg;
   }
@@ -362,9 +467,25 @@
   }
   var reduce = false;
   try { reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (err) { /* no matchMedia */ }
-  window.exAnim = function (e) {
-    var m = (e && MAP[e.id]) || (e ? guess(e) : ['stand']);
-    return build(m[0], m[1] === undefined ? null : m[1], m[2], reduce);
+  function spec(e) { var m = (e && MAP[e.id]) || (e ? guess(e) : ['stand']); return [m[0], m[1] === undefined ? null : m[1], m[2] || '']; }
+  window.exAnim = function (e) { var m = spec(e); return build(m[0], m[1], m[2], reduce); };
+  /* list thumbnails: a still picture that starts moving only while it is on screen (keeps long lists light) */
+  var io = !reduce && 'IntersectionObserver' in window ? new IntersectionObserver(function (ents) {
+    ents.forEach(function (en) {
+      var el = en.target, on = en.isIntersecting; if (on === (el.getAttribute('data-on') === '1')) return;
+      el.setAttribute('data-on', on ? '1' : ''); var q = el.getAttribute('data-q');
+      el.innerHTML = build(el.getAttribute('data-m'), q === '~' ? null : q, el.getAttribute('data-p'), !on);
+    });
+  }, { rootMargin: '60px' }) : null, watched = [], scanQ = false;
+  function scan() {
+    scanQ = false;
+    watched = watched.filter(function (el) { if (el.isConnected) return true; io.unobserve(el); return false; });
+    document.querySelectorAll('.exa-lazy:not([data-io])').forEach(function (el) { el.setAttribute('data-io', '1'); io.observe(el); watched.push(el); });
+  }
+  if (io) new MutationObserver(function () { if (!scanQ) { scanQ = true; setTimeout(scan, 40); } }).observe(document.documentElement, { childList: true, subtree: true });
+  window.exAnimLazy = function (e) {
+    var m = spec(e); if (!io) return window.exAnim(e);
+    return '<span class="exa-lazy" data-m="' + m[0] + '" data-q="' + (m[1] == null ? '~' : m[1]) + '" data-p="' + m[2] + '">' + build(m[0], m[1], m[2], true) + '</span>';
   };
   window.EX_MOVES = { MOVES: MOVES, MAP: MAP, build: build };
 })();

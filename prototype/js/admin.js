@@ -180,7 +180,7 @@ function exOptions(sel) {
 function auProgram(u) {
   AD.progCtx = 'user';
   const p = u.program;
-  return `<div class="card row between" style="flex-wrap:wrap;gap:10px"><div><h3>${t('fromTemplate')}</h3><div class="small muted">${t('fromTemplateSub')}</div></div><button class="btn sm" data-act="tplPickFor">${ic('copy', 'sm')} ${t('useTemplate')}</button></div>
+  return `<div class="card row between" style="flex-wrap:wrap;gap:10px"><div><h3>${t('fromTemplate')}</h3><div class="small muted">${t('fromTemplateSub')}</div></div><div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn sm" data-act="tplPickFor">${ic('copy', 'sm')} ${t('useTemplate')}</button>${p.days.length ? `<button class="btn sm ghost" data-act="progToTpl">${ic('plus', 'sm')} ${t('progToTpl')}</button>` : ''}</div></div>
     <div class="card"><h3 style="margin-bottom:10px">${t('weekSchedule')}</h3><div class="grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px">${tArr('weekdays').map((w, i) => `<label class="field" style="margin:0"><span>${esc(w)}</span><select class="input" data-ch="schedSet" data-i="${i}"><option value="-1">${t('restDay')}</option>${p.days.map((d, j) => `<option value="${j}"${p.schedule[i] === j ? ' selected' : ''}>${esc(dayTitle(d, j))}</option>`).join('')}</select></label>`).join('')}</div></div>
 ${daysEditor(p)}
     <p class="tiny muted" style="margin-top:12px">${t('progRule')}</p>`;
@@ -433,12 +433,77 @@ A.ciReply = (el) => {
   c.reply = v; c.status = 'reviewed'; c.replyAt = today();
   pushNote(u, { kind: 'checkin', tkey: 'nfCiReply', route: '#/checkin' }); save(); toast(t('replySent')); render();
 };
+/* workout log as comparison tables: one table per program day, rows = exercises, columns = the dates that day was done
+   (newest first), so the same workout can be compared session by session. Exercises outside the plan get their own table. */
+function wtGroups(u) {
+  const p = prog(u), ws = (u.workouts || []).filter((w) => w.date <= today());
+  const groups = [];
+  p.days.forEach((day, i) => {
+    const list = ws.filter((w) => w.dayIdx === i); if (!list.length) return;
+    const ids = day.items.map((it) => it.exId); list.forEach((w) => { if (!ids.includes(w.exId)) ids.push(w.exId); });
+    groups.push({ title: dayTitle(day, i), plan: day.items, ids, list });
+  });
+  const free = ws.filter((w) => w.dayIdx == null || !p.days[w.dayIdx]);
+  if (free.length) { const ids = []; free.forEach((w) => { if (!ids.includes(w.exId)) ids.push(w.exId); }); groups.push({ title: t('wtFree'), plan: [], ids, list: free }); }
+  return groups;
+}
+function wtScore(w) { return logVolume(w) || sum((w.sets || []).map((x) => Number(x.reps) || 0)) + (Number(w.dur) || 0) + (Number(w.dist) || 0); }
+function wtTable(g, maxCols) {
+  const dates = Array.from(new Set(g.list.map((w) => w.date))).sort().reverse();
+  const shown = maxCols ? dates.slice(0, maxCols) : dates;
+  const cell = (id, d) => g.list.find((w) => w.exId === id && w.date === d) || null;
+  const head = '<tr><th class="dt-d">' + t('exercise') + '</th>' + (g.plan.length ? '<th>' + t('wtPlan') + '</th>' : '') +
+    shown.map((d) => {
+      const day = g.list.filter((w) => w.date === d), vol = sum(day.map(logVolume));
+      return '<th class="wt-date"><b>' + esc(fmtDate(d, { short: true })) + '</b> <span>' + esc(tArr('wdShort')[weekday(d)]) + '</span>' + (vol ? '<div class="wt-vol num">' + fmtNum(vol) + ' ' + t('kg') + '</div>' : '') + '</th>';
+    }).join('') + '</tr>';
+  const rows = g.ids.map((id) => {
+    const it = g.plan.find((x) => x.exId === id);
+    return '<tr><th class="dt-d wt-ex">' + esc(exName(ex(id))) + '</th>' + (g.plan.length ? '<td class="wt-plan num">' + (it ? it.sets + '×' + it.repMin + '–' + it.repMax : '<span class="faint">—</span>') + '</td>' : '') +
+      shown.map((d, j) => {
+        const w = cell(id, d); if (!w) return '<td><span class="faint">—</span></td>';
+        const older = dates.slice(dates.indexOf(d) + 1).map((x) => cell(id, x)).find(Boolean);
+        let tr = ''; if (older) { const a = wtScore(w), b = wtScore(older); if (b && a !== b) tr = '<i class="wt-tr ' + (a > b ? 'up' : 'down') + '">' + (a > b ? '▲' : '▼') + '</i>'; }
+        return '<td class="wt-cell"><span class="num">' + esc(dtSets(w)) + '</span>' + tr + (w.feel && w.feel !== 'normal' ? ' <i class="dt-f ' + w.feel + '">' + esc(t(w.feel)) + '</i>' : '') + (w.comment ? '<div class="tiny muted wt-cm">“' + esc(w.comment) + '”</div>' : '') + '</td>';
+      }).join('') + '</tr>';
+  }).join('');
+  return '<div class="card wt-card"><div class="row between" style="margin-bottom:8px"><h3>' + esc(g.title) + '</h3><span class="tiny muted">' + t('wtSessions', { n: dates.length }) + '</span></div>' +
+    '<div class="dt-wrap"><table class="dt wt"><thead>' + head + '</thead><tbody>' + rows + '</tbody></table></div></div>';
+}
+A.logView = (el) => { AD.logView = el.dataset.v; render(); };
+A.wtCols = (el) => { AD.wtCols = Number(el.dataset.v); render(); };
+A.wtCsv = () => {
+  const u = curUser(); if (!u) return;
+  const q = (v) => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"', out = [];
+  wtGroups(u).forEach((g) => {
+    const dates = Array.from(new Set(g.list.map((w) => w.date))).sort().reverse();
+    out.push([g.title]); out.push([t('exercise'), t('wtPlan')].concat(dates));
+    g.ids.forEach((id) => { const it = g.plan.find((x) => x.exId === id); out.push([exName(ex(id)), it ? it.sets + '×' + it.repMin + '–' + it.repMax : ''].concat(dates.map((d) => { const w = g.list.find((x) => x.exId === id && x.date === d); return w ? dtSets(w) : ''; }))); });
+    out.push([]);
+  });
+  const csv = '﻿' + out.map((l) => l.map(q).join(';')).join('\r\n');
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+  a.download = 'br0coach_' + u.id + '_workouts_' + today() + '.csv'; document.body.appendChild(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+};
 function auLog(u) {
   const ws = u.workouts.filter((w) => w.date <= today()).slice().sort((a, b) => (a.date < b.date ? 1 : -1));
   if (!ws.length) return `<div class="card"><div class="empty">${t('noHistory')}</div></div>`;
+  const view = AD.logView || 'table', cols = AD.wtCols == null ? 8 : AD.wtCols;
+  const bar = `<div class="row between dt-bar"><div>${seg('logView', view, [['table', t('diaryTable')], ['list', t('wtList')]])}</div>` +
+    (view === 'table' ? `<div class="row" style="gap:6px;flex-wrap:wrap"><div class="chips">${[[8, t('wtLast', { n: 8 })], [16, t('wtLast', { n: 16 })], [0, t('dtAll')]].map((x) => `<button class="chip${cols === x[0] ? ' on' : ''}" data-act="wtCols" data-v="${x[0]}">${esc(x[1])}</button>`).join('')}</div><button class="btn sm ghost" data-act="wtCsv">${ic('arrowDown', 'sm')} ${t('csvExport')}</button></div>` : '') + '</div>';
+  if (view === 'table') return `<p class="small muted" style="margin:0 0 10px">${t('wtSub')}</p>${bar}${wtGroups(u).map((g) => wtTable(g, cols)).join('')}`;
   const by = {}; ws.forEach((w) => { (by[w.date] = by[w.date] || []).push(w); });
-  return Object.keys(by).map((d) => `<div class="card"><div class="label" style="margin-bottom:6px">${esc(fmtDate(d, { wd: true }))}${by[d][0].dayIdx != null && prog(u).days[by[d][0].dayIdx] ? ' · ' + t('dayN', { n: ordinal(by[d][0].dayIdx + 1) }) : ''}</div>${by[d].map((w) => `<div class="list-item"><div class="grow"><b>${esc(exName(ex(w.exId)))}</b><div class="small muted">${esc(workSummary(w))}</div>${w.comment ? `<div class="small" style="margin-top:3px">“${esc(w.comment)}”</div>` : ''}</div>${w.feel ? `<span class="pill ${w.feel === 'hard' ? 'bad' : w.feel === 'easy' ? 'good' : ''}">${t(w.feel)}</span>` : ''}</div>`).join('')}</div>`).join('');
+  return bar + Object.keys(by).map((d) => `<div class="card"><div class="label" style="margin-bottom:6px">${esc(fmtDate(d, { wd: true }))}${by[d][0].dayIdx != null && prog(u).days[by[d][0].dayIdx] ? ' · ' + t('dayN', { n: ordinal(by[d][0].dayIdx + 1) }) : ''}</div>${by[d].map((w) => `<div class="list-item"><div class="grow"><b>${esc(exName(ex(w.exId)))}</b><div class="small muted">${esc(workSummary(w))}</div>${w.comment ? `<div class="small" style="margin-top:3px">“${esc(w.comment)}”</div>` : ''}</div>${w.feel ? `<span class="pill ${w.feel === 'hard' ? 'bad' : w.feel === 'easy' ? 'good' : ''}">${t(w.feel)}</span>` : ''}</div>`).join('')}</div>`).join('');
 }
+/* a program built by hand for one student → back into the coach's draft library (an independent copy) */
+A.progToTpl = () => {
+  const u = curUser(); if (!u || !u.program.days.length) return toast(t('progEmpty'), 'err');
+  S.templates = S.templates || [];
+  const name = t('progToTplName', { name: fullName(u) });
+  S.templates.push({ id: BACKEND ? uuid4() : rid('t'), name, days: JSON.parse(JSON.stringify(u.program.days)).map((d) => ({ name: d.name, items: (d.items || []).map(fillItem) })) });
+  save(); toast(t('progToTplDone', { name }));
+};
 /* student's own entries, day by day: food they logged or ticked from the coach menu, workouts, weigh-ins */
 function diaryDays(u) {
   const set = new Set();
@@ -492,19 +557,17 @@ function auDiaryTable(u) {
       return '<div class="dt-it">' + esc(fd ? foodName(fd) : x.fid) + ' <span class="num">' + fmtNum(x.g) + t('g') + '</span>' + (x.src === 'menu' ? ' <i class="dt-m" title="' + esc(t('fromMenu')) + '">M</i>' : '') + '</div>';
     }).join('');
   };
-  const work = (list) => list.length ? list.map((w) => '<div class="dt-it"><b>' + esc(exName(ex(w.exId))) + '</b> <span class="num">' + esc(dtSets(w)) + '</span>' + (w.feel && w.feel !== 'normal' ? ' <i class="dt-f ' + w.feel + '">' + esc(t(w.feel)) + '</i>' : '') + '</div>').join('') : dash;
   const body = rows.map((r) => {
-    const empty = !r.tot.kcal && !r.works.length && r.wt == null, has = !!r.tot.kcal;
+    const empty = !r.tot.kcal && r.wt == null, has = !!r.tot.kcal;
     return '<tr class="' + (empty ? 'empty' : '') + (weekday(r.d) === 0 ? ' wk' : '') + '">' +
       '<th class="dt-d"><b>' + esc(fmtDate(r.d, { short: true })) + '</b><span>' + esc(tArr('wdShort')[weekday(r.d)]) + '</span></th>' +
       '<td class="num">' + (r.wt != null ? fmtS(r.wt) : dash) + '</td>' +
       '<td class="num dt-kc' + kc(r) + '">' + (has ? '<b>' + fmtNum(r.tot.kcal) + '</b><span>/' + fmtNum(r.tg.kcal) + '</span>' : dash) + '</td>' +
       '<td class="num">' + (has ? fmtNum(r.tot.p) : '') + '</td><td class="num">' + (has ? fmtNum(r.tot.f) : '') + '</td><td class="num">' + (has ? fmtNum(r.tot.c) : '') + '</td>' +
-      r.meals.map((l) => '<td class="dt-meal">' + meal(l) + '</td>').join('') +
-      '<td class="dt-work">' + work(r.works) + '</td></tr>';
+      r.meals.map((l) => '<td class="dt-meal">' + meal(l) + '</td>').join('') + '</tr>';
   }).join('');
   const head = '<tr><th class="dt-d">' + t('dtDate') + '</th><th>' + t('dtWeight') + '</th><th>' + t('kcal') + ' <span class="faint">/ ' + t('dtTarget') + '</span></th><th>' + t('pShort') + '</th><th>' + t('fShort') + '</th><th>' + t('cShort') + '</th>' +
-    MEALS.map((m) => '<th>' + t('meal_' + m) + '</th>').join('') + '<th>' + t('dtWork') + '</th></tr>';
+    MEALS.map((m) => '<th>' + t('meal_' + m) + '</th>').join('') + '</tr>';
   return '<div class="dt-wrap"><table class="dt"><thead>' + head + '</thead><tbody>' + body + '</tbody></table></div>';
 }
 A.diaryView = (el) => { AD.diaryView = el.dataset.v; render(); };
@@ -513,9 +576,9 @@ A.dtRange = (el) => { AD.dtRange = Number(el.dataset.v); render(); };
 A.dtCsv = () => {
   const u = curUser(); if (!u) return;
   const q = (v) => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
-  const head = [t('dtDate'), t('dtWeight'), t('kcal'), t('dtTarget'), t('protein'), t('fat'), t('carbs')].concat(MEALS.map((m) => t('meal_' + m)), [t('dtWork')]);
+  const head = [t('dtDate'), t('dtWeight'), t('kcal'), t('dtTarget'), t('protein'), t('fat'), t('carbs')].concat(MEALS.map((m) => t('meal_' + m)));
   const lines = dtRows(u).map((r) => [r.d, r.wt != null ? r.wt : '', r.tot.kcal ? Math.round(r.tot.kcal) : '', r.tg.kcal, r.tot.kcal ? Math.round(r.tot.p) : '', r.tot.kcal ? Math.round(r.tot.f) : '', r.tot.kcal ? Math.round(r.tot.c) : '']
-    .concat(r.meals.map((l) => l.map((x) => { const fd = food(x.fid); return (fd ? foodName(fd) : x.fid) + ' ' + Math.round(x.g) + t('g'); }).join(', ')), [r.works.map((w) => exName(ex(w.exId)) + ': ' + dtSets(w)).join('; ')]));
+    .concat(r.meals.map((l) => l.map((x) => { const fd = food(x.fid); return (fd ? foodName(fd) : x.fid) + ' ' + Math.round(x.g) + t('g'); }).join(', '))));
   const csv = '﻿' + [head].concat(lines).map((l) => l.map(q).join(';')).join('\r\n');
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
   a.download = 'br0coach_' + u.id + '_' + today() + '.csv'; document.body.appendChild(a); a.click();

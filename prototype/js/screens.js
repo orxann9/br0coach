@@ -192,7 +192,7 @@ function scrHome(u) {
         <div class="row between" style="margin-bottom:8px"><span class="label">${t(b.kind === 'promo' ? 'promo' : 'fromCoach')}</span>${b.unread ? '<span class="pill dark">' + t('new') + '</span>' : ''}</div>
         <div style="font-weight:600;letter-spacing:-0.01em">${esc(b.text)}</div><div class="tiny faint" style="margin-top:8px">${esc(fmtDate(b.date))}</div></div>`).join('')}</div>
       ${bcs.length > 1 ? `<div class="dots" id="bc-dots">${bcs.map((b, i) => '<i class="' + (i === UI.carousel ? 'on' : '') + '"></i>').join('')}</div>` : ''}` : ''}
-    <div class="card tap" data-act="go" data-to="#/food">
+    <div class="card tap hero" data-act="go" data-to="#/food">
       <div class="card-h"><div class="label">${t('calories')}</div><span class="pill ${left < 0 ? 'bad' : 'good'}">${left < 0 ? t('kcalOver', { n: fmtNum(-left) }) : t('kcalLeft', { n: fmtNum(left) })}</span></div>
       <div class="big num">${fmtNum(tot.kcal)} <small>/ ${fmtNum(tg.kcal)} ${t('kcal')}</small></div>
       <div class="bar amber" style="margin:14px 0 16px"><i style="width:${clamp(tot.kcal / tg.kcal * 100, 0, 100).toFixed(1)}%"></i></div>
@@ -328,7 +328,7 @@ function programTab(u) {
     const st = plan && plan.items.length && doneN === plan.items.length ? ' done' : (any ? ' part' : '');
     return `<button class="d${plan ? ' train' : ''}${d === sel ? ' sel' : ''}${d === td ? ' now' : ''}${st}" data-act="wPick" data-d="${d}" aria-label="${esc(fmtDate(d, { wd: true }))}">${esc(tArr('wdShort')[i])}<b>${Number(d.slice(8))}</b><i class="mk">${st === ' done' ? ic('check', 'sm') : ''}</i></button>`;
   }).join('');
-  const cal = `<div class="card cal"><div class="row between" style="margin-bottom:10px">
+  const cal = `<div class="card cal hero"><div class="row between" style="margin-bottom:10px">
       <button class="icon-btn sm" data-act="wWeek" data-v="-7" aria-label="${esc(t('prevWeek'))}">${ic('chevL', 'sm')}</button>
       <div style="text-align:center"><div style="font-weight:700">${esc(fmtDate(ws, { short: true }))} – ${esc(fmtDate(addDays(ws, 6), { short: true }))}</div>${sel !== td ? `<button class="link tiny" data-act="wToday">${t('backToToday')}</button>` : `<div class="tiny muted">${t('weekSchedule')}</div>`}</div>
       <button class="icon-btn sm" data-act="wWeek" data-v="7" aria-label="${esc(t('nextWeek'))}">${ic('chev', 'sm')}</button></div>
@@ -677,9 +677,10 @@ function scrFood(u) {
   const microSrc = UI.microMode === 'meal' ? dayTotals(u, d, UI.microMeal) : tot;
   const needs = microNeeds(u);
   return `<div class="view">
-    <div class="subtop"><h2 style="font-size:26px">${t('nav_food')}</h2></div>
+    <div class="subtop"><h2 style="font-size:26px">${t('nav_food')}</h2><button class="icon-btn dark" data-act="voiceFood" aria-label="${esc(t('vfTitle'))}">${ic('mic')}</button></div>
+    <button class="card tap vf-cta" data-act="voiceFood"><span class="vf-cta-ic">${ic('mic')}</span><span class="grow"><b>${t('vfTitle')}</b><span class="tiny muted">${t('vfCta')}</span></span>${ic('chev', 'sm')}</button>
     <div class="card solid row between" style="padding:8px"><button class="icon-btn sm" data-act="foodDate" data-v="-1">${ic('chevL', 'sm')}</button><div style="text-align:center"><div style="font-weight:700">${esc(fmtDate(d, { wd: true }))}</div>${!isToday ? `<button class="link tiny" data-act="foodDate" data-v="0">${t('backToToday')}</button>` : `<div class="tiny muted">${t('today')}</div>`}</div><button class="icon-btn sm" data-act="foodDate" data-v="1">${ic('chev', 'sm')}</button></div>
-    <div class="card"><div class="donut-wrap"><div class="donut">${donut([{ v: tot.p * 4, cls: 'p' }, { v: tot.f * 9, cls: 'f' }, { v: tot.c * 4, cls: 'c' }])}<div class="c"><b class="num">${fmtNum(tot.kcal)}</b><span class="tiny muted">/ ${fmtNum(tg.kcal)} ${t('kcal')}</span></div></div>
+    <div class="card hero"><div class="donut-wrap"><div class="donut">${donut([{ v: tot.p * 4, cls: 'p' }, { v: tot.f * 9, cls: 'f' }, { v: tot.c * 4, cls: 'c' }])}<div class="c"><b class="num">${fmtNum(tot.kcal)}</b><span class="tiny muted">/ ${fmtNum(tg.kcal)} ${t('kcal')}</span></div></div>
       <div class="legend grow">${[['p', t('protein'), tot.p, tg.p], ['f', t('fat'), tot.f, tg.f], ['c', t('carbs'), tot.c, tg.c]].map((m) => `<div class="li"><span class="sw ${m[0]}"></span><span class="nm">${m[1]}</span><b class="num">${fmtNum(m[2])}<span class="faint" style="font-weight:500">/${fmtNum(m[3])} ${t('g')}</span></b></div>`).join('')}
       <div class="tiny muted" style="margin-top:6px">${t('fiber')}: ${fmtS(tot.fib)} ${t('g')}</div></div></div>
       ${tg.coach ? `<div class="tiny muted" style="margin-top:10px">${ic('check', 'sm')} ${t('coachSet')}</div>` : ''}</div>

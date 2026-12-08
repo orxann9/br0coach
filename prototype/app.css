@@ -612,3 +612,84 @@ table.dt .dt-f.hard { background: #f8dcd8; color: #a33; }
 table.dt tr.empty td, table.dt tr.empty th { background-image: linear-gradient(rgba(0,0,0,.025), rgba(0,0,0,.025)); }
 table.dt tr.wk th, table.dt tr.wk td { border-bottom: 2px solid var(--mint-line, var(--line-2)); }
 table.dt tbody tr:hover td { background-color: rgba(46, 125, 90, .05); }
+
+/* ---------- eco refresh (2026-12-10): ~15% fresh leaf greens, ~20% white sections, the rest of the palette unchanged ----------
+   Light theme: white page that fades into a pale leaf tint (no grey-sage wash). Dark theme: key cards turn white,
+   the day's workout card turns leaf green. Leaf green marks progress: active tab, done checks, selected day, chart bars. */
+:root { --eco: #3f9b5f; --eco-2: #74c08a; --eco-ink: #1f6a3d; --eco-soft: #e6f4e1; --eco-soft-2: #cfeac7; --eco-line: rgba(63, 155, 95, .22); }
+html:not([data-theme="dark"]) {
+  --bg-a: #ffffff; --bg-b: #f8fbf6; --bg-c: #eef6ea; --bg-d: #e1efdb;
+  --mint: #ebf6e7; --mint-2: #d8eed1; --mint-line: var(--eco-line);
+}
+html:not([data-theme="dark"]) body {
+  background-image:
+    radial-gradient(65% 30% at 100% 0%, rgba(205, 234, 199, .55), transparent 70%),
+    radial-gradient(50% 28% at 0% 60%, rgba(230, 244, 225, .8), transparent 70%),
+    linear-gradient(180deg, var(--bg-a) 0%, var(--bg-b) 40%, var(--bg-c) 80%, var(--bg-d) 100%);
+}
+html:not([data-theme="dark"]) .today-card { background: linear-gradient(135deg, #e2f3dc 0%, #f6fbf4 100%); border-color: var(--eco-line); }
+.today-card .ic { background: var(--eco); color: #fff; }
+html:not([data-theme="dark"]) .bars .b i { background: var(--eco-2); opacity: .5; }
+html:not([data-theme="dark"]) .bars .b.sel i { background: var(--eco); opacity: 1; }
+.nav button.on { background: var(--eco-soft-2); color: var(--eco-ink); }
+.nav button.on .nav-dot { box-shadow: 0 0 0 2px var(--eco-soft-2); }
+.check.on { background: var(--eco); border-color: var(--eco); color: #fff; }
+.cal .week .d.sel, html:not([data-theme="dark"]) .cal .week .d.sel { background: var(--eco); color: #fff; }
+.cal .week .d.train .mk::before { background: var(--eco); }
+.pill.good { color: var(--eco-ink); background: var(--eco-soft); border-color: var(--eco-line); }
+html:not([data-theme="dark"]) .empty .ic { background: var(--eco-soft); color: var(--eco); }
+.ic-badge { background: var(--eco-soft); color: var(--eco-ink); }
+/* dark theme: white hero cards (home calories, food day) carry the light palette inside them */
+html[data-theme="dark"] body {
+  background-image:
+    radial-gradient(60% 32% at 90% 0%, rgba(63, 155, 95, .2), transparent 70%),
+    radial-gradient(50% 35% at 0% 50%, rgba(116, 192, 138, .07), transparent 70%),
+    linear-gradient(180deg, var(--bg-a) 0%, var(--bg-b) 40%, var(--bg-c) 80%, var(--bg-d) 100%);
+}
+html[data-theme="dark"] .card.hero {
+  --text: #0e1c18; --muted: #4f6159; --faint: #7a8b84;
+  --glass: #f2f6f0; --glass-2: #ffffff; --glass-in: #f2f6f0; --line: rgba(14, 28, 24, .08); --line-2: rgba(14, 28, 24, .07);
+  --bar: #2c4a41; --bar-sel: #0e1c18; --bar-dim: rgba(27, 51, 45, .14);
+  --good: #2f6b52; --bad: #9a4a3c; --warn: #9a7440; --btn: #0e1c18; --btn-text: #ece6da;
+  background: #fbfcf9; color: var(--text); border-color: transparent; backdrop-filter: none; -webkit-backdrop-filter: none;
+}
+html[data-theme="dark"] .card.hero .bars .b i { background: var(--eco-2); opacity: .55; }
+html[data-theme="dark"] .card.hero .bars .b.sel i { background: var(--eco); opacity: 1; }
+html[data-theme="dark"] .today-card {
+  --text: #ffffff; --muted: rgba(255, 255, 255, .82); --faint: rgba(255, 255, 255, .7);
+  background: linear-gradient(135deg, #2c7a4b 0%, #3f9b5f 100%); border-color: transparent; color: var(--text);
+}
+html[data-theme="dark"] .today-card .ic { background: rgba(255, 255, 255, .95); color: var(--eco-ink); }
+html[data-theme="dark"] .today-card .pill { background: rgba(255, 255, 255, .18); color: #fff; border-color: transparent; }
+html[data-theme="dark"] .card.cal.hero .week .d { background: #f2f6f0; border-color: transparent; }
+html[data-theme="dark"] .card.cal.hero .week .d.sel { background: var(--eco); color: #fff; }
+
+/* ---------- voice food logging ---------- */
+.vf-cta { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; font: inherit; color: var(--text); cursor: pointer; padding: 12px 14px; }
+.vf-cta .grow { display: flex; flex-direction: column; gap: 2px; }
+.vf-cta-ic { width: 40px; height: 40px; flex: 0 0 40px; border-radius: 14px; display: grid; place-items: center; background: var(--eco-soft); color: var(--eco-ink); }
+.vf-mic-wrap { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 6px 0 2px; text-align: center; }
+.vf-mic { width: 76px; height: 76px; border-radius: 50%; border: 0; display: grid; place-items: center; background: var(--eco); color: #fff; box-shadow: 0 10px 24px -10px rgba(63, 155, 95, .7); transition: transform .15s; }
+.vf-mic svg.i.lg { width: 32px; height: 32px; }
+.vf-mic:disabled { background: var(--faint); box-shadow: none; opacity: .5; }
+.vf-mic.on { background: #c2493b; animation: vf-pulse 1.2s ease-out infinite; }
+@keyframes vf-pulse { 0% { box-shadow: 0 0 0 0 rgba(194, 73, 59, .45); } 100% { box-shadow: 0 0 0 18px rgba(194, 73, 59, 0); } }
+.vf-row { display: flex; gap: 8px; align-items: flex-start; padding: 10px 0; border-top: 1px solid var(--line); }
+.vf-row:first-child { border-top: 0; }
+.vf-row.miss { align-items: center; }
+.vf-row .vf-food { width: 100%; font-weight: 650; min-height: 38px; padding: 6px 8px; }
+.vf-row .vf-g { width: 78px; min-height: 34px; padding: 5px 8px; text-align: center; }
+
+/* ---------- admin: workout comparison tables ---------- */
+.wt-card { padding-bottom: 14px; }
+table.dt.wt { min-width: 0; width: auto; }
+table.dt.wt .wt-ex { min-width: 170px; max-width: 220px; white-space: normal; font-weight: 650; font-size: 13px; }
+table.dt.wt .wt-date { min-width: 130px; }
+table.dt.wt .wt-date b { font-size: 12.5px; text-transform: none; letter-spacing: 0; color: var(--text); }
+table.dt.wt .wt-date span { text-transform: none; }
+table.dt.wt .wt-vol { font-weight: 600; text-transform: none; letter-spacing: 0; color: var(--eco-ink); margin-top: 2px; }
+table.dt.wt .wt-plan { color: var(--muted); }
+table.dt.wt .wt-cell .num { white-space: nowrap; }
+table.dt.wt .wt-tr { font-style: normal; font-size: 10px; margin-left: 4px; }
+table.dt.wt .wt-tr.up { color: var(--eco); } table.dt.wt .wt-tr.down { color: #c0392b; }
+table.dt.wt .wt-cm { white-space: normal; max-width: 200px; }

@@ -594,21 +594,25 @@ function e1rmSeries(u, exId) {
 /* ---------- program / schedule ----------
    program.schedule: weekday → day index (coach). u.planOv: { 'YYYY-MM-DD': dayIdx | -1 } — the student's
    own changes for a specific date (moved a workout, picked another plan, made it a rest day). */
+/* the program a user trains by: the coach's for students, otherwise the one they built themselves (u.myProgram) */
+const EMPTY_PROG = { days: [], schedule: [-1, -1, -1, -1, -1, -1, -1] };
+function prog(u) { return isStudent(u) ? u.program : (u.myProgram || EMPTY_PROG); }
+function ownProg(u) { if (!u.myProgram) u.myProgram = { days: [], schedule: [-1, -1, -1, -1, -1, -1, -1] }; return u.myProgram; }
 function dayTitle(d, i) { return (d && String(d.name || '').trim()) || t('dayN', { n: ordinal(i + 1) }); }
 function schedIdx(u, date) {
-  const s = u.program && u.program.schedule; const i = s ? s[weekday(date)] : -1;
+  const p = prog(u), s = p && p.schedule; const i = s ? s[weekday(date)] : -1;
   return i == null ? -1 : i;
 }
 function planIdx(u, date) {
   const ov = u.planOv && u.planOv[date];
   const i = ov !== undefined && ov !== null ? ov : schedIdx(u, date);
-  return i >= 0 && u.program && u.program.days[i] ? i : -1;
+  return i >= 0 && prog(u) && prog(u).days[i] ? i : -1;
 }
 function todaysPlan(u, date) {
   const d = date || today();
   const idx = planIdx(u, d);
   if (idx < 0) return null;
-  return { idx, day: u.program.days[idx], changed: !!(u.planOv && u.planOv[d] !== undefined) };
+  return { idx, day: prog(u).days[idx], changed: !!(u.planOv && u.planOv[d] !== undefined) };
 }
 /* set the plan for one date; dropping the override when it equals the coach's schedule */
 function setPlanOv(u, date, idx) {

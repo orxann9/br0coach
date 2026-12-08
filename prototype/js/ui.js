@@ -56,7 +56,7 @@ function ic(name, cls) { return '<svg class="i ' + (cls || '') + '" viewBox="0 0
 window.PH_EX = '<svg class="i lg" viewBox="0 0 24 24" aria-hidden="true">' + ICONS.dumbbell + '</svg>';
 function exImg(e, cls) {
   if (!e) return '<div class="thumb ' + (cls || '') + '">' + window.PH_EX + '</div>';
-  return '<div class="thumb ' + (cls || '') + '"><img src="' + EXERCISE_IMG_BASE + e.img + '/0.jpg" alt="" loading="lazy" onerror="this.parentNode.innerHTML=window.PH_EX"></div>';
+  return '<div class="thumb exa-wrap ' + (cls || '') + '">' + (window.exAnim ? window.exAnim(e) : window.PH_EX) + '</div>';
 }
 
 /* ---------- toast ---------- */
@@ -69,21 +69,29 @@ function toast(msg, kind) {
 
 /* ---------- bottom sheet ---------- */
 let sheetOnClose = null;
+/* each open sheet owns one history entry, so the phone's Back button / swipe-back closes the sheet instead of leaving the page */
+const SHEET_H = { on: false, skipPop: false, after: null };
 function openSheet(html, opts) {
   const o = opts || {};
-  closeSheet(true);
+  closeSheet(true, 'swap');
+  const push = () => { if (SHEET_H.on || !$('.sheet')) return; try { history.pushState({ sheet: 1 }, ''); SHEET_H.on = true; } catch (e) { /* history blocked */ } };
   const bg = document.createElement('div'); bg.className = 'sheet-bg'; bg.dataset.act = 'closeSheet';
   const sh = document.createElement('div'); sh.className = 'sheet' + (o.wide ? ' wide' : ''); sh.setAttribute('role', 'dialog');
   sh.innerHTML = '<div class="grab"></div><div class="sheet-body">' + html + '</div>';
   document.body.appendChild(bg); document.body.appendChild(sh);
   sheetOnClose = o.onClose || null;
+  if (SHEET_H.skipPop) { const prev = SHEET_H.after; SHEET_H.after = () => { if (prev) prev(); push(); }; } else push();
   requestAnimationFrame(() => { bg.classList.add('show'); sh.classList.add('show'); });
   return sh;
 }
 function setSheet(html) { const b = $('.sheet .sheet-body'); if (b) b.innerHTML = html; }
-function closeSheet(instant) {
+function closeSheet(instant, why) {
   const bg = $('.sheet-bg'), sh = $('.sheet');
   if (!sh) return;
+  if (why !== 'swap' && SHEET_H.on) {
+    SHEET_H.on = false;
+    if (why !== 'pop' && history.state && history.state.sheet) { SHEET_H.skipPop = true; history.back(); }
+  }
   const cb = sheetOnClose; sheetOnClose = null;
   if (instant) { bg && bg.remove(); sh.remove(); }
   else { bg && bg.classList.remove('show'); sh.classList.remove('show'); setTimeout(() => { bg && bg.remove(); sh.remove(); }, 280); }
@@ -187,6 +195,11 @@ function onField(e) {
 }
 document.addEventListener('input', onField);
 document.addEventListener('change', (e) => { const el = e.target.closest('[data-ch]'); if (el && IN[el.dataset.ch]) IN[el.dataset.ch](el, e); });
+window.addEventListener('popstate', () => {
+  if (SHEET_H.skipPop) { SHEET_H.skipPop = false; const f = SHEET_H.after; SHEET_H.after = null; if (f) f(); return; }
+  if ($('.sheet')) closeSheet(false, 'pop');
+  else if (history.state && history.state.sheet) { SHEET_H.skipPop = true; history.back(); } // stale entry of a sheet that was left by navigating
+});
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') closeSheet();
   if (e.key === 'Enter') { const el = e.target.closest('[data-enter]'); if (el && A[el.dataset.enter]) { e.preventDefault(); A[el.dataset.enter](el, e); } }

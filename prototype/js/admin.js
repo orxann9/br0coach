@@ -201,7 +201,7 @@ function daysEditor(p) {
 }
 /* progOf(): the program being edited — the open student's, or the open template */
 const curTpl = () => (S.templates || []).find((x) => x.id === AD.tplId) || null;
-const progOf = () => (AD.progCtx === 'tpl' ? curTpl() : curUser().program);
+const progOf = () => (AD.progCtx === 'tpl' ? curTpl() : AD.progCtx === 'self' ? ownProg(me()) : curUser().program);
 IN.schedSet = (el) => { progOf().schedule[Number(el.dataset.i)] = Number(el.value); save(); toast(t('saved')); };
 IN.dayName = (el) => { progOf().days[Number(el.dataset.d)].name = el.value; save(); };
 IN.itSet = (el) => {
@@ -437,7 +437,7 @@ function auLog(u) {
   const ws = u.workouts.filter((w) => w.date <= today()).slice().sort((a, b) => (a.date < b.date ? 1 : -1));
   if (!ws.length) return `<div class="card"><div class="empty">${t('noHistory')}</div></div>`;
   const by = {}; ws.forEach((w) => { (by[w.date] = by[w.date] || []).push(w); });
-  return Object.keys(by).map((d) => `<div class="card"><div class="label" style="margin-bottom:6px">${esc(fmtDate(d, { wd: true }))}${by[d][0].dayIdx != null && u.program.days[by[d][0].dayIdx] ? ' · ' + t('dayN', { n: ordinal(by[d][0].dayIdx + 1) }) : ''}</div>${by[d].map((w) => `<div class="list-item"><div class="grow"><b>${esc(exName(ex(w.exId)))}</b><div class="small muted">${esc(workSummary(w))}</div>${w.comment ? `<div class="small" style="margin-top:3px">“${esc(w.comment)}”</div>` : ''}</div>${w.feel ? `<span class="pill ${w.feel === 'hard' ? 'bad' : w.feel === 'easy' ? 'good' : ''}">${t(w.feel)}</span>` : ''}</div>`).join('')}</div>`).join('');
+  return Object.keys(by).map((d) => `<div class="card"><div class="label" style="margin-bottom:6px">${esc(fmtDate(d, { wd: true }))}${by[d][0].dayIdx != null && prog(u).days[by[d][0].dayIdx] ? ' · ' + t('dayN', { n: ordinal(by[d][0].dayIdx + 1) }) : ''}</div>${by[d].map((w) => `<div class="list-item"><div class="grow"><b>${esc(exName(ex(w.exId)))}</b><div class="small muted">${esc(workSummary(w))}</div>${w.comment ? `<div class="small" style="margin-top:3px">“${esc(w.comment)}”</div>` : ''}</div>${w.feel ? `<span class="pill ${w.feel === 'hard' ? 'bad' : w.feel === 'easy' ? 'good' : ''}">${t(w.feel)}</span>` : ''}</div>`).join('')}</div>`).join('');
 }
 /* student's own entries, day by day: food they logged or ticked from the coach menu, workouts, weigh-ins */
 function diaryDays(u) {
@@ -463,10 +463,72 @@ function diaryDay(u, d) {
     <div style="text-align:right"><b class="num${over ? ' over' : ''}">${fmtNum(tot.kcal)}</b><span class="small muted num"> / ${fmtNum(tg.kcal)} ${t('kcal')}</span><div class="tiny muted num">${t('pShort')} ${fmtNum(tot.p)}/${fmtNum(tg.p)} · ${t('fShort')} ${fmtNum(tot.f)}/${fmtNum(tg.f)} · ${t('cShort')} ${fmtNum(tot.c)}/${fmtNum(tg.c)}</div></div></div>
     ${foods}${works}</div>`;
 }
+/* spreadsheet view: one row per day (empty days included, so gaps show), food by meal + workouts side by side */
+function dtSets(w) {
+  const e = ex(w.exId) || {};
+  if (e.cat === 'cardio') return [w.dur ? fmtS(w.dur) + ' ' + t('minShort') : '', w.dist ? fmtS(w.dist, 2) + ' ' + t('km') : ''].filter(Boolean).join(', ');
+  if (e.cat === 'time') return (w.sets || []).map((x) => x.reps + t('secShort')).join(' · ');
+  return (w.sets || []).map((x) => (Number(x.kg) ? (e.cat === 'bodyweight' ? '+' : '') + fmtS(x.kg, 2) + '×' : '') + x.reps).join(' · ');
+}
+function dtRows(u) {
+  const all = diaryDays(u), td = today(), rng = AD.dtRange == null ? 14 : AD.dtRange;
+  const n = rng === 0 ? (all.length ? Math.round((dParse(td) - dParse(all[all.length - 1])) / 864e5) + 1 : 0) : rng;
+  const tg = targets(u), rows = [];
+  for (let i = 0; i < n; i++) {
+    const d = addDays(td, -i), items = eatenItems(u, d), tot = dayTotals(u, d);
+    const wt = (u.weights || []).filter((w) => w.date === d).slice(-1)[0];
+    rows.push({ d, wt: wt ? wt.kg : null, tot, tg, meals: MEALS.map((m) => items.filter((x) => x.meal === m)), works: (u.workouts || []).filter((w) => w.date === d) });
+  }
+  return rows;
+}
+function auDiaryTable(u) {
+  const rows = dtRows(u), dash = '<span class="faint">—</span>';
+  const kc = (r) => { if (!r.tot.kcal) return ''; const q = r.tg.kcal ? r.tot.kcal / r.tg.kcal : 1; return q > 1.05 ? ' over' : q < 0.8 ? ' under' : ' ok'; };
+  const meal = (list) => {
+    if (!list.length) return dash;
+    const k = sum(list.map((x) => nutr(x.fid, x.g).kcal));
+    return '<div class="dt-k num">' + fmtNum(k) + ' ' + t('kcal') + '</div>' + list.map((x) => {
+      const fd = food(x.fid);
+      return '<div class="dt-it">' + esc(fd ? foodName(fd) : x.fid) + ' <span class="num">' + fmtNum(x.g) + t('g') + '</span>' + (x.src === 'menu' ? ' <i class="dt-m" title="' + esc(t('fromMenu')) + '">M</i>' : '') + '</div>';
+    }).join('');
+  };
+  const work = (list) => list.length ? list.map((w) => '<div class="dt-it"><b>' + esc(exName(ex(w.exId))) + '</b> <span class="num">' + esc(dtSets(w)) + '</span>' + (w.feel && w.feel !== 'normal' ? ' <i class="dt-f ' + w.feel + '">' + esc(t(w.feel)) + '</i>' : '') + '</div>').join('') : dash;
+  const body = rows.map((r) => {
+    const empty = !r.tot.kcal && !r.works.length && r.wt == null, has = !!r.tot.kcal;
+    return '<tr class="' + (empty ? 'empty' : '') + (weekday(r.d) === 0 ? ' wk' : '') + '">' +
+      '<th class="dt-d"><b>' + esc(fmtDate(r.d, { short: true })) + '</b><span>' + esc(tArr('wdShort')[weekday(r.d)]) + '</span></th>' +
+      '<td class="num">' + (r.wt != null ? fmtS(r.wt) : dash) + '</td>' +
+      '<td class="num dt-kc' + kc(r) + '">' + (has ? '<b>' + fmtNum(r.tot.kcal) + '</b><span>/' + fmtNum(r.tg.kcal) + '</span>' : dash) + '</td>' +
+      '<td class="num">' + (has ? fmtNum(r.tot.p) : '') + '</td><td class="num">' + (has ? fmtNum(r.tot.f) : '') + '</td><td class="num">' + (has ? fmtNum(r.tot.c) : '') + '</td>' +
+      r.meals.map((l) => '<td class="dt-meal">' + meal(l) + '</td>').join('') +
+      '<td class="dt-work">' + work(r.works) + '</td></tr>';
+  }).join('');
+  const head = '<tr><th class="dt-d">' + t('dtDate') + '</th><th>' + t('dtWeight') + '</th><th>' + t('kcal') + ' <span class="faint">/ ' + t('dtTarget') + '</span></th><th>' + t('pShort') + '</th><th>' + t('fShort') + '</th><th>' + t('cShort') + '</th>' +
+    MEALS.map((m) => '<th>' + t('meal_' + m) + '</th>').join('') + '<th>' + t('dtWork') + '</th></tr>';
+  return '<div class="dt-wrap"><table class="dt"><thead>' + head + '</thead><tbody>' + body + '</tbody></table></div>';
+}
+A.diaryView = (el) => { AD.diaryView = el.dataset.v; render(); };
+A.dtRange = (el) => { AD.dtRange = Number(el.dataset.v); render(); };
+/* the same table as a CSV file that Excel opens directly (UTF-8 BOM, ';' separator) */
+A.dtCsv = () => {
+  const u = curUser(); if (!u) return;
+  const q = (v) => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
+  const head = [t('dtDate'), t('dtWeight'), t('kcal'), t('dtTarget'), t('protein'), t('fat'), t('carbs')].concat(MEALS.map((m) => t('meal_' + m)), [t('dtWork')]);
+  const lines = dtRows(u).map((r) => [r.d, r.wt != null ? r.wt : '', r.tot.kcal ? Math.round(r.tot.kcal) : '', r.tg.kcal, r.tot.kcal ? Math.round(r.tot.p) : '', r.tot.kcal ? Math.round(r.tot.f) : '', r.tot.kcal ? Math.round(r.tot.c) : '']
+    .concat(r.meals.map((l) => l.map((x) => { const fd = food(x.fid); return (fd ? foodName(fd) : x.fid) + ' ' + Math.round(x.g) + t('g'); }).join(', ')), [r.works.map((w) => exName(ex(w.exId)) + ': ' + dtSets(w)).join('; ')]));
+  const csv = '﻿' + [head].concat(lines).map((l) => l.map(q).join(';')).join('\r\n');
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+  a.download = 'br0coach_' + u.id + '_' + today() + '.csv'; document.body.appendChild(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+};
 function auDiary(u) {
-  const days = diaryDays(u), n = AD.diaryN || 7;
+  const days = diaryDays(u), n = AD.diaryN || 7, view = AD.diaryView || 'table', rng = AD.dtRange == null ? 14 : AD.dtRange;
   if (!days.length) return `<div class="card"><div class="empty">${t('diaryEmpty')}</div></div>`;
-  return `<p class="small muted" style="margin:0 0 10px">${t('diarySub')}</p><div class="diary">${days.slice(0, n).map((d) => diaryDay(u, d)).join('')}</div>
+  const ranges = [[14, t('dtDays', { n: 14 })], [30, t('dtDays', { n: 30 })], [0, t('dtAll')]];
+  const bar = `<div class="row between dt-bar"><div>${seg('diaryView', view, [['table', t('diaryTable')], ['cards', t('diaryCards')]])}</div>` +
+    (view === 'table' ? `<div class="row" style="gap:6px;flex-wrap:wrap"><div class="chips">${ranges.map((x) => `<button class="chip${rng === x[0] ? ' on' : ''}" data-act="dtRange" data-v="${x[0]}">${esc(x[1])}</button>`).join('')}</div><button class="btn sm ghost" data-act="dtCsv">${ic('arrowDown', 'sm')} ${t('csvExport')}</button></div>` : '') + '</div>';
+  if (view === 'table') return `<p class="small muted" style="margin:0 0 10px">${t('diarySub')}</p>${bar}${auDiaryTable(u)}`;
+  return `<p class="small muted" style="margin:0 0 10px">${t('diarySub')}</p>${bar}<div class="diary">${days.slice(0, n).map((d) => diaryDay(u, d)).join('')}</div>
     ${days.length > n ? `<button class="btn block ghost" data-act="diaryMore">${t('diaryMore')}</button>` : ''}`;
 }
 A.diaryMore = () => { AD.diaryN = (AD.diaryN || 7) + 7; render(); };

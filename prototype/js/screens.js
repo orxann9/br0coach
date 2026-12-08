@@ -177,13 +177,13 @@ function scrHome(u) {
   for (let i = 6; i >= 0; i--) { const d = addDays(td, -i); week.push({ v: dayTotals(u, d).kcal, label: tArr('wdShort')[weekday(d)], sel: i === 0 }); }
   const mac = [['p', t('protein'), tot.p, tg.p], ['f', t('fat'), tot.f, tg.f], ['c', t('carbs'), tot.c, tg.c]];
   let todayCard;
-  if (student) {
-    const plan = todaysPlan(u, td);
+  if (student || prog(u).days.length) {
+    const plan = todaysPlan(u, td), lab = t(student ? 'coachProg' : 'dayProg');
     todayCard = plan
-      ? (() => { const dn = plan.day.items.filter((it) => logFor(u, td, plan.idx, it.exId)).length; return `<div class="card tap today-card" data-act="openDay" data-d="${td}"><div class="ic">${ic('dumbbell', 'lg')}</div><div class="grow"><div class="label">${t('today')}</div><h3 style="margin-top:3px">${esc(dayTitle(plan.day, plan.idx))}</h3><div class="small muted">${plan.day.items.length} ${plural(plan.day.items.length, 'exPl')}${dn ? ' · ' + t('doneOf', { a: dn, b: plan.day.items.length }) : ''}</div></div>${dn ? ring(dn / plan.day.items.length, 40) : ''}${ic('chev')}</div>`; })()
-      : `<div class="card tap today-card" data-act="openDay" data-d="${td}"><div class="ic">${ic('moon', 'lg')}</div><div class="grow"><div class="label">${t('today')}</div><h3 style="margin-top:3px">${t('restDay')}</h3><div class="small muted">${t('restDaySub')}</div></div>${ic('chev')}</div>`;
+      ? (() => { const dn = plan.day.items.filter((it) => logFor(u, td, plan.idx, it.exId)).length; return `<div class="card tap today-card" data-act="openDay" data-d="${td}"><div class="ic">${ic('dumbbell', 'lg')}</div><div class="grow"><div class="label">${lab}</div><h3 style="margin-top:3px">${esc(dayTitle(plan.day, plan.idx))}</h3><div class="small muted">${plan.day.items.length} ${plural(plan.day.items.length, 'exPl')}${dn ? ' · ' + t('doneOf', { a: dn, b: plan.day.items.length }) : ''}</div></div>${dn ? ring(dn / plan.day.items.length, 40) : ''}${ic('chev')}</div>`; })()
+      : `<div class="card tap today-card" data-act="openDay" data-d="${td}"><div class="ic">${ic('moon', 'lg')}</div><div class="grow"><div class="label">${lab}</div><h3 style="margin-top:3px">${t('restDay')}</h3><div class="small muted">${t('restDaySub')}</div></div>${ic('chev')}</div>`;
   } else {
-    todayCard = `<div class="card tap today-card" data-act="openCatalog"><div class="ic">${ic('plus', 'lg')}</div><div class="grow"><div class="label">${t('today')}</div><h3 style="margin-top:3px">${t('addActivity')}</h3><div class="small muted">${t('addActivitySub')}</div></div>${ic('chev')}</div>`;
+    todayCard = `<div class="card tap today-card" data-act="go" data-to="#/workout/edit"><div class="ic">${ic('dumbbell', 'lg')}</div><div class="grow"><div class="label">${t('dayProg')}</div><h3 style="margin-top:3px">${t('myProgSet')}</h3><div class="small muted">${t('myProgSetSub')}</div></div>${ic('chev')}</div>`;
   }
   return `<div class="view">
     <div class="top"><div><div class="hello">${t('hello', { name: '<b>' + esc(u.profile.first) + '</b>' })}</div><div class="date muted small">${esc(fmtDate(td, { wd: true }))}${simChip()}</div></div>${bellBtn(u)}</div>
@@ -298,7 +298,7 @@ A.readAll = () => { const u = me(); feed(u).forEach((i) => { u.read[i.id] = true
 /* =================== WORKOUT =================== */
 function scrWorkout(u) {
   const student = isStudent(u);
-  const tabs = student ? [['program', t('program')], ['progress', t('progress')], ['history', t('history')]] : [['history', t('history')], ['progress', t('progress')]];
+  const tabs = [['program', t('program')], ['progress', t('progress')], ['history', t('history')]];
   if (!tabs.some((x) => x[0] === UI.workTab)) UI.workTab = tabs[0][0];
   let body = '';
   if (UI.workTab === 'program') body = programTab(u);
@@ -307,8 +307,8 @@ function scrWorkout(u) {
   return `<div class="view">
     <div class="subtop"><h2 style="font-size:26px">${t('nav_workout')}</h2><button class="icon-btn dark" data-act="openCatalog" aria-label="${esc(t('addActivity'))}">${ic('plus')}</button></div>
     <div style="margin-bottom:14px">${seg('workTab', UI.workTab, tabs)}</div>
-    ${!student ? `<div class="card solid today-card" style="padding:14px"><div class="grow small">${t('freeWorkoutNote')}</div><button class="btn sm" data-act="subscribe">${t('coachSub')}</button></div>` : ''}
     ${body}
+    ${!student && UI.workTab !== 'program' ? `<div class="card solid today-card" style="padding:14px"><div class="grow small">${t('freeWorkoutNote')}</div><button class="btn sm" data-act="subscribe">${t('coachSub')}</button></div>` : ''}
   </div>`;
 }
 A.workTab = (el) => { UI.workTab = el.dataset.v; render(); };
@@ -317,7 +317,8 @@ const isIsoDate = (s) => /^\d{4}-\d{2}-\d{2}$/.test(String(s || ''));
 function wDate() { if (!isIsoDate(UI.wDate)) UI.wDate = today(); return UI.wDate; }
 function weekStart(d) { return addDays(d, -weekday(d)); }
 function programTab(u) {
-  const p = u.program;
+  const p = prog(u), student = isStudent(u);
+  if (!student && !p.days.length) return myProgSetup();
   if (!p || !p.days.length) return `<div class="card"><div class="empty"><div class="ic">${ic('clip')}</div><h3>${t('noProgram')}</h3><p class="small">${t('noProgramSub')}</p><button class="btn ghost" data-act="openCatalog">${ic('plus', 'sm')} ${t('addActivity')}</button></div></div>`;
   const td = today(), sel = wDate(), ws = weekStart(sel);
   const cells = [0, 1, 2, 3, 4, 5, 6].map((i) => {
@@ -332,13 +333,65 @@ function programTab(u) {
       <div style="text-align:center"><div style="font-weight:700">${esc(fmtDate(ws, { short: true }))} – ${esc(fmtDate(addDays(ws, 6), { short: true }))}</div>${sel !== td ? `<button class="link tiny" data-act="wToday">${t('backToToday')}</button>` : `<div class="tiny muted">${t('weekSchedule')}</div>`}</div>
       <button class="icon-btn sm" data-act="wWeek" data-v="7" aria-label="${esc(t('nextWeek'))}">${ic('chev', 'sm')}</button></div>
     <div class="week">${cells}</div></div>`;
-  return cal + dayPanel(u, sel);
+  const head = `<div class="row between prog-label"><div class="label">${ic(student ? 'users' : 'clip', 'sm')} ${t(student ? 'coachProg' : 'dayProg')}</div>${student ? '' : `<button class="btn sm ghost" data-act="go" data-to="#/workout/edit">${ic('edit', 'sm')} ${t('myProgEdit')}</button>`}</div>`;
+  return head + cal + dayPanel(u, sel);
 }
+/* ---- own program (users without a coach): the same plan view, built by themselves ---- */
+function myProgSetup() {
+  return `<div class="card myprog-setup"><div class="ic-badge">${ic('dumbbell')}</div><div class="label" style="margin-top:12px">${t('dayProg')}</div><h2 style="margin:6px 0 6px;font-size:22px">${t('myProgSet')}</h2><p class="small muted" style="margin:0 0 16px">${t('myProgSetSub')}</p>
+    <button class="btn block" data-act="go" data-to="#/workout/edit">${ic('plus', 'sm')} ${t('myProgBuild')}</button>
+    <button class="btn block ghost" style="margin-top:8px" data-act="myTplPick">${ic('copy', 'sm')} ${t('myProgTpl')}</button></div>`;
+}
+/* starter: 2 days Mon/Thu, 3 → Mon/Wed/Fri, 4 → Mon/Tue/Thu/Fri, 5 → Mon–Fri, 6 → Mon–Sat */
+const AUTO_WEEK = { 1: [0], 2: [0, 3], 3: [0, 2, 4], 4: [0, 1, 3, 4], 5: [0, 1, 2, 3, 4], 6: [0, 1, 2, 3, 4, 5], 7: [0, 1, 2, 3, 4, 5, 6] };
+function autoSchedule(n) { const s = [-1, -1, -1, -1, -1, -1, -1]; (AUTO_WEEK[Math.min(n, 7)] || []).forEach((wd, i) => { s[wd] = i; }); return s; }
+A.myTplPick = () => {
+  const list = window.DEFAULT_TEMPLATES || [];
+  openSheet(`<h2 style="margin-bottom:4px">${t('myProgTpl')}</h2><p class="small muted" style="margin:0 0 12px">${t('myProgTplSub')}</p>
+    ${list.map((x, i) => `<div class="list-item tap" data-act="myTplUse" data-i="${i}"><div class="ic-sq">${ic('clip', 'sm')}</div><div class="grow"><b>${esc(x.name)}</b><div class="tiny muted">${x.days.length} ${plural(x.days.length, 'dayPl')} · ${esc(x.days.map((d) => d.name).join(', '))}</div></div>${ic('chev', 'sm')}</div>`).join('')}`);
+};
+A.myTplUse = (el) => {
+  const u = me(), x = (window.DEFAULT_TEMPLATES || [])[Number(el.dataset.i)]; if (!x) return;
+  const p = ownProg(u);
+  if (p.days.length && !confirm(t('myProgReplace'))) return;
+  p.days = JSON.parse(JSON.stringify(x.days)).map((d) => ({ name: d.name, items: d.items.map(fillItem) }));
+  p.schedule = autoSchedule(p.days.length);
+  u.planOv = {}; save(); closeSheet(); toast(t('myProgSaved'));
+  if (parseHash().args[0] !== 'edit') go('#/workout/edit'); else render();
+};
+function scrMyProg(u) {
+  AD.progCtx = 'self';
+  const p = ownProg(u);
+  const sched = `<div class="card"><h3>${t('weekSchedule')}</h3><p class="tiny muted" style="margin:2px 0 10px">${t('myProgSchedSub')}</p><div class="myprog-week">${tArr('weekdays').map((w, i) => `<label class="field" style="margin:0"><span>${esc(w)}</span><select class="input" data-ch="schedSet" data-i="${i}"><option value="-1">${t('restDay')}</option>${p.days.map((d, j) => `<option value="${j}"${p.schedule[i] === j ? ' selected' : ''}>${esc(dayTitle(d, j))}</option>`).join('')}</select></label>`).join('')}</div></div>`;
+  const days = p.days.map((d, i) => `<div class="card myprog-day"><div class="row" style="gap:8px;margin-bottom:10px"><span class="pill dark">${i + 1}</span><input class="input grow" data-ch="dayName" data-d="${i}" value="${esc(d.name || '')}" placeholder="${esc(t('dayN', { n: ordinal(i + 1) }))}"><button class="icon-btn sm" data-act="dupDay" data-d="${i}" aria-label="${esc(t('duplicate'))}">${ic('copy', 'sm')}</button><button class="icon-btn sm" data-act="delDay" data-d="${i}" aria-label="${esc(t('delete'))}">${ic('trash', 'sm')}</button></div>
+      ${d.items.length ? d.items.map((it, j) => { const e = ex(it.exId) || {}; const unit = e.cat === 'cardio' ? t('minShort') : e.cat === 'time' ? t('secShort') : ''; return `<div class="myprog-it">${exImg(e)}<div class="grow" style="min-width:0"><button class="link-plain ex-name" data-act="exPick" data-d="${i}" data-j="${j}">${esc(exName(e))}</button>
+        <div class="myprog-nums"><input class="input" inputmode="numeric" data-ch="itSet" data-d="${i}" data-j="${j}" data-k="sets" value="${it.sets}" aria-label="${esc(t('sets'))}"><span>×</span><input class="input" inputmode="numeric" data-ch="itSet" data-d="${i}" data-j="${j}" data-k="repMin" value="${it.repMin}" aria-label="${esc(t('repMin'))}"><span>–</span><input class="input" inputmode="numeric" data-ch="itSet" data-d="${i}" data-j="${j}" data-k="repMax" value="${it.repMax}" aria-label="${esc(t('repMax'))}">${unit ? '<span class="tiny muted">' + unit + '</span>' : ''}</div></div>
+        <button class="icon-btn sm" data-act="delIt" data-d="${i}" data-j="${j}" aria-label="${esc(t('delete'))}">${ic('x', 'sm')}</button></div>`; }).join('') : `<p class="small muted" style="margin:0 0 8px">${t('myProgNoEx')}</p>`}
+      <button class="btn sm ghost" data-act="exPick" data-d="${i}" data-j="-1">${ic('plus', 'sm')} ${t('addExercise')}</button></div>`).join('');
+  return `<div class="view">
+    <div class="subtop"><button class="icon-btn" data-act="go" data-to="#/workout" aria-label="${esc(t('back'))}">${ic('back')}</button><h2 style="font-size:22px;flex:1;margin-left:10px">${t('myProgSet')}</h2></div>
+    <div class="card row between" style="gap:10px"><div class="grow"><b>${t('myProgTpl')}</b><div class="tiny muted">${t('myProgTplSub')}</div></div><button class="btn sm ghost" data-act="myTplPick">${ic('copy', 'sm')}</button></div>
+    ${p.days.length ? '' : `<div class="card"><p class="small muted" style="margin:0">${t('myProgNoDays')}</p></div>`}
+    ${days}
+    <button class="btn block ghost" data-act="myAddDay">${ic('plus', 'sm')} ${t('addDay')}</button>
+    ${p.days.length ? sched : ''}
+    <button class="btn block" style="margin-top:6px" data-act="myProgDone">${ic('check', 'sm')} ${t('myProgDone')}</button>
+  </div>`;
+}
+/* a new day gets the first free weekday so it shows up in the week at once */
+A.myAddDay = () => {
+  const p = ownProg(me()); p.days.push({ name: '', items: [] });
+  const i = p.days.length - 1, pref = (AUTO_WEEK[i + 1] || []).concat([0, 1, 2, 3, 4, 5, 6]), wd = pref.find((d) => p.schedule[d] === -1);
+  if (wd !== undefined) p.schedule[wd] = i;
+  save(); render();
+};
+A.myProgDone = () => { save(); toast(t('myProgSaved')); UI.workTab = 'program'; UI.wDate = today(); go('#/workout'); };
+
 /* set chips under an exercise: 60×10 · 60×9 … (cardio: minutes / km) */
 function setChips(w) {
   const e = ex(w.exId) || {};
   if (e.cat === 'cardio') return [w.dur ? fmtS(w.dur) + ' ' + t('minShort') : '', w.dist ? fmtS(w.dist, 2) + ' ' + t('km') : ''].filter(Boolean).map((x) => `<span class="sc">${esc(x)}</span>`).join('');
-  return (w.sets || []).map((s) => `<span class="sc">${e.cat === 'time' ? esc(s.reps) + ' ' + t('secShort') : (Number(s.kg) ? fmtS(s.kg, 2) + '<i>×</i>' : '') + esc(s.reps)}</span>`).join('');
+  return (w.sets || []).map((s) => `<span class="sc">${e.cat === 'time' ? esc(s.reps) + ' ' + t('secShort') : (Number(s.kg) ? (e.cat === 'bodyweight' ? '+' : '') + fmtS(s.kg, 2) + '<i>×</i>' : '') + esc(s.reps)}</span>`).join('');
 }
 /* volume (or total reps for bodyweight) compared with the previous session of the exercise */
 function deltaPill(w, prev) {
@@ -391,11 +444,11 @@ function dayPanel(u, date) {
 function extraHtml(u, list, date) {
   const canAdd = date <= today();
   if (!list.length && !canAdd) return '';
-  return `<div class="card"><div class="row between" style="margin-bottom:4px;gap:8px"><div><div class="label">${t('ownExTitle')}</div><div class="tiny muted" style="margin-top:2px">${t('ownExSub')}</div></div>${canAdd ? `<button class="btn sm ghost" data-act="ownExAdd" data-d="${date}">${ic('plus', 'sm')} ${t('ownExAdd')}</button>` : ''}</div>${list.map((w) => { const e = ex(w.exId); return `<div class="ex-row" data-act="go" data-to="${logLink(u, w)}">${exImg(e)}<div class="grow"><div class="ex-name">${esc(exName(e))}</div><div class="set-chips">${setChips(w)}</div></div>${ic('chev')}</div>`; }).join('')}</div>`;
+  return `<div class="card"><div class="row between" style="margin-bottom:4px;gap:8px"><div><div class="label">${t('ownExTitle')}</div>${isStudent(u) ? `<div class="tiny muted" style="margin-top:2px">${t('ownExSub')}</div>` : ''}</div>${canAdd ? `<button class="btn sm ghost" data-act="ownExAdd" data-d="${date}">${ic('plus', 'sm')} ${t('ownExAdd')}</button>` : ''}</div>${list.map((w) => { const e = ex(w.exId); return `<div class="ex-row" data-act="go" data-to="${logLink(u, w)}">${exImg(e)}<div class="grow"><div class="ex-name">${esc(exName(e))}</div><div class="set-chips">${setChips(w)}</div></div>${ic('chev')}</div>`; }).join('')}</div>`;
 }
 /* where tapping a saved entry leads: the plan's log screen for that date, or the free log */
 function logLink(u, w) {
-  const d = w.dayIdx != null && u.program && u.program.days[w.dayIdx];
+  const d = w.dayIdx != null && prog(u).days[w.dayIdx];
   const j = d ? d.items.findIndex((it) => it.exId === w.exId) : -1;
   return j >= 0 ? '#/log/' + w.dayIdx + '/' + j + '/' + w.date : '#/flog/' + w.exId + '/' + w.date;
 }
@@ -409,9 +462,9 @@ A.wMove = () => {
   const ws = weekStart(from), hasLogs = dayLogs(u, from, idx).length > 0;
   const opts = [];
   for (let i = 0; i < 14; i++) { const d = addDays(ws, i); if (d !== from) opts.push(d); }
-  openSheet(`<h2 style="margin-bottom:4px">${t('moveTitle')}</h2><p class="small muted" style="margin:0 0 12px">${esc(dayTitle(u.program.days[idx], idx))} · ${esc(fmtDate(from, { wd: true }))}</p>
+  openSheet(`<h2 style="margin-bottom:4px">${t('moveTitle')}</h2><p class="small muted" style="margin:0 0 12px">${esc(dayTitle(prog(u).days[idx], idx))} · ${esc(fmtDate(from, { wd: true }))}</p>
     ${hasLogs ? `<p class="tiny muted" style="margin:-4px 0 10px">${t('moveHasLogs')}</p>` : ''}
-    ${opts.map((d) => { const pi = planIdx(u, d); return `<div class="list-item tap" data-act="wMoveTo" data-d="${d}"><div class="grow"><div style="font-weight:650">${esc(fmtDate(d, { wd: true }))}${d === today() ? ' · ' + t('today') : ''}</div><div class="tiny muted">${pi >= 0 ? esc(dayTitle(u.program.days[pi], pi)) + ' — ' + t('willReplace') : t('restDay')}</div></div>${ic('arrowRight', 'sm')}</div>`; }).join('')}`);
+    ${opts.map((d) => { const pi = planIdx(u, d); return `<div class="list-item tap" data-act="wMoveTo" data-d="${d}"><div class="grow"><div style="font-weight:650">${esc(fmtDate(d, { wd: true }))}${d === today() ? ' · ' + t('today') : ''}</div><div class="tiny muted">${pi >= 0 ? esc(dayTitle(prog(u).days[pi], pi)) + ' — ' + t('willReplace') : t('restDay')}</div></div>${ic('arrowRight', 'sm')}</div>`; }).join('')}`);
 };
 A.wMoveTo = (el) => {
   const u = me(), from = wDate(), to = el.dataset.d, idx = planIdx(u, from); if (idx < 0 || !isIsoDate(to)) return;
@@ -419,7 +472,7 @@ A.wMoveTo = (el) => {
   UI.wDate = to; toast(t('movedTo', { d: fmtDate(to, { wd: true }) })); render();
 };
 A.wPickPlan = () => {
-  const u = me(), d = wDate(), cur = planIdx(u, d), p = u.program;
+  const u = me(), d = wDate(), cur = planIdx(u, d), p = prog(u);
   openSheet(`<h2 style="margin-bottom:4px">${t('pickPlanTitle')}</h2><p class="small muted" style="margin:0 0 12px">${esc(fmtDate(d, { wd: true }))}</p>
     ${p.days.map((day, i) => `<div class="list-item tap" data-act="wSetPlan" data-i="${i}"><div class="grow"><div style="font-weight:650">${esc(dayTitle(day, i))}</div><div class="tiny muted">${day.items.length} ${plural(day.items.length, 'exPl')}${day.items.length ? ' · ' + esc(day.items.slice(0, 3).map((it) => exName(ex(it.exId))).join(', ')) + (day.items.length > 3 ? '…' : '') : ''}</div></div>${i === cur ? '<span class="check on">' + ic('check', 'sm') + '</span>' : ic('chev', 'sm')}</div>`).join('')}
     <div class="list-item tap" data-act="wSetPlan" data-i="-1"><div class="grow"><div style="font-weight:650">${t('restDay')}</div><div class="tiny muted">${t('makeRest')}</div></div>${cur < 0 ? '<span class="check on">' + ic('check', 'sm') + '</span>' : ic('moon', 'sm')}</div>`);
@@ -439,6 +492,7 @@ function lastText(w) {
   if (!w) return t('lastNone');
   const kgs = w.sets.map((s) => Number(s.kg) || 0); const same = kgs.every((k) => k === kgs[0]);
   if (!kgs[0]) return t('lastTime') + ': ' + w.sets.map((s) => s.reps).join(', ') + ' ' + t('repsShort');
+  if ((ex(w.exId) || {}).cat === 'bodyweight') return t('lastTime') + ': ' + w.sets.map((s) => (Number(s.kg) ? '+' + fmtS(s.kg, 2) + '×' : '') + s.reps).join(', ');
   return t('lastTime') + ': ' + (same ? fmtS(kgs[0], 2) + ' ' + t('kg') + ' × ' + w.sets.map((s) => s.reps).join(',') : w.sets.map((s) => fmtS(s.kg, 2) + '×' + s.reps).join(', '));
 }
 function initLog(key, u, exId, cfg, dayIdx, date) {
@@ -453,13 +507,14 @@ function initLog(key, u, exId, cfg, dayIdx, date) {
     const prev = exHistory(u, exId, td).slice(-1)[0];
     const n = cfg ? Number(cfg.sets) : (prev ? prev.sets.length : 3);
     sets = [];
-    for (let i = 0; i < n; i++) sets.push(rec && rec.plan && rec.plan[i] ? { reps: rec.plan[i].reps, kg: rec.plan[i].kg || '', done: false } : { reps: rec ? rec.reps : (prev && prev.sets[i] ? prev.sets[i].reps : ''), kg: rec ? (rec.kg || '') : (prev && prev.sets[i] ? prev.sets[i].kg : ''), done: false });
+    const bwKg = (i) => (e && e.cat === 'bodyweight' && prev && prev.sets.length ? (prev.sets[Math.min(i, prev.sets.length - 1)].kg || '') : '');
+    for (let i = 0; i < n; i++) sets.push(rec && rec.plan && rec.plan[i] ? { reps: rec.plan[i].reps, kg: rec.plan[i].kg || bwKg(i), done: false } : { reps: rec ? rec.reps : (prev && prev.sets[i] ? prev.sets[i].reps : ''), kg: rec ? (rec.kg || bwKg(i)) : (prev && prev.sets[i] ? prev.sets[i].kg : ''), done: false });
   }
   UI.log = { key, date: td, exId, dayIdx, sets, feel: existing ? existing.feel : 'normal', comment: existing ? existing.comment || '' : '', dur: existing ? existing.dur : '', dist: existing ? existing.dist : '', existing: !!existing, cat: e ? e.cat : 'strength' };
   return UI.log;
 }
 function scrLog(u, dayIdx, itemIdx, date) {
-  const day = u.program && u.program.days[dayIdx]; const it = day && day.items[itemIdx];
+  const day = prog(u).days[dayIdx]; const it = day && day.items[itemIdx];
   if (!it) return scrWorkout(u);
   const d = isIsoDate(date) ? date : today();
   const e = ex(it.exId); const L = initLog('p' + dayIdx + '_' + itemIdx, u, it.exId, it, dayIdx, d);
@@ -481,9 +536,10 @@ function logScreen(u, e, L, o) {
   if (cardio) {
     table = `<div class="grid2"><label class="field"><span>${t('durationMin')}</span><input class="input" inputmode="decimal" data-in="logField" data-k="dur" value="${esc(inNum(L.dur))}"></label><label class="field"><span>${t('distanceKm')}</span><input class="input" inputmode="decimal" data-in="logField" data-k="dist" value="${esc(inNum(L.dist))}"></label></div>`;
   } else {
-    table = `<table class="sets"><thead><tr><th>#</th><th>${tm ? t('seconds') : t('reps')}</th>${bw || tm ? '' : '<th>' + t('kg') + '</th>'}<th>✓</th></tr></thead><tbody>
-      ${L.sets.map((s, i) => `<tr class="${s.done ? 'done' : ''}"><td>${i + 1}</td><td><input class="input" inputmode="numeric" data-in="setField" data-i="${i}" data-k="reps" value="${esc(s.reps)}"></td>${bw || tm ? '' : `<td><input class="input" inputmode="decimal" data-in="setField" data-i="${i}" data-k="kg" value="${esc(inNum(s.kg))}"></td>`}<td><button class="check${s.done ? ' on' : ''}" data-act="setDone" data-i="${i}" aria-label="ok">${ic('check', 'sm')}</button></td></tr>`).join('')}
+    table = `<table class="sets"><thead><tr><th>#</th><th>${tm ? t('seconds') : t('reps')}</th>${tm ? '' : '<th>' + (bw ? t('addKgShort') : t('kg')) + '</th>'}<th>✓</th></tr></thead><tbody>
+      ${L.sets.map((s, i) => `<tr class="${s.done ? 'done' : ''}"><td>${i + 1}</td><td><input class="input" inputmode="numeric" data-in="setField" data-i="${i}" data-k="reps" value="${esc(s.reps)}"></td>${tm ? '' : `<td><input class="input" inputmode="decimal" data-in="setField" data-i="${i}" data-k="kg" value="${esc(inNum(s.kg))}"${bw ? ' placeholder="0"' : ''}></td>`}<td><button class="check${s.done ? ' on' : ''}" data-act="setDone" data-i="${i}" aria-label="ok">${ic('check', 'sm')}</button></td></tr>`).join('')}
     </tbody></table>
+    ${bw ? `<p class="tiny muted" style="margin:8px 2px 0">${t('addKgHint')}</p>` : ''}
     <div class="row" style="margin-top:6px"><button class="btn sm ghost" data-act="addSet">${ic('plus', 'sm')} ${t('addSet')}</button>${L.sets.length > 1 ? `<button class="btn sm line" data-act="delSet">${ic('minus', 'sm')}</button>` : ''}</div>`;
   }
   const tmr = UI.timer, isToday = L.date === today(), future = L.date > today();
@@ -547,10 +603,10 @@ A.saveLog = () => {
   let msg = t('saved');
   if (L.dayIdx != null) {
     UI.wDate = entry.date; UI.workTab = 'program';
-    const day = u.program.days[L.dayIdx];
+    const day = prog(u).days[L.dayIdx];
     if (day && day.items.length && day.items.every((it) => logFor(u, entry.date, L.dayIdx, it.exId))) msg = t('workoutDone');
   } else UI.wDate = entry.date; // own exercise: back to the day it was added to
-  if (L.dayIdx == null && u.program && u.program.days.length) UI.workTab = 'program';
+  if (L.dayIdx == null && prog(u).days.length) UI.workTab = 'program';
   toast(msg);
   go('#/workout');
 };
@@ -558,14 +614,14 @@ function historyTab(u) {
   const ws = u.workouts.filter((w) => w.date <= today()).slice().sort((a, b) => (a.date < b.date ? 1 : -1));
   if (!ws.length) return `<div class="card"><div class="empty"><div class="ic">${ic('dumbbell')}</div><h3>${t('noHistory')}</h3><p class="small">${t('noHistorySub')}</p><button class="btn" data-act="openCatalog">${ic('plus', 'sm')} ${t('addActivity')}</button></div></div>`;
   const by = {}; ws.forEach((w) => { (by[w.date] = by[w.date] || []).push(w); });
-  return Object.keys(by).slice(0, 30).map((d) => { const pi = by[d].find((w) => w.dayIdx != null && u.program.days[w.dayIdx]); return `<div class="card"><div class="row between" style="margin-bottom:4px"><div class="label">${esc(fmtDate(d, { wd: true }))}</div>${pi ? `<span class="tiny muted">${esc(dayTitle(u.program.days[pi.dayIdx], pi.dayIdx))}</span>` : ''}</div>${by[d].map((w) => { const e = ex(w.exId); return `<div class="ex-row" data-act="go" data-to="${logLink(u, w)}">${exImg(e)}<div class="grow"><div class="ex-name">${esc(exName(e))}</div><div class="set-chips">${setChips(w)}</div>${w.comment ? `<div class="tiny faint" style="margin-top:4px">“${esc(w.comment)}”</div>` : ''}</div>${ic('chev')}</div>`; }).join('')}</div>`; }).join('');
+  return Object.keys(by).slice(0, 30).map((d) => { const pi = by[d].find((w) => w.dayIdx != null && prog(u).days[w.dayIdx]); return `<div class="card"><div class="row between" style="margin-bottom:4px"><div class="label">${esc(fmtDate(d, { wd: true }))}</div>${pi ? `<span class="tiny muted">${esc(dayTitle(prog(u).days[pi.dayIdx], pi.dayIdx))}</span>` : ''}</div>${by[d].map((w) => { const e = ex(w.exId); return `<div class="ex-row" data-act="go" data-to="${logLink(u, w)}">${exImg(e)}<div class="grow"><div class="ex-name">${esc(exName(e))}</div><div class="set-chips">${setChips(w)}</div>${w.comment ? `<div class="tiny faint" style="margin-top:4px">“${esc(w.comment)}”</div>` : ''}</div>${ic('chev')}</div>`; }).join('')}</div>`; }).join('');
 }
 function workSummary(w) {
   const e = ex(w.exId) || {};
   if (e.cat === 'cardio') return [w.dur ? fmtS(w.dur) + ' ' + t('minShort') : '', w.dist ? fmtS(w.dist, 2) + ' ' + t('km') : ''].filter(Boolean).join(' · ');
   if (e.cat === 'time') return w.sets.length + ' × ' + w.sets.map((s) => s.reps).join('/') + ' ' + t('secShort');
   const kg = Math.max.apply(null, w.sets.map((s) => s.kg || 0));
-  return w.sets.length + ' ' + plural(w.sets.length, 'setPl') + ' · ' + w.sets.map((s) => s.reps).join(',') + (kg ? ' · ' + fmtS(kg, 2) + ' ' + t('kg') : '') + (w.feel ? ' · ' + t(w.feel) : '');
+  return w.sets.length + ' ' + plural(w.sets.length, 'setPl') + ' · ' + w.sets.map((s) => s.reps).join(',') + (kg ? ' · ' + (e.cat === 'bodyweight' ? '+' : '') + fmtS(kg, 2) + ' ' + t('kg') : '') + (w.feel ? ' · ' + t(w.feel) : '');
 }
 function progressTab(u) {
   const ids = Array.from(new Set(u.workouts.filter((w) => w.date <= today() && (w.sets || []).some((s) => s.kg > 0)).map((w) => w.exId)));
@@ -985,7 +1041,7 @@ function formCheckCard(u) {
 }
 A.fcNew = () => {
   const u = me();
-  const mine = []; (u.program.days || []).forEach((d) => d.items.forEach((it) => { if (!mine.includes(it.exId)) mine.push(it.exId); }));
+  const mine = []; (prog(u).days || []).forEach((d) => d.items.forEach((it) => { if (!mine.includes(it.exId)) mine.push(it.exId); }));
   const opts = (mine.length ? `<optgroup label="${esc(t('fcFromProgram'))}">${mine.map((id) => `<option value="${id}">${esc(exName(ex(id)))}</option>`).join('')}</optgroup>` : '') + exOptions(mine[0] || 'squat');
   openSheet(`<h2 style="margin-bottom:4px">${t('fcNew')}</h2><p class="small muted" style="margin:0 0 12px">${t('fcSub')}</p>
     <label class="field"><span>${t('fcExercise')}</span><select class="input" id="fc-ex">${opts}</select></label>

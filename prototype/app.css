@@ -506,3 +506,109 @@ html[data-theme="dark"] .wsum.all .wstats div { background: rgba(14, 28, 24, .08
 .diary-meal { margin-top: 10px; }
 .diary-meal .food-row { padding-left: 4px; }
 .num.over { color: var(--bad, #b5523b); }
+
+/* ---------- white refresh (2026-12-09): light theme mixes white surfaces into the sage palette ----------
+   White: cards, sheets, inputs, lists. Green stays as the accent: today card, week calendar, coach advice, page wash. */
+html:not([data-theme="dark"]) {
+  --bg-a: #ffffff; --bg-b: #f1f6f3; --bg-c: #d9e6df; --bg-d: #aac2b7;
+  --glass: rgba(255, 255, 255, .82); --glass-2: #ffffff; --glass-in: #ffffff;
+  --line: rgba(14, 28, 24, .075); --line-2: rgba(14, 28, 24, .07);
+  --mint: #e6f0ea; --mint-2: #d3e4da; --mint-line: rgba(47, 107, 82, .16);
+  --shadow: 0 14px 34px -20px rgba(14, 28, 24, .28), 0 1px 3px rgba(14, 28, 24, .05);
+}
+html:not([data-theme="dark"]) body {
+  background-image:
+    radial-gradient(70% 38% at 90% 0%, rgba(207, 226, 215, .7), transparent 70%),
+    radial-gradient(55% 30% at 0% 55%, rgba(220, 234, 226, .55), transparent 70%),
+    linear-gradient(180deg, var(--bg-a) 0%, var(--bg-b) 45%, var(--bg-c) 82%, var(--bg-d) 100%);
+}
+html:not([data-theme="dark"]) .card { backdrop-filter: none; -webkit-backdrop-filter: none; }
+html:not([data-theme="dark"]) .sheet { background: #fff; background-image: none; }
+/* green accent sections */
+html:not([data-theme="dark"]) .today-card,
+html:not([data-theme="dark"]) .card.cal,
+html:not([data-theme="dark"]) .card.tint { background: linear-gradient(160deg, var(--mint) 0%, var(--mint-2) 100%); border-color: var(--mint-line); }
+html:not([data-theme="dark"]) .cal .week .d { background: rgba(255, 255, 255, .75); }
+html:not([data-theme="dark"]) .cal .week .d.sel { background: var(--btn); }
+html:not([data-theme="dark"]) .seg { background: var(--mint); border-color: var(--mint-line); }
+html:not([data-theme="dark"]) .chip:not(.on) { background: #fff; }
+html:not([data-theme="dark"]) .thumb { background: #fff; }
+html:not([data-theme="dark"]) .input:focus { border-color: var(--good); }
+html:not([data-theme="dark"]) .empty .ic { background: var(--mint); border-color: var(--mint-line); color: var(--good); }
+
+/* ---------- exercise animations (js/moves.js): one stick-figure style for every exercise ---------- */
+.thumb.exa-wrap { padding: 3px; overflow: hidden; }
+.thumb.lg.exa-wrap { padding: 10px; }
+.exa { width: 100%; height: 100%; display: block; color: var(--forest-2); }
+html[data-theme="dark"] .exa { color: var(--ivory); }
+.exa path { fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; }
+.exa .exa-far { opacity: .38; }
+.exa .exa-eq { stroke: var(--amber-2); }
+.exa .exa-prop { stroke: var(--faint); opacity: .75; }
+.exa .exa-floor { stroke: var(--faint); opacity: .45; }
+.exa .exa-head { fill: currentColor; }
+
+/* ---------- phone-app feel (2026-12-09) ---------- */
+html { touch-action: manipulation; -webkit-text-size-adjust: 100%; } /* no double-tap zoom */
+button, .nav, .chip, .seg, .tabs, .btn, .thumb, .exa, img { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+@media (display-mode: standalone) { body { overscroll-behavior-y: none; } }
+.btn:active, button.check:active, .chip:active, .nav button:active { transform: scale(.97); }
+.swipe-back { position: fixed; left: 0; top: 50%; z-index: 80; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center;
+  background: var(--glass-2, #fff); color: var(--forest-2); box-shadow: 0 6px 18px -6px rgba(0,0,0,.3); transform: translate(-44px, -50%); opacity: 0; pointer-events: none; transition: background .15s; }
+.swipe-back span { font-size: 26px; line-height: 1; margin-top: -3px; font-weight: 700; }
+.swipe-back.ready { background: var(--forest-2); color: #fff; }
+.ptr { position: fixed; left: 50%; top: calc(env(safe-area-inset-top) + 8px); z-index: 80; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center;
+  background: var(--glass-2, #fff); box-shadow: 0 6px 18px -6px rgba(0,0,0,.3); transform: translate(-50%, -40px); opacity: 0; pointer-events: none; }
+.ptr span { width: 16px; height: 16px; border-radius: 50%; border: 2.5px solid var(--forest-2); border-top-color: transparent; }
+.ptr.ready span { border-color: var(--forest-2); border-top-color: transparent; border-width: 3px; }
+.ptr.spin { transition: transform .2s; opacity: 1; }
+.ptr.spin span { animation: ptr-spin .7s linear infinite; }
+@keyframes ptr-spin { to { transform: rotate(360deg); } }
+.sheet .grab { padding: 8px 0; background-clip: content-box; box-sizing: content-box; margin-top: -6px; }
+
+/* ---------- own program (users without a coach) ---------- */
+.prog-label { margin: 0 2px 10px; align-items: center; }
+.prog-label .label { display: inline-flex; align-items: center; gap: 6px; }
+.myprog-setup { text-align: center; padding: 26px 20px 20px; }
+.myprog-setup .ic-badge { margin: 0 auto; }
+.myprog-week { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+@media (min-width: 560px) { .myprog-week { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.myprog-day .input.grow { min-width: 0; }
+.myprog-it { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-top: 1px solid var(--line); }
+.myprog-it:first-of-type { border-top: 0; }
+.myprog-it .thumb { flex: none; }
+.link-plain { background: none; border: 0; padding: 0; font: inherit; color: inherit; text-align: left; cursor: pointer; display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.myprog-nums { display: flex; align-items: center; gap: 5px; margin-top: 6px; }
+.myprog-nums .input { width: 46px; min-height: 34px; padding: 5px 6px; text-align: center; font-size: 15px; }
+.myprog-day .btn.sm.ghost { margin-top: 8px; }
+
+/* ---------- admin: student log as a spreadsheet ---------- */
+.dt-bar { gap: 10px; flex-wrap: wrap; margin-bottom: 10px; align-items: center; }
+.dt-bar .seg { min-width: 220px; }
+.dt-wrap { overflow: auto; max-height: 72vh; border: 1px solid var(--line); border-radius: 14px; background: var(--glass-2, #fff); -webkit-overflow-scrolling: touch; }
+table.dt { border-collapse: separate; border-spacing: 0; font-size: 12.5px; min-width: 1180px; width: 100%; }
+table.dt th, table.dt td { padding: 7px 9px; border-bottom: 1px solid var(--line); border-right: 1px solid var(--line); vertical-align: top; text-align: left; }
+table.dt thead th { position: sticky; top: 0; z-index: 2; background: var(--mint, #e6f0ea); font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); white-space: nowrap; }
+html[data-theme="dark"] table.dt thead th { background: #1b2c27; }
+table.dt .dt-d { position: sticky; left: 0; z-index: 1; background: var(--glass-2, #fff); min-width: 78px; white-space: nowrap; }
+html[data-theme="dark"] table.dt .dt-d { background: #14231f; }
+table.dt thead .dt-d { z-index: 3; background: var(--mint, #e6f0ea); }
+table.dt .dt-d b { display: block; font-size: 13px; }
+table.dt .dt-d span { font-size: 11px; color: var(--muted); font-weight: 500; }
+table.dt td.num { white-space: nowrap; text-align: right; }
+table.dt .dt-kc b { font-size: 13px; }
+table.dt .dt-kc span { color: var(--muted); font-size: 11px; }
+table.dt .dt-kc.over b { color: #c0392b; }
+table.dt .dt-kc.under b { color: #b7791f; }
+table.dt .dt-kc.ok b { color: var(--forest-2); }
+table.dt .dt-meal { min-width: 150px; max-width: 220px; }
+table.dt .dt-work { min-width: 230px; }
+table.dt .dt-k { font-size: 11px; color: var(--muted); margin-bottom: 2px; }
+table.dt .dt-it { line-height: 1.35; margin: 1px 0; }
+table.dt .dt-it .num { color: var(--muted); white-space: nowrap; }
+table.dt .dt-m { font-style: normal; font-size: 10px; font-weight: 700; padding: 0 4px; border-radius: 4px; background: var(--mint-2, #d3e4da); color: var(--forest-2); }
+table.dt .dt-f { font-style: normal; font-size: 10px; padding: 0 5px; border-radius: 6px; background: var(--mint, #e6f0ea); }
+table.dt .dt-f.hard { background: #f8dcd8; color: #a33; }
+table.dt tr.empty td, table.dt tr.empty th { background-image: linear-gradient(rgba(0,0,0,.025), rgba(0,0,0,.025)); }
+table.dt tr.wk th, table.dt tr.wk td { border-bottom: 2px solid var(--mint-line, var(--line-2)); }
+table.dt tbody tr:hover td { background-color: rgba(46, 125, 90, .05); }

@@ -6,14 +6,17 @@ function parseHash() {
   const parts = h.split('/').filter(Boolean);
   return { name: parts[0] || 'home', args: parts.slice(1) };
 }
-function go(h) { if (location.hash === h) render(); else location.hash = h; }
+function go(h) {
+  if (SHEET_H.skipPop) { SHEET_H.after = () => go(h); return; } // a closing sheet is still stepping back in history: navigate after it
+  if (location.hash === h) render(); else location.hash = h;
+}
 const mq = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
 function applyTheme() {
   const p = S.prefs.theme;
   const dark = p === 'dark' || (p === 'system' && mq && mq.matches);
   document.documentElement.dataset.theme = dark ? 'dark' : 'light';
   document.documentElement.lang = lang();
-  const meta = $('meta[name="theme-color"]'); if (meta) meta.content = dark ? '#0f1d19' : '#cfd9d4';
+  const meta = $('meta[name="theme-color"]'); if (meta) meta.content = dark ? '#0f1d19' : '#ffffff';
 }
 const NAV = [['home', 'home', 'nav_home'], ['workout', 'dumbbell', 'nav_workout'], ['food', 'apple', 'nav_food'], ['checkin', 'clip', 'nav_checkin'], ['profile', 'user', 'nav_profile']];
 const TAB_OF = { home: 'home', bell: 'home', workout: 'workout', log: 'workout', flog: 'workout', food: 'food', checkin: 'checkin', profile: 'profile', chat: 'profile' };
@@ -136,7 +139,7 @@ function render() {
     switch (r.name) {
       case 'bell': html = scrBell(u); break;
       case 'chat': html = scrChat(u); break;
-      case 'workout': html = r.args[0] === 'day' ? scrDay(u) : scrWorkout(u); break;
+      case 'workout': html = r.args[0] === 'day' ? scrDay(u) : r.args[0] === 'edit' && !isStudent(u) ? scrMyProg(u) : scrWorkout(u); break;
       case 'log': html = scrLog(u, Number(r.args[0]), Number(r.args[1]), r.args[2]); break;
       case 'flog': html = scrFreeLog(u, r.args[0], r.args[1]); break;
       case 'food': html = scrFood(u); break;
@@ -153,12 +156,20 @@ function render() {
   }
   const key = location.hash + '|' + (S.session ? (S.session.admin ? 'a' : S.session.userId) : '-');
   if (key !== lastRoute) {
-    if (r.name !== 'chat') window.scrollTo(0, 0);
+    if (r.name !== 'chat') window.scrollTo(0, NAVY.restore || 0);
+    NAVY.restore = null;
     const v = view.firstElementChild; if (v) v.classList.add('enter');
     lastRoute = key;
   }
 }
-window.addEventListener('hashchange', () => { closeSheet(true); render(); beOnRoute(); });
+/* going back returns to where the page was scrolled (a small stack of visited routes) */
+const NAVY = { stack: [{ h: location.hash, y: 0 }], restore: null };
+window.addEventListener('hashchange', () => {
+  const st = NAVY.stack, to = location.hash;
+  st[st.length - 1].y = window.scrollY;
+  if (st.length > 1 && st[st.length - 2].h === to) { st.pop(); NAVY.restore = st[st.length - 1].y; } else { st.push({ h: to, y: 0 }); if (st.length > 30) st.shift(); }
+  closeSheet(true); render(); beOnRoute();
+});
 if (mq && mq.addEventListener) mq.addEventListener('change', () => { if (S.prefs.theme === 'system') render(); });
 if (!BACKEND) window.addEventListener('storage', (e) => { if (e.key === STORE_KEY) { loadState(); render(); } });
 

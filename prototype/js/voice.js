@@ -83,7 +83,12 @@ function vfParse(text) {
 }
 
 /* ---------- sheet ---------- */
-function vfSupported() { return !!(window.SpeechRecognition || window.webkitSpeechRecognition); }
+/* two engines: (1) our server (records a clip, transcribes it in Azerbaijani/Russian/English — same result on every phone);
+   (2) the browser's own SpeechRecognition, used when the server is not available (offline demo, not configured) */
+let VF_SRV_OFF = false;
+function vfServer() { return typeof BE !== 'undefined' && !!BE.sb && !VF_SRV_OFF && !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia) && typeof MediaRecorder !== 'undefined'; }
+function vfSR() { return window.SpeechRecognition || window.webkitSpeechRecognition; }
+function vfSupported() { return vfServer() || !!vfSR(); }
 function vfListHtml() {
   const V = UI.vf;
   if (!V.items.length) return `<p class="small muted" style="margin:6px 0 0">${t(V.text.trim() ? 'vfNothing' : 'vfEmpty')}</p>`;
@@ -106,9 +111,8 @@ function vfHtml() {
   return `<h2 style="margin-bottom:4px">${t('vfTitle')}</h2><p class="small muted" style="margin:0 0 12px">${t('vfHint')}</p>
     ${sup ? vfPermHtml() : ''}
     <div class="vf-mic-wrap">
-      <button class="vf-mic${V.on ? ' on' : ''}" data-act="vfMic" aria-label="${esc(t('vfTap'))}"${sup ? '' : ' disabled'}>${ic('mic', 'lg')}</button>
-      <div class="small" style="font-weight:650">${sup ? t(V.on ? 'vfListening' : 'vfTap') : t('vfNoSupport')}</div>
-      ${sup ? `<div class="chips" style="justify-content:center;margin-top:8px">${Object.keys(VF_LANGS).map((l) => `<button class="chip${V.lang === l ? ' on' : ''}" data-act="vfLang" data-v="${l}">${l.toUpperCase()}</button>`).join('')}</div>` : ''}
+      <button class="vf-mic${V.on ? ' on' : ''}${V.busy ? ' busy' : ''}" data-act="vfMic" aria-label="${esc(t('vfTap'))}"${sup && !V.busy ? '' : ' disabled'}>${V.busy ? '<span class="spinner"></span>' : ic(V.on ? 'stop' : 'mic', 'lg')}</button>
+      <div class="small" style="font-weight:650">${!sup ? t('vfNoSupport') : V.busy ? t('vfBusy') : V.on ? t('vfListening') + (V.rec ? ' <span class="num" id="vf-timer">0:00</span>' : '') : t('vfTap')}</div>
     </div>
     <label class="field" style="margin-top:12px"><span>${t('vfText')}</span><textarea class="input" id="vf-text" rows="2" data-in="vfText" placeholder="${esc(t('vfTextPh'))}">${esc(V.text)}</textarea></label>
     <div class="label" style="margin:12px 0 6px">${t('meal')}</div><div class="chips" id="vf-meal" style="flex-wrap:wrap">${MEALS.map((m) => `<button class="chip${V.meal === m ? ' on' : ''}" data-act="vfMeal" data-v="${m}">${t('meal_' + m)}</button>`).join('')}</div>
@@ -137,10 +141,10 @@ function vfPermHtml() {
   if (V.err) {
     const m = (VF_ERR[V.err] || VF_ERR.other)(vfPlatform());
     return `<div class="vf-perm bad"><div class="vf-perm-ic">${ic(V.err === 'denied' ? 'lock' : 'mic', 'sm')}</div><div class="grow"><b>${m[0]}</b><div class="small">${m[1]}</div>
-      <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:8px"><button class="btn sm" data-act="vfMic">${ic('refresh', 'sm')} ${t('vfRetry')}</button><button class="btn sm ghost" data-act="vfKbd">${t('vfKbd')}</button></div>
+      <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:8px"><button class="btn sm" data-act="vfMic">${ic('refresh', 'sm')} ${t('vfRetry')}</button></div>
       <div class="tiny faint" style="margin-top:6px">${esc(V.errCode || '')}</div></div></div>`;
   }
-  if (V.on || V.perm === 'granted') return '';
+  if (V.on || V.busy || V.perm === 'granted') return '';
   return `<div class="vf-perm"><div class="vf-perm-ic">${ic('mic', 'sm')}</div><div class="grow"><b>${t('vfPermTitle')}</b><div class="small">${t('vfPermText')}</div>
       <button class="btn sm" style="margin-top:8px" data-act="vfMic">${ic('mic', 'sm')} ${t('vfPermBtn')}</button></div></div>`;
 }
@@ -156,11 +160,13 @@ function vfRefresh() { const el = $('#vf-list'); if (el) el.innerHTML = vfListHt
 function vfSetText(txt) { UI.vf.text = txt; UI.vf.items = vfParse(txt); const ta = $('#vf-text'); if (ta && ta.value !== txt) ta.value = txt; vfRefresh(); }
 A.voiceFood = (el) => {
   UI.vf = { meal: (el && el.dataset.meal) || defaultMeal(), text: '', items: [], on: false, want: false, lang: lang(), perm: 'unknown', err: null };
-  openSheet(vfHtml(), { onClose: vfStop });
+  openSheet(vfHtml(), { onClose: vfCancel });
   vfPermCheck();
 };
 let VF_REC = null;
-function vfStop() { if (UI.vf) UI.vf.want = false; if (VF_REC) { try { VF_REC.stop(); } catch (e) { /* already stopped */ } } }
+function vfStop() { if (UI.vf) UI.vf.want = false; if (VF_REC) { try { VF_REC.stop(); } catch (e) { /* already stopped */ } } if (VF_MR && VF_MR.state !== 'inactive') { try { VF_MR.stop(); } catch (e) { /* stopped */ } } }
+/* sheet closed while recording: stop and throw the clip away */
+function vfCancel() { if (UI.vf) UI.vf.cancel = true; vfStop(); }
 /* the error codes of SpeechRecognition → what we tell the user */
 async function vfFail(code) {
   const V = UI.vf; if (!V) return;
@@ -171,11 +177,71 @@ async function vfFail(code) {
   V.err = kind; V.errCode = code; vfPaint();
 }
 A.vfMic = () => {
-  const V = UI.vf, SR = window.SpeechRecognition || window.webkitSpeechRecognition; if (!V || !SR) return;
-  if (V.on || V.want) { vfStop(); V.on = false; vfPaint(); return; } // second tap = stop
-  V.err = null; V.errCode = ''; V.want = true; V.t0 = Date.now();
+  const V = UI.vf; if (!V || V.busy) return;
+  if (V.rec) { vfStop(); return; } // second tap = stop → the clip is sent
+  if (V.on || V.want) { vfStop(); V.on = false; vfPaint(); return; }
+  V.err = null; V.errCode = ''; V.cancel = false;
+  if (vfServer()) { vfRecord(); return; }
+  const SR = vfSR(); if (!SR) return;
+  V.want = true; V.t0 = Date.now();
   vfListen(SR, true); // synchronous inside the tap → the browser's permission prompt shows right away
 };
+/* ---- engine 1: record a clip → server transcription ---- */
+let VF_MR = null, VF_TICK = null;
+const VF_MAX_S = 45;
+function vfRecord() {
+  const V = UI.vf;
+  V.on = true; V.rec = true; vfPaint(); if (window.haptic) window.haptic(10);
+  // getUserMedia is called inside the tap, so the browser's Allow prompt appears right away; recording starts on Allow
+  navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } }).then((stream) => {
+    if (UI.vf !== V || !V.rec) { stream.getTracks().forEach((tr) => tr.stop()); return; }
+    const types = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/aac', 'audio/ogg;codecs=opus'];
+    const mime = types.find((m) => MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(m)) || '';
+    let mr; try { mr = mime ? new MediaRecorder(stream, { mimeType: mime }) : new MediaRecorder(stream); } catch (e) { mr = new MediaRecorder(stream); }
+    const chunks = []; VF_MR = mr;
+    mr.ondataavailable = (e) => { if (e.data && e.data.size) chunks.push(e.data); };
+    mr.onstop = () => {
+      stream.getTracks().forEach((tr) => tr.stop()); clearInterval(VF_TICK); VF_MR = null;
+      V.on = false; V.rec = false;
+      if (V.cancel || UI.vf !== V) return;
+      const blob = new Blob(chunks, { type: mr.mimeType || mime || 'audio/webm' });
+      if (blob.size < 1500 || Date.now() - V.t0 < 600) { toast(t('vfNoSpeech')); vfPaint(); return; }
+      vfSend(blob);
+    };
+    mr.start(250); V.t0 = Date.now(); if (V.perm !== 'granted') V.perm = 'granted'; vfPaint();
+    clearInterval(VF_TICK);
+    VF_TICK = setInterval(() => {
+      const sec = Math.floor((Date.now() - V.t0) / 1000), el = $('#vf-timer');
+      if (el) el.textContent = Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0');
+      if (sec >= VF_MAX_S) vfStop();
+    }, 250);
+  }).catch((e) => {
+    V.on = false; V.rec = false;
+    const n = e && e.name;
+    V.err = n === 'NotAllowedError' || n === 'SecurityError' ? 'denied' : n === 'NotFoundError' || n === 'NotReadableError' || n === 'OverconstrainedError' ? 'nomic' : 'other';
+    V.errCode = n || 'getUserMedia'; vfPaint();
+  });
+}
+function vfB64(blob) { return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1] || ''); r.onerror = rej; r.readAsDataURL(blob); }); }
+async function vfSend(blob) {
+  const V = UI.vf; V.busy = true; vfPaint();
+  try {
+    const audio = await vfB64(blob);
+    const { data, error } = await BE.sb.functions.invoke('transcribe', { body: { audio, mime: blob.type, lang: V.lang } });
+    if (error) {
+      let st = 0, msg = ''; try { st = error.context && error.context.status; const j = await error.context.json(); msg = j && j.error; } catch (e) { /* no body */ }
+      if (st === 503 || msg === 'not_configured') { VF_SRV_OFF = true; throw Object.assign(new Error('not_configured'), { code: 'server-off' }); }
+      throw Object.assign(new Error(msg || String(error.message || error)), { code: st ? 'server-' + st : 'network' });
+    }
+    const txt = String((data && data.text) || '').trim();
+    if (!txt) toast(t('vfNoSpeech'));
+    else { const base = V.text.trim().replace(/[,\s]+$/, ''); vfSetText((base ? base + ', ' : '') + txt); }
+  } catch (e) {
+    V.err = e && e.code === 'network' ? 'net' : 'other'; V.errCode = (e && e.code) || 'server';
+    if (e && e.code === 'server-off') { V.err = null; toast(vfSR() ? t('vfTryAgain') : t('vfErr'), 'err'); }
+  } finally { V.busy = false; if (UI.vf === V) vfPaint(); }
+}
+/* ---- engine 2: the browser's own recognition ---- */
 function vfListen(SR, first) {
   const V = UI.vf, android = vfPlatform() === 'android', base = V.text.trim().replace(/[,\s]+$/, '');
   const rec = new SR(); VF_REC = rec;
@@ -206,8 +272,6 @@ function vfListen(SR, first) {
   } catch (e) { V.on = false; V.want = false; VF_REC = null; if (first) vfFail(e && e.name === 'NotAllowedError' ? 'not-allowed' : 'start-failed'); }
 }
 /* fallback that works everywhere: the keyboard's own dictation button */
-A.vfKbd = () => { vfStop(); const ta = $('#vf-text'); if (ta) { ta.focus(); try { ta.setSelectionRange(ta.value.length, ta.value.length); } catch (e) { /* ignore */ } } toast(t('vfKbdHint')); };
-A.vfLang = (el) => { UI.vf.lang = el.dataset.v; UI.vf.err = null; vfStop(); UI.vf.on = false; setSheet(vfHtml()); };
 A.vfMeal = (el) => { UI.vf.meal = el.dataset.v; $$('#vf-meal .chip').forEach((b) => b.classList.toggle('on', b === el)); };
 let VF_T = null;
 IN.vfText = (el) => { UI.vf.text = el.value; clearTimeout(VF_T); VF_T = setTimeout(() => { UI.vf.items = vfParse(UI.vf.text); vfRefresh(); }, 350); };

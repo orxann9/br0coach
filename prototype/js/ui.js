@@ -50,6 +50,7 @@ const ICONS = {
   moonSleep: '<path d="M19.5 14.5A8 8 0 0 1 9.5 4.5a8 8 0 1 0 10 10Z"/>',
   image: '<rect x="3.5" y="5" width="17" height="14" rx="2.5"/><circle cx="9" cy="10" r="1.6"/><path d="m4 17 5-4.5 4 3.5 2.5-2 4.5 3.5"/>',
   send: '<path d="M4.5 12 20 4.5 15.5 20l-3-6.5Z"/><path d="m12.5 13.5 7.5-9"/>',
+  stop: '<rect x="6.5" y="6.5" width="11" height="11" rx="2.5" fill="currentColor" stroke="none"/>',
   eyeView: '<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="3"/>'
 };
 function logoMark(size) { return '<span class="mark" style="width:' + size + 'px;height:' + size + 'px"><img class="mk-l" src="assets/mark-forest.svg" alt="br0coach"><img class="mk-d" src="assets/mark-ivory.svg" alt="br0coach"></span>'; }

@@ -339,9 +339,9 @@
   function line(a, b) { return 'M' + pt(a) + 'L' + pt(b); }
   var CACHE = {}, STEPS = 9, HOLD = 2, CYC = /^(walk|run|treadmill|treadmill_walk|stairs|rope|battle|sled|farmers|mountain)$/;
   function easeIO(x) { return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; }
-  function build(id, eqOverride, propOverride, still) {
+  function build(id, eqOverride, propOverride, still, wantData) {
     var mv = MOVES[id] || MOVES.stand, key = id + '|' + (eqOverride == null ? '' : eqOverride) + '|' + (propOverride || '') + (still ? '|s' : '');
-    if (CACHE[key]) return CACHE[key];
+    if (CACHE[key] && !wantData) return CACHE[key];
     var eq = eqOverride != null ? eqOverride : (mv.eq || ''), n = mv.frames.length, closed = mv.closed !== false, samples = [], i, s, h;
     // strength moves: ease in-out with a short hold at each end; cyclic cardio moves flow without holds
     var cyc = mv.bike || mv.ellip || CYC.test(id), segs = closed ? n : n - 1, steps = mv.bike || mv.ellip ? 6 : cyc ? 7 : STEPS, hold = cyc ? 0 : HOLD;
@@ -367,6 +367,8 @@
     if (floorY != null) grow([bx[0], floorY + 2], 0);
     var w = bx[2] - bx[0], hh = bx[3] - bx[1], sc = Math.min(88 / w, 88 / hh, 1.25), tx = 50 - (bx[0] + w / 2) * sc, ty = 50 - (bx[1] + hh / 2) * sc;
     var dur = (cyc ? (mv.dur || 2) : (mv.dur || 2) * 1.25).toFixed(2) + 's';
+    // raw data for the 3D renderer (tools/anim3d): every sampled frame's joints, equipment, props, floor, timing, worked muscles
+    if (wantData) return { mv: mv, J: J0, eq: eq, prop: prop || '', propD: propD, floorY: floorY, dur: parseFloat(dur), cyc: !!cyc, mus: MUS[id] != null ? MUS[id] : '', L: L };
     function anim(attr, vals) { return still || vals.length < 2 ? '' : '<animate attributeName="' + attr + '" dur="' + dur + '" repeatCount="indefinite" values="' + vals.join(';') + '"/>'; }
     function pathEl(d, attrs) { return '<path ' + attrs + ' d="' + d[0] + '">' + anim('d', d) + '</path>'; }
     function strokePair(G, outC, fillC) {
@@ -468,7 +470,16 @@
   var reduce = false;
   try { reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (err) { /* no matchMedia */ }
   function spec(e) { var m = (e && MAP[e.id]) || (e ? guess(e) : ['stand']); return [m[0], m[1] === undefined ? null : m[1], m[2] || '']; }
-  window.exAnim = function (e) { var m = spec(e); return build(m[0], m[1], m[2], reduce); };
+  /* 3D renders (tools/anim3d → anim/*.webp): one sprite sheet per movement, stepped through with CSS. */
+  function name3d(m) { return (m[0] + (m[1] != null ? '.e-' + (m[1] || 'none') : '') + (m[2] ? '.p-' + m[2] : '')).replace(/[^a-zA-Z0-9_.-]+/g, '_'); }
+  function sprite(m) {
+    var A3 = window.ANIM3D, k = name3d(m), d = A3 && A3[k]; if (!d) return '';
+    var n = d.n, x = (-100 * (n - 1) / n).toFixed(4) + '%', still = (-100 * Math.floor(n * 0.45) / n).toFixed(4) + '%';
+    var st = reduce ? 'transform:translateX(' + still + ');animation:none' : 'animation-duration:' + d.d + 's;animation-timing-function:steps(' + (n - 1) + ')';
+    return '<div class="ex3d" style="--x:' + x + '"><img src="anim/' + k + '.webp?v=' + (window.ANIM3D_V || 1) + '" alt="" loading="lazy" decoding="async" draggable="false" style="width:' + n * 100 + '%;' + st + '"></div>';
+  }
+  window.exAnim = function (e) { var m = spec(e); return sprite(m) || build(m[0], m[1], m[2], reduce); };
+
   /* list thumbnails: a still picture that starts moving only while it is on screen (keeps long lists light) */
   var io = !reduce && 'IntersectionObserver' in window ? new IntersectionObserver(function (ents) {
     ents.forEach(function (en) {
@@ -484,8 +495,8 @@
   }
   if (io) new MutationObserver(function () { if (!scanQ) { scanQ = true; setTimeout(scan, 40); } }).observe(document.documentElement, { childList: true, subtree: true });
   window.exAnimLazy = function (e) {
-    var m = spec(e); if (!io) return window.exAnim(e);
+    var m = spec(e), sp = sprite(m); if (sp) return sp; if (!io) return window.exAnim(e);
     return '<span class="exa-lazy" data-m="' + m[0] + '" data-q="' + (m[1] == null ? '~' : m[1]) + '" data-p="' + m[2] + '">' + build(m[0], m[1], m[2], true) + '</span>';
   };
-  window.EX_MOVES = { MOVES: MOVES, MAP: MAP, build: build };
+  window.EX_MOVES = { MOVES: MOVES, MAP: MAP, build: build, spec: spec, data: function (id, eq, prop) { return build(id, eq, prop, false, true); } };
 })();

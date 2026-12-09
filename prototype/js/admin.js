@@ -1,7 +1,7 @@
 /* br0coach — admin (coach) panel + demo seed */
 'use strict';
 
-const AD = { tab: 'students', q: '', utab: 'profile', menuDay: 0, bc: { text: '', img: null, aud: 'all', user: '', promo: false, days: 7 }, payDate: null, payMethod: 'card' };
+const AD = { tab: 'students', q: '', sort: 'status', utab: 'review', menuDay: 0, bc: { text: '', img: null, aud: 'all', user: '', promo: false, days: 7 }, payDate: null, payMethod: 'card' };
 
 function renderAdmin(args) {
   if (args[0] === 'u' && getUser(args[1])) return admUser(getUser(args[1]));
@@ -34,19 +34,23 @@ function admStudents() {
   const hiddenN = S.users.filter((u) => u.hidden).length;
   const users = S.users.filter((u) => (AD.showHidden ? u.hidden : !u.hidden)).filter((u) => !q ||normSearch([fullName(u), u.id, u.phone || '', u.email || ''].join(' ')).includes(q))
     .sort((a, b) => order[status(a)] - order[status(b)] || fullName(a).localeCompare(fullName(b)));
+  const comp = {}; users.forEach((u) => { comp[u.id] = isStudent(u) ? compliance(u) : null; });
+  if (AD.sort === 'comp') users.sort((a, b) => (comp[a.id] == null ? 2 : comp[a.id]) - (comp[b.id] == null ? 2 : comp[b.id]));
+  const compPill = (u) => { const v = comp[u.id]; if (v == null) return '<span class="faint">—</span>'; const p2 = Math.round(v * 100); return '<span class="cpill ' + (p2 >= 80 ? 'hi' : p2 >= 55 ? 'mid' : 'lo') + '">' + p2 + '%</span>'; };
   const unreadCi = (u) => u.checkins.some((c) => c.status === 'pending' && c.date <= today());
   const newFc = (u) => (u.formChecks || []).some((x) => !x.reply);
   const tpls = S.templates || [];
   const tplCard = `<div class="card row between" style="flex-wrap:wrap;gap:10px"><div class="row" style="gap:12px"><div class="ic-sq">${ic('clip', 'sm')}</div><div><h3>${t('a_templates')} · ${tpls.length}</h3><div class="small muted">${t('tplSub')}</div></div></div>
     <div class="row" style="gap:8px"><button class="btn sm ghost" data-act="admTab" data-v="templates">${t('tplOpenLib')}</button><button class="btn sm" data-act="tplNewHome">${ic('plus', 'sm')} ${t('tplNew')}</button></div></div>`;
   return `${pwRequestsCard()}${tplCard}${reqs.length ? `<div class="card"><div class="card-h"><h3>${t('a_requests')} <span class="pill warn">${reqs.length}</span></h3></div>${reqs.map((r) => { const u = getUser(r.userId); return `<div class="list-item" style="flex-wrap:wrap"><div class="avatar sm">${esc(initials(u))}</div><div class="grow" style="min-width:160px"><b>${esc(fullName(u))}</b> <span class="tiny faint">${u.id}</span><div class="small muted">${esc(contactOf(u))} · ${esc(fmtDate(r.at))}</div></div><button class="btn sm" data-act="reqApprove" data-id="${r.id}">${t('approve')}</button><button class="btn sm line" data-act="reqReject" data-id="${r.id}">${t('reject')}</button></div>`; }).join('')}</div>` : ''}
-    <div class="card"><div class="row between wrap" style="margin-bottom:10px"><div class="row" style="gap:8px;flex-wrap:wrap"><h3>${t(AD.showHidden ? 'hiddenStudents' : 'a_students')} · ${users.length}</h3>${AD.showHidden ? `<button class="btn sm ghost" data-act="hiddenClose">${ic('back', 'sm')} ${t('a_students')}</button>` : hiddenN ? `<button class="btn sm line" data-act="hiddenOpen">${ic('lock', 'sm')} ${t('hiddenStudents')} · ${hiddenN}</button>` : ''}</div><div class="input-wrap" style="max-width:320px;flex:1"><input class="input" id="adm-q" data-in="admSearch" placeholder="${esc(t('a_search'))}" value="${esc(AD.q)}"><span class="suffix-btn">${ic('search')}</span></div></div>
-      ${users.length ? `<div class="adm-table"><table class="tbl"><thead><tr><th>${t('name')}</th><th>ID</th><th>${t('status')}</th><th>${t('lastCi')}</th><th>${t('lastWo')}</th><th>${t('contact')}</th></tr></thead><tbody>
-        ${users.map((u) => `<tr class="tap" data-act="go" data-to="#/admin/u/${u.id}"><td><div class="row"><div class="avatar sm">${esc(initials(u))}</div><b>${esc(fullName(u))}</b>${unreadCi(u) ? ' <span class="pill warn">' + t('ciNew') + '</span>' : ''}${newFc(u) ? ' <span class="pill warn">' + t('fcNewPill') + '</span>' : ''}</div></td><td class="small">${u.id}</td><td>${statusPill(status(u))}</td><td class="small">${esc(fmtDate(lastCheckin(u)))}</td><td class="small">${esc(fmtDate(lastWorkout(u)))}</td><td class="small muted">${esc(contactOf(u))}</td></tr>`).join('')}
+    <div class="card"><div class="row between wrap" style="margin-bottom:10px"><div class="row" style="gap:8px;flex-wrap:wrap"><h3>${t(AD.showHidden ? 'hiddenStudents' : 'a_students')} · ${users.length}</h3><div class="seg sm"><button class="${AD.sort !== 'comp' ? 'on' : ''}" data-act="admSort" data-v="status">${t('status')}</button><button class="${AD.sort === 'comp' ? 'on' : ''}" data-act="admSort" data-v="comp">${t('rv_compliance')}</button></div>${AD.showHidden ? `<button class="btn sm ghost" data-act="hiddenClose">${ic('back', 'sm')} ${t('a_students')}</button>` : hiddenN ? `<button class="btn sm line" data-act="hiddenOpen">${ic('lock', 'sm')} ${t('hiddenStudents')} · ${hiddenN}</button>` : ''}</div><div class="input-wrap" style="max-width:320px;flex:1"><input class="input" id="adm-q" data-in="admSearch" placeholder="${esc(t('a_search'))}" value="${esc(AD.q)}"><span class="suffix-btn">${ic('search')}</span></div></div>
+      ${users.length ? `<div class="adm-table"><table class="tbl"><thead><tr><th>${t('name')}</th><th>ID</th><th>${t('status')}</th><th>${t('rv_compliance')}</th><th>${t('lastCi')}</th><th>${t('lastWo')}</th><th>${t('contact')}</th></tr></thead><tbody>
+        ${users.map((u) => `<tr class="tap" data-act="go" data-to="#/admin/u/${u.id}"><td><div class="row"><div class="avatar sm">${esc(initials(u))}</div><b>${esc(fullName(u))}</b>${unreadCi(u) ? ' <span class="pill warn">' + t('ciNew') + '</span>' : ''}${newFc(u) ? ' <span class="pill warn">' + t('fcNewPill') + '</span>' : ''}</div></td><td class="small">${u.id}</td><td>${statusPill(status(u))}</td><td>${compPill(u)}</td><td class="small">${esc(fmtDate(lastCheckin(u)))}</td><td class="small">${esc(fmtDate(lastWorkout(u)))}</td><td class="small muted">${esc(contactOf(u))}</td></tr>`).join('')}
       </tbody></table></div>
-      <div class="adm-cards">${users.map((u) => `<div class="list-item tap" data-act="go" data-to="#/admin/u/${u.id}"><div class="avatar sm">${esc(initials(u))}</div><div class="grow"><b>${esc(fullName(u))}</b> <span class="tiny faint">${u.id}</span><div class="tiny muted">${t('lastCi')}: ${esc(fmtDate(lastCheckin(u)))} · ${t('lastWo')}: ${esc(fmtDate(lastWorkout(u)))}</div></div>${statusPill(status(u))}</div>`).join('')}</div>`
+      <div class="adm-cards">${users.map((u) => `<div class="list-item tap" data-act="go" data-to="#/admin/u/${u.id}"><div class="avatar sm">${esc(initials(u))}</div><div class="grow"><b>${esc(fullName(u))}</b> <span class="tiny faint">${u.id}</span><div class="tiny muted">${t('lastCi')}: ${esc(fmtDate(lastCheckin(u)))} · ${t('lastWo')}: ${esc(fmtDate(lastWorkout(u)))}</div></div>${compPill(u)}${statusPill(status(u))}</div>`).join('')}</div>`
       : `<div class="empty"><div class="ic">${ic('users')}</div>${S.users.length ? t('nothingFound') : t('a_noUsers')}${!S.users.length && !BACKEND ? `<div style="margin-top:12px"><button class="btn" data-act="seedDemo">${t('seedDemo')}</button></div>` : ''}</div>`}</div>`;
 }
+A.admSort = (el) => { AD.sort = el.dataset.v; render(); };
 IN.admSearch = (el) => { AD.q = el.value; const pos = el.selectionStart; render(); const i = $('#adm-q'); if (i) { i.focus(); i.setSelectionRange(pos, pos); } };
 function approveUser(u) {
   u.approved = true; u.coach_id = COACH_ID; u.approvedAt = today();
@@ -66,11 +70,11 @@ A.reqReject = (el) => {
 
 /* ---------- student card ---------- */
 function admUser(u) {
-  const tabs = ['profile', 'payment', 'calories', 'program', 'menu', 'diary', 'checkins', 'form', 'log', 'chat'];
-  if (!tabs.includes(AD.utab)) AD.utab = 'profile';
+  const tabs = ['review', 'profile', 'payment', 'calories', 'insights', 'program', 'menu', 'habits', 'diary', 'checkins', 'form', 'log', 'chat'];
+  if (!tabs.includes(AD.utab)) AD.utab = 'review';
   const pendCi = u.checkins.filter((c) => c.status === 'pending' && c.date <= today()).length;
   const pendFc = (u.formChecks || []).filter((x) => !x.reply).length;
-  const body = { profile: auProfile, payment: auPayment, calories: auCalories, program: auProgram, menu: auMenu, diary: auDiary, checkins: auCheckins, form: auForm, log: auLog, chat: auChat }[AD.utab](u);
+  const body = { review: auReview, insights: auInsights, habits: auHabits, profile: auProfile, payment: auPayment, calories: auCalories, program: auProgram, menu: auMenu, diary: auDiary, checkins: auCheckins, form: auForm, log: auLog, chat: auChat }[AD.utab](u);
   return `<div class="view">${admTop()}
     <div class="subtop" style="padding-top:4px"><button class="icon-btn" data-act="go" data-to="#/admin">${ic('back')}</button><div class="avatar sm">${esc(initials(u))}</div><div class="grow"><h2>${esc(fullName(u))}</h2><div class="small muted">${u.id} · ${esc(contactOf(u))} · coach_id: ${u.coach_id || '—'}</div></div>${statusPill(status(u))}</div>
     <div class="chips scroll" style="margin:0 0 14px;padding:0">${tabs.map((k) => `<button class="chip${AD.utab === k ? ' on' : ''}" data-act="auTab" data-v="${k}">${t('au_' + k)}${k === 'checkins' && pendCi ? ' · ' + pendCi : ''}${k === 'form' && pendFc ? ' · ' + pendFc : ''}</button>`).join('')}</div>
@@ -82,6 +86,7 @@ function kv(k, v) { return `<div class="row between" style="padding:7px 0;border
 function auProfile(u) {
   const p = u.profile, m = latestMeas(u), st = status(u);
   return `<div class="adm-grid two"><div>
+    ${prefsView(u)}
     <div class="card"><div class="row between"><div><h3>${t('myStudent')}</h3><div class="small muted">${t('myStudentSub')}</div></div><button class="toggle${u.approved ? ' on' : ''}" data-act="toggleApprove"></button></div>
       ${u.approved && !(u.payments || []).length ? `<p class="small" style="margin:10px 0 0">${t('needPayment')}</p>` : ''}
       ${st === 'pending' && !u.approved ? `<p class="small" style="margin:10px 0 0">${t('hasRequest')}</p>` : ''}</div>
@@ -195,7 +200,8 @@ function daysEditor(p) {
         <input class="input" inputmode="numeric" data-ch="itSet" data-d="${i}" data-j="${j}" data-k="repMax" value="${it.repMax}" aria-label="${esc(t('repMax'))}">
         <select class="input" data-ch="itSet" data-d="${i}" data-j="${j}" data-k="region">${['upper', 'lower', 'core'].map((r) => `<option value="${r}"${it.region === r ? ' selected' : ''}>${t('reg_' + r)}</option>`).join('')}</select>
         <input class="input" inputmode="decimal" data-ch="itSet" data-d="${i}" data-j="${j}" data-k="step" value="${inNum(it.step)}" aria-label="${esc(t('step'))}">
-        <button class="icon-btn sm" data-act="delIt" data-d="${i}" data-j="${j}" aria-label="${esc(t('delete'))}">${ic('x', 'sm')}</button></div>`).join('')}
+        <button class="icon-btn sm" data-act="delIt" data-d="${i}" data-j="${j}" aria-label="${esc(t('delete'))}">${ic('x', 'sm')}</button></div>
+        <div class="prog-ex2"><label>${t('pl_rir')}<select class="input" data-ch="itSet2" data-d="${i}" data-j="${j}" data-k="rir"><option value="">—</option>${[0, 1, 2, 3, 4].map((r) => `<option value="${r}"${it.rir === r ? ' selected' : ''}>${r}</option>`).join('')}</select></label><label>${t('pl_rest')}<select class="input" data-ch="itSet2" data-d="${i}" data-j="${j}" data-k="rest"><option value="">—</option>${[45, 60, 90, 120, 150, 180, 240].map((r) => `<option value="${r}"${it.rest === r ? ' selected' : ''}>${r < 120 ? r + t('secShort') : fmtClock(r)}</option>`).join('')}</select></label><label>${t('pl_load')}<input class="input" inputmode="decimal" data-ch="itSet2" data-d="${i}" data-j="${j}" data-k="load" value="${inNum(it.load)}" placeholder="${esc(t('kg'))}"></label></div>`).join('')}
       <button class="btn sm ghost" data-act="exPick" data-d="${i}" data-j="-1">${ic('search', 'sm')} ${t('addExercise')}</button></div>`).join('')}
     <button class="btn" data-act="addDay">${ic('plus', 'sm')} ${t('addDay')}</button>`;
 }
@@ -213,6 +219,7 @@ IN.itSet = (el) => {
   }
   it[k] = num(el.value) || 0; save();
 };
+IN.itSet2 = (el) => { const it = progOf().days[Number(el.dataset.d)].items[Number(el.dataset.j)], k = el.dataset.k, v = num(el.value); if (v == null || (k === 'load' && v <= 0)) delete it[k]; else it[k] = v; save(); toast(t('saved')); };
 A.addDay = () => { const p = progOf(); p.days.push({ name: '', items: [] }); save(); render(); };
 A.delDay = (el) => { if (!confirm(t('confirmDelete'))) return; const p = progOf(), i = Number(el.dataset.d); p.days.splice(i, 1); if (p.schedule) p.schedule = p.schedule.map((x) => (x === i ? -1 : x > i ? x - 1 : x)); save(); render(); };
 /* exercise picker with search (name in en/az/ru), equipment and type filters — add a new item or replace one */
@@ -324,7 +331,7 @@ function foodOptions(sel) {
 function auMenu(u) {
   const d = AD.menuDay; const m = u.menu[d] || {}; const tg = targets(u);
   let tot = ZERO_N(); MEALS.forEach((k) => (m[k] || []).forEach((it) => { tot = addN(tot, nutr(it.fid, it.g)); }));
-  return `<div class="chips" style="margin-bottom:14px">${tArr('wdShort').map((w, i) => `<button class="chip${d === i ? ' on' : ''}" data-act="menuDay" data-v="${i}">${esc(w)}${(u.menu[i] && MEALS.some((k) => (u.menu[i][k] || []).length)) ? ' ·' : ''}</button>`).join('')}</div>
+  return `${prefsView(u)}<div class="chips" style="margin-bottom:14px">${tArr('wdShort').map((w, i) => `<button class="chip${d === i ? ' on' : ''}" data-act="menuDay" data-v="${i}">${esc(w)}${(u.menu[i] && MEALS.some((k) => (u.menu[i][k] || []).length)) ? ' ·' : ''}</button>`).join('')}</div>
     <div class="card row wrap between"><div><div class="label">${esc(tArr('weekdays')[d])}</div><div class="big num" style="font-size:26px;margin-top:4px">${fmtNum(tot.kcal)} <small>/ ${fmtNum(tg.kcal)} ${t('kcal')}</small></div><div class="small muted num">${t('pShort')} ${fmtNum(tot.p)}/${fmtNum(tg.p)} · ${t('fShort')} ${fmtNum(tot.f)}/${fmtNum(tg.f)} · ${t('cShort')} ${fmtNum(tot.c)}/${fmtNum(tg.c)} ${t('g')}</div></div>
       <div class="row wrap"><span class="small muted">${t('copyDayTo')}</span><select class="input" id="copy-to" style="width:auto;min-height:38px;padding:6px 10px"><option value="all">${t('allDays')}</option>${tArr('weekdays').map((w, i) => i === d ? '' : `<option value="${i}">${esc(w)}</option>`).join('')}</select><button class="btn sm" data-act="copyDay">${ic('copy', 'sm')} ${t('copy')}</button></div></div>
     <div class="adm-grid" style="grid-template-columns:repeat(auto-fit,minmax(320px,1fr))">${MEALS.map((k) => `<div class="card" style="margin:0"><div class="row between" style="margin-bottom:10px"><h3>${t('meal_' + k)}</h3><span class="small muted num">${fmtNum(sum((m[k] || []).map((it) => nutr(it.fid, it.g).kcal)))} ${t('kcal')}</span></div>
@@ -692,7 +699,7 @@ A.seedDemo = async () => {
       for (let s = 0; s < it.sets; s++) {
         let r = rec.reps + 1 + Math.floor(rnd() * 2) - (rnd() < 0.12 ? 2 : 0); // demo student progresses steadily
         if (rec.reason === 'first') r = it.repMin + Math.floor(rnd() * (it.repMax - it.repMin + 1));
-        sets.push({ reps: clamp(r, it.repMin - 1, it.repMax + (rec.bodyweight ? 2 : 0)), kg: rec.bodyweight ? 0 : (rec.kg || it.startKg), done: true });
+        sets.push({ reps: clamp(r, it.repMin - 1, it.repMax + (rec.bodyweight ? 2 : 0)), kg: rec.bodyweight ? 0 : (rec.kg || it.startKg), done: true, rir: clamp(Math.round(2 + (rnd() - 0.6) * 2 - s * 0.5), 0, 4) });
       }
       const feel = ['easy', 'normal', 'normal', 'hard'][Math.floor(rnd() * 4)];
       bob.workouts.push({ id: rid('w'), date: d, exId: it.exId, dayIdx: di, sets, feel, comment: rnd() < 0.12 ? comments[Math.floor(rnd() * comments.length)] : '' });
@@ -705,7 +712,7 @@ A.seedDemo = async () => {
     const d = addDays(start, off); const w = bob.weights.find((x) => x.date === d);
     const shade = ['#8fa79d', '#7f998e', '#6f8b80'][k];
     bob.checkins.push({ id: rid('c'), date: d, weight: w ? w.kg : 85, meas: ciMeas[k], photos: { front: placeholderPhoto('Front · ' + fmtNumDate(d), shade), side: placeholderPhoto('Side · ' + fmtNumDate(d), shade), back: placeholderPhoto('Back · ' + fmtNumDate(d), shade) },
-      sleep: 3 + (k % 2), hunger: 3 - (k === 2 ? 1 : 0), energy: 3 + Math.min(k, 1), comment: ['Birinci həftə çətin keçdi, axşamlar ac qalıram.', 'Yuxu yaxşılaşıb.', 'Bu həftə iki dəfə restoranda yedim.'][k],
+      sleep: 3 + (k % 2), hunger: 3 - (k === 2 ? 1 : 0), energy: 3 + Math.min(k, 1), stress: [3, 2, 2][k], pain: [2, 1, 1][k], win: ['Bütün məşqləri etdim', 'Bench-də 2.5 kq artırdım', 'Squat rekordu və 7 gün yazdım'][k], miss: ['Axşam şirniyyatı', 'Çərşənbə az yatdım', 'İki dəfə restoranda yedim'][k], q: ['', 'Kardio nə qədər olmalıdır?', 'Bayramda menyunu necə edim?'][k], comment: ['Birinci həftə çətin keçdi, axşamlar ac qalıram.', 'Yuxu yaxşılaşıb.', 'Bu həftə iki dəfə restoranda yedim.'][k],
       status: k < 2 ? 'reviewed' : 'pending', reply: k < 2 ? replies[k] : '', replyAt: k < 2 ? addDays(d, 1) : null });
     if (k < 2) bob.notes.push({ id: rid('n'), kind: 'checkin', tkey: 'nfCiReply', route: '#/checkin', date: addDays(d, 1) });
   });
@@ -724,6 +731,13 @@ A.seedDemo = async () => {
     if (rnd() < 0.6) bob.food[d] = { s: [{ id: rid('f'), fid: 'sugar', g: 10 }] };
     if (i === 3) bob.food[d] = { d: [{ id: rid('f'), fid: 'plov', g: 300 }] };
   }
+  bob.habits = [{ id: 'h1', name: 'Kreatin monohidrat', dose: '5 q' }, { id: 'h2', name: 'D3 vitamini', dose: '2000 IU' }, { id: 'h3', name: 'Maqnezium qlisinat', dose: '200 mq' }];
+  bob.habitLog = {}; bob.steps = {};
+  for (let i = 27; i >= 1; i--) { const d = addDays(td, -i); const hl = {}; bob.habits.forEach((h, j) => { if (rnd() < [0.95, 0.85, 0.9][j]) hl[h.id] = true; }); bob.habitLog[d] = hl; if (rnd() < 0.85) bob.steps[d] = Math.round(6500 + rnd() * 5500); }
+  bob.mealOut = {}; bob.mealOut[addDays(td, -2)] = { l: { k: 'swap', wd: (weekday(td) + 3) % 7, items: bob.menu[(weekday(td) + 3) % 7].l.map((x) => ({ fid: x.fid, g: x.g })) } }; bob.mealOut[addDays(td, -4)] = { s: { k: 'skip' } };
+  bob.foodPrefs = { likes: 'toyuq, qarabaşaq, qatıq, alma, plov', dislikes: 'brokoli, ətli kotlet', allergy: '', meals: 4, cook: '30', budget: 'mid', note: 'Nahar işdə olur — konteynerdə aparıram', at: addDays(start, -1) };
+  bob.exNotes = { bench: 'Tutuş: çiyindən bir ovuc geniş. Kürək sıxılı.' };
+  bob.program.days.forEach((dd) => dd.items.forEach((it, j) => { it.rir = j === 0 ? 1 : 2; it.rest = j === 0 ? 150 : 90; }));
   bob.recent = ['sugar', 'plov', 'qatiq', 'apple'];
   bob.favs = ['qatiq', 'buckwheat_cooked'];
   const ts = (d, h) => d + 'T' + String(h).padStart(2, '0') + ':15:00';

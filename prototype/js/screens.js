@@ -168,45 +168,7 @@ A.login = async () => {
 /* =================== HOME =================== */
 function simChip() { return S.simToday ? '<span class="sim-chip">' + ic('calendar', 'sm') + esc(t('simShort')) + '</span>' : ''; }
 function bellBtn(u) { const n = u.notif !== false ? unreadCount(u) : 0; return '<button class="icon-btn" data-act="go" data-to="#/bell" aria-label="' + esc(t('bell')) + '">' + ic('bell') + (n ? '<span class="dot"></span>' : '') + '</button>'; }
-function scrHome(u) {
-  const td = today(), tg = targets(u), tot = dayTotals(u, td), student = isStudent(u);
-  const bcs = feed(u).filter((i) => i.kind === 'broadcast' || i.kind === 'promo').slice(0, 6);
-  UI.carousel = Math.min(UI.carousel, Math.max(0, bcs.length - 1));
-  const left = tg.kcal - tot.kcal;
-  const week = [];
-  for (let i = 6; i >= 0; i--) { const d = addDays(td, -i); week.push({ v: dayTotals(u, d).kcal, label: tArr('wdShort')[weekday(d)], sel: i === 0 }); }
-  const mac = [['p', t('protein'), tot.p, tg.p], ['f', t('fat'), tot.f, tg.f], ['c', t('carbs'), tot.c, tg.c]];
-  let todayCard;
-  if (student || prog(u).days.length) {
-    const plan = todaysPlan(u, td), lab = t(student ? 'coachProg' : 'dayProg');
-    todayCard = plan
-      ? (() => { const dn = plan.day.items.filter((it) => logFor(u, td, plan.idx, it.exId)).length; return `<div class="card tap today-card" data-act="openDay" data-d="${td}"><div class="ic">${ic('dumbbell', 'lg')}</div><div class="grow"><div class="label">${lab}</div><h3 style="margin-top:3px">${esc(dayTitle(plan.day, plan.idx))}</h3><div class="small muted">${plan.day.items.length} ${plural(plan.day.items.length, 'exPl')}${dn ? ' · ' + t('doneOf', { a: dn, b: plan.day.items.length }) : ''}</div></div>${dn ? ring(dn / plan.day.items.length, 40) : ''}${ic('chev')}</div>`; })()
-      : `<div class="card tap today-card" data-act="openDay" data-d="${td}"><div class="ic">${ic('moon', 'lg')}</div><div class="grow"><div class="label">${lab}</div><h3 style="margin-top:3px">${t('restDay')}</h3><div class="small muted">${t('restDaySub')}</div></div>${ic('chev')}</div>`;
-  } else {
-    todayCard = `<div class="card tap today-card" data-act="go" data-to="#/workout/edit"><div class="ic">${ic('dumbbell', 'lg')}</div><div class="grow"><div class="label">${t('dayProg')}</div><h3 style="margin-top:3px">${t('myProgSet')}</h3><div class="small muted">${t('myProgSetSub')}</div></div>${ic('chev')}</div>`;
-  }
-  return `<div class="view">
-    <div class="top"><div><div class="hello">${t('hello', { name: '<b>' + esc(u.profile.first) + '</b>' })}</div><div class="date muted small">${esc(fmtDate(td, { wd: true }))}${simChip()}</div></div>${bellBtn(u)}</div>
-    ${bcs.length ? `<div class="carousel" id="bc-car">${bcs.map((b) => `<div class="card solid${bcs.length === 1 ? ' only' : ''}" data-act="readNote" data-id="${esc(b.id)}" data-to="">
-        ${b.img ? `<img class="bc-img" src="${esc(b.img)}" alt="">` : ''}
-        <div class="row between" style="margin-bottom:8px"><span class="label">${t(b.kind === 'promo' ? 'promo' : 'fromCoach')}</span>${b.unread ? '<span class="pill dark">' + t('new') + '</span>' : ''}</div>
-        <div style="font-weight:600;letter-spacing:-0.01em">${esc(b.text)}</div><div class="tiny faint" style="margin-top:8px">${esc(fmtDate(b.date))}</div></div>`).join('')}</div>
-      ${bcs.length > 1 ? `<div class="dots" id="bc-dots">${bcs.map((b, i) => '<i class="' + (i === UI.carousel ? 'on' : '') + '"></i>').join('')}</div>` : ''}` : ''}
-    <div class="card tap hero" data-act="go" data-to="#/food">
-      <div class="card-h"><div class="label">${t('calories')}</div><span class="pill ${left < 0 ? 'bad' : 'good'}">${left < 0 ? t('kcalOver', { n: fmtNum(-left) }) : t('kcalLeft', { n: fmtNum(left) })}</span></div>
-      <div class="big num">${fmtNum(tot.kcal)} <small>/ ${fmtNum(tg.kcal)} ${t('kcal')}</small></div>
-      <div class="bar amber" style="margin:14px 0 16px"><i style="width:${clamp(tot.kcal / tg.kcal * 100, 0, 100).toFixed(1)}%"></i></div>
-      <div class="macros">${mac.map((m) => `<div class="macro">${ring(m[3] ? m[2] / m[3] : 0)}<div><div class="t">${m[1]}</div><div class="v num">${fmtNum(m[2])}<span class="faint">/${fmtNum(m[3])} ${t('g')}</span></div></div></div>`).join('')}</div>
-      ${tg.coach ? `<div class="tiny muted" style="margin-top:12px">${ic('check', 'sm')} ${t('coachSet')}</div>` : ''}
-      <div class="sep"></div>
-      <div class="row between" style="margin-bottom:10px"><span class="label">${t('last7')}</span><span class="tiny muted">${t('kcal')}</span></div>
-      ${barsHtml(week)}
-    </div>
-    ${installCard()}
-    ${todayCard}
-    ${progressPanel(u)}
-  </div>`;
-}
+/* scrHome: js/home.js */
 function progressPanel(u) {
   const student = isStudent(u);
   const start = studentStart(u) || u.createdAt;
@@ -508,9 +470,10 @@ function initLog(key, u, exId, cfg, dayIdx, date) {
     const n = cfg ? Number(cfg.sets) : (prev ? prev.sets.length : 3);
     sets = [];
     const bwKg = (i) => (e && e.cat === 'bodyweight' && prev && prev.sets.length ? (prev.sets[Math.min(i, prev.sets.length - 1)].kg || '') : '');
-    for (let i = 0; i < n; i++) sets.push(rec && rec.plan && rec.plan[i] ? { reps: rec.plan[i].reps, kg: rec.plan[i].kg || bwKg(i), done: false } : { reps: rec ? rec.reps : (prev && prev.sets[i] ? prev.sets[i].reps : ''), kg: rec ? (rec.kg || bwKg(i)) : (prev && prev.sets[i] ? prev.sets[i].kg : ''), done: false });
+    const cl = cfg && Number(cfg.load) > 0 ? Number(cfg.load) : null;
+    for (let i = 0; i < n; i++) sets.push(cl ? { reps: rec && rec.plan && rec.plan[i] ? rec.plan[i].reps : (cfg.repMin || ''), kg: cl, done: false } : rec && rec.plan && rec.plan[i] ? { reps: rec.plan[i].reps, kg: rec.plan[i].kg || bwKg(i), done: false } : { reps: rec ? rec.reps : (prev && prev.sets[i] ? prev.sets[i].reps : ''), kg: rec ? (rec.kg || bwKg(i)) : (prev && prev.sets[i] ? prev.sets[i].kg : ''), done: false });
   }
-  UI.log = { key, date: td, exId, dayIdx, sets, feel: existing ? existing.feel : 'normal', comment: existing ? existing.comment || '' : '', dur: existing ? existing.dur : '', dist: existing ? existing.dist : '', existing: !!existing, cat: e ? e.cat : 'strength' };
+  UI.log = { key, date: td, exId, dayIdx, sets, feel: existing ? existing.feel : 'normal', comment: existing ? existing.comment || '' : '', dur: existing ? existing.dur : '', dist: existing ? existing.dist : '', existing: !!existing, cat: e ? e.cat : 'strength', tRir: cfg && cfg.rir != null ? cfg.rir : null, tRest: cfg && cfg.rest ? Number(cfg.rest) : null, cLoad: cfg && Number(cfg.load) > 0 ? Number(cfg.load) : null };
   return UI.log;
 }
 function scrLog(u, dayIdx, itemIdx, date) {
@@ -520,7 +483,7 @@ function scrLog(u, dayIdx, itemIdx, date) {
   const e = ex(it.exId); const L = initLog('p' + dayIdx + '_' + itemIdx, u, it.exId, it, dayIdx, d);
   const rec = recommend(u, it.exId, it, d);
   const nav = { i: itemIdx, n: day.items.length, prev: itemIdx > 0 ? '#/log/' + dayIdx + '/' + (itemIdx - 1) + '/' + d : null, next: itemIdx < day.items.length - 1 ? '#/log/' + dayIdx + '/' + (itemIdx + 1) + '/' + d : null };
-  return logScreen(u, e, L, { title: exName(e), sub: dayTitle(day, dayIdx), presc: it.sets + ' × ' + it.repMin + '–' + it.repMax, rec, back: '#/workout', nav });
+  return logScreen(u, e, L, { title: exName(e), sub: dayTitle(day, dayIdx), presc: it.sets + ' × ' + it.repMin + '–' + it.repMax + (it.rir != null ? ' @ ' + it.rir + ' RIR' : '') + (it.rest ? ' · ' + t('pl_restS') + ' ' + fmtClock(Number(it.rest)) : ''), rec, back: '#/workout', nav });
 }
 function scrFreeLog(u, exId, date) {
   const e = ex(exId); if (!e) return scrWorkout(u);
@@ -536,8 +499,10 @@ function logScreen(u, e, L, o) {
   if (cardio) {
     table = `<div class="grid2"><label class="field"><span>${t('durationMin')}</span><input class="input" inputmode="decimal" data-in="logField" data-k="dur" value="${esc(inNum(L.dur))}"></label><label class="field"><span>${t('distanceKm')}</span><input class="input" inputmode="decimal" data-in="logField" data-k="dist" value="${esc(inNum(L.dist))}"></label></div>`;
   } else {
-    table = `<table class="sets"><thead><tr><th>#</th><th>${tm ? t('seconds') : t('reps')}</th>${tm ? '' : '<th>' + (bw ? t('addKgShort') : t('kg')) + '</th>'}<th>✓</th></tr></thead><tbody>
-      ${L.sets.map((s, i) => `<tr class="${s.done ? 'done' : ''}"><td>${i + 1}</td><td><input class="input" inputmode="numeric" data-in="setField" data-i="${i}" data-k="reps" value="${esc(s.reps)}"></td>${tm ? '' : `<td><input class="input" inputmode="decimal" data-in="setField" data-i="${i}" data-k="kg" value="${esc(inNum(s.kg))}"${bw ? ' placeholder="0"' : ''}></td>`}<td><button class="check${s.done ? ' on' : ''}" data-act="setDone" data-i="${i}" aria-label="ok">${ic('check', 'sm')}</button></td></tr>`).join('')}
+    const lastS = last && last.sets ? last.sets : [];
+    const beat = (s, i) => { const ls = lastS[Math.min(i, lastS.length - 1)]; if (!s.done || !ls) return false; const k = num(s.kg) || 0, r = num(s.reps) || 0, lk = Number(ls.kg) || 0, lr = Number(ls.reps) || 0; return k > lk + 0.01 || (Math.abs(k - lk) < 0.01 && r > lr); };
+    table = `<table class="sets"><thead><tr><th>#</th><th>${tm ? t('seconds') : t('reps')}</th>${tm ? '' : '<th>' + (bw ? t('addKgShort') : t('kg')) + '</th>'}${tm ? '' : '<th>RIR</th>'}<th>✓</th></tr></thead><tbody>
+      ${L.sets.map((s, i) => `<tr class="${s.done ? 'done' : ''}"><td>${i + 1}${beat(s, i) ? '<span class="beat" title="' + esc(t('pl_beat')) + '">▲</span>' : ''}</td><td><input class="input" inputmode="numeric" data-in="setField" data-i="${i}" data-k="reps" value="${esc(s.reps)}"></td>${tm ? '' : `<td><input class="input" inputmode="decimal" data-in="setField" data-i="${i}" data-k="kg" value="${esc(inNum(s.kg))}"${bw ? ' placeholder="0"' : ''}></td>`}${tm ? '' : `<td><input class="input rir" inputmode="numeric" data-in="setField" data-i="${i}" data-k="rir" value="${esc(s.rir != null ? s.rir : '')}" placeholder="${L.tRir != null ? L.tRir : '–'}"></td>`}<td><button class="check${s.done ? ' on' : ''}" data-act="setDone" data-i="${i}" aria-label="ok">${ic('check', 'sm')}</button></td></tr>`).join('')}
     </tbody></table>
     ${bw ? `<p class="tiny muted" style="margin:8px 2px 0">${t('addKgHint')}</p>` : ''}
     <div class="row" style="margin-top:6px"><button class="btn sm ghost" data-act="addSet">${ic('plus', 'sm')} ${t('addSet')}</button>${L.sets.length > 1 ? `<button class="btn sm line" data-act="delSet">${ic('minus', 'sm')}</button>` : ''}</div>`;
@@ -547,6 +512,10 @@ function logScreen(u, e, L, o) {
   return `<div class="view">
     <div class="subtop"><button class="icon-btn" data-act="back" data-to="${o.back}">${ic('back')}</button><div class="grow" style="min-width:0"><h2>${esc(o.title)}</h2>${o.sub ? `<div class="tiny muted">${esc(o.sub)}${o.nav ? ' · ' + (o.nav.i + 1) + '/' + o.nav.n : ''}</div>` : ''}</div></div>
     ${exImg(e, 'lg')}
+    ${(() => { const nd = L.sets.filter((x) => x.done).length; return cardio ? '' : `<div class="lg-prog"><span class="tr"><i style="width:${L.sets.length ? (nd / L.sets.length * 100).toFixed(0) : 0}%"></i></span><span class="tiny muted num">${t('pl_setsDone', { a: nd, b: L.sets.length })}</span></div>`; })()}
+    ${L.cLoad ? `<div class="cload">${fmtS(L.cLoad, 2)} ${t('kg')} — ${t('pl_setByCoach')}</div>` : ''}
+    ${!cardio ? `<div class="lg-acts"><button class="chip" data-act="exNote">${ic('edit', 'sm')} ${t('pl_note')}</button><button class="chip" data-act="exSwap">⇄ ${t('pl_swap')}</button><button class="chip" data-act="fcNew">${ic('play', 'sm')} ${t('pl_form')}</button><button class="chip" data-act="exHist">${ic('chart', 'sm')} ${t('pl_hist')}</button>${tm || bw ? '' : `<button class="chip" data-act="plates">${ic('dumbbell', 'sm')} ${t('pl_plates')}</button>`}</div>` : ''}
+    ${u.exNotes && u.exNotes[L.exId] ? `<div class="exnote tap" data-act="exNote">${ic('edit', 'sm')} ${esc(u.exNotes[L.exId])}</div>` : ''}
     <div class="row between" style="margin:14px 2px 12px;gap:8px;flex-wrap:wrap"><span class="label">${esc(o.presc)}</span><span class="row" style="gap:6px">${!isToday ? '<span class="pill">' + ic('calendar', 'sm') + esc(fmtDate(L.date, { short: true })) + '</span>' : ''}${L.existing ? '<span class="pill good">' + t(isToday ? 'savedToday' : 'saved') + '</span>' : ''}</span></div>
     ${o.rec ? `<div class="reco" style="margin-bottom:14px"><div class="l1">${esc(recoText(o.rec))}</div><div class="l2">${esc(last ? t('lastTime') + ' · ' + fmtDate(last.date, { short: true }) : t('lastNone'))}</div>${lastChips ? lastChips.replace('set-chips', 'set-chips inv') : ''}<div class="l2" style="margin-top:6px">${esc(t('why_' + o.rec.reason, { min: o.rec.repMin, max: o.rec.repMax }))}</div></div>` : (!cardio ? `<div class="card solid" style="padding:12px 14px"><div class="small">${esc(last ? t('lastTime') + ' · ' + fmtDate(last.date, { short: true }) : t('lastNone'))}</div>${lastChips}</div>` : '')}
     <div class="card">${table}</div>
@@ -566,7 +535,16 @@ function logScreen(u, e, L, o) {
 const fmtClock = (s) => Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
 IN.setField = (el) => { const s = UI.log.sets[Number(el.dataset.i)]; s[el.dataset.k] = el.value; };
 IN.logField = (el) => { UI.log[el.dataset.k] = el.value; };
-A.setDone = (el) => { const s = UI.log.sets[Number(el.dataset.i)]; s.done = !s.done; if (s.done && !UI.timer.run) startTimer(); render(); };
+A.setDone = (el) => {
+  const L = UI.log, i = Number(el.dataset.i), s = L.sets[i]; s.done = !s.done;
+  if (s.done) {
+    if (L.tRest) UI.timer.secs = L.tRest;
+    const j = L.sets.findIndex((x, k) => k > i && !x.done);
+    if (j >= 0) { startTimer(); const n2 = L.sets[j]; toast(t('pl_next', { n: j + 1, w: n2.kg ? fmtS(num(n2.kg), 2) + ' ' + t('kg') + ' × ' : '', r: n2.reps || '' })); }
+    else if (L.sets.every((x) => x.done)) toast(t('pl_allSets'));
+  }
+  render();
+};
 A.addSet = () => { const l = UI.log.sets[UI.log.sets.length - 1] || {}; UI.log.sets.push({ reps: l.reps || '', kg: l.kg || '', done: false }); render(); };
 A.delSet = () => { UI.log.sets.pop(); render(); };
 A.logFeel = (el) => { UI.log.feel = el.dataset.v; $$('[data-act="logFeel"]').forEach((b) => b.classList.toggle('on', b === el)); };
@@ -595,7 +573,7 @@ A.saveLog = () => {
     if (!dur && !dist) return toast(t('errFillSets'), 'err');
     entry.dur = dur; entry.dist = dist;
   } else {
-    entry.sets = L.sets.filter((s) => num(s.reps) > 0).map((s) => ({ reps: num(s.reps), kg: num(s.kg) || 0, done: !!s.done }));
+    entry.sets = L.sets.filter((s) => num(s.reps) > 0).map((s) => { const x = { reps: num(s.reps), kg: num(s.kg) || 0, done: !!s.done }; const r = num(s.rir); if (r != null && r >= 0 && r <= 10) x.rir = r; return x; });
     if (!entry.sets.length) return toast(t('errFillSets'), 'err');
   }
   u.workouts = u.workouts.filter((w) => !(w.date === entry.date && w.exId === entry.exId && (L.dayIdx == null ? w.dayIdx == null : w.dayIdx === L.dayIdx)));
@@ -604,7 +582,7 @@ A.saveLog = () => {
   if (L.dayIdx != null) {
     UI.wDate = entry.date; UI.workTab = 'program';
     const day = prog(u).days[L.dayIdx];
-    if (day && day.items.length && day.items.every((it) => logFor(u, entry.date, L.dayIdx, it.exId))) msg = t('workoutDone');
+    if (day && day.items.length && day.items.every((it) => logFor(u, entry.date, L.dayIdx, it.exId))) { msg = t('workoutDone'); const dd = entry.date, di = L.dayIdx; setTimeout(() => workoutSummary(u, dd, di), 350); }
   } else UI.wDate = entry.date; // own exercise: back to the day it was added to
   if (L.dayIdx == null && prog(u).days.length) UI.workTab = 'program';
   toast(msg);
@@ -666,23 +644,27 @@ function scrFood(u) {
   const log = (u.food && u.food[d]) || {};
   const isToday = d === today();
   const adv = isToday ? eatingAdvice(u, d) : null;
-  const menuHtml = student ? `<div class="card"><div class="card-h"><div><div class="label">${t('fromCoach')}</div><h3 style="margin-top:4px">${t(isToday ? 'menuToday' : 'menuDay')}</h3></div>${ic('clip')}</div>
+  const outs = (u.mealOut && u.mealOut[d]) || {};
+  const menuHtml = student ? `<div class="card"><div class="card-h"><div><div class="label">${t('fromCoach')}</div><h3 class="serif" style="margin-top:4px;font-size:20px">${t(isToday ? 'menuToday' : 'menuDay')}</h3></div>${menu ? `<button class="btn sm ghost" data-act="grocery">${ic('clip', 'sm')} ${t('gr_btn')}</button>` : ic('clip')}</div>
       ${menu && MEALS.some((m) => (menu[m] || []).length) ? MEALS.filter((m) => (menu[m] || []).length).map((m) => {
-        const items = menu[m]; const all = items.every((it, i) => checks[m + ':' + i]);
-        return `<div style="margin-top:8px"><div class="meal-h"><button class="check${all ? ' on' : ''}" data-act="menuMeal" data-meal="${m}">${ic('check', 'sm')}</button><b class="grow">${t('meal_' + m)}</b><span class="small muted num">${fmtNum(sum(items.map((it) => nutr(it.fid, it.g).kcal)))} ${t('kcal')}</span></div>
+        const items = menu[m]; const all = items.every((it, i) => checks[m + ':' + i]); const o = outs[m];
+        if (o) return `<div style="margin-top:8px"><div class="meal-h"><span class="ms ms-${o.k === 'amounts' ? 'part' : o.k}">${MS_ICON[o.k === 'amounts' ? 'part' : o.k]}</span><b class="grow">${t('meal_' + m)} <span class="tiny muted" style="font-weight:600">· ${t('msl_' + o.k)}</span></b>${o.k === 'swap' ? `<span class="small muted num">${fmtNum(sum((o.items || []).map((it) => nutr(it.fid, it.g).kcal)))} ${t('kcal')}</span>` : ''}<button class="link tiny" data-act="menuMeal" data-meal="${m}">${t('h_undo')}</button></div>${o.k === 'swap' ? (o.items || []).map((it) => { const f = food(it.fid); return `<div class="food-row" style="padding-left:36px"><span class="grow">${esc(f ? foodName(f) : it.fid)}</span><span class="small muted num">${fmtNum(it.g)} ${t('g')}</span></div>`; }).join('') : ''}</div>`;
+        return `<div style="margin-top:8px"><div class="meal-h"><button class="check${all ? ' on' : ''}" data-act="menuMeal" data-meal="${m}">${ic('check', 'sm')}</button><b class="grow">${t('meal_' + m)}</b><span class="small muted num">${fmtNum(sum(items.map((it) => nutr(it.fid, it.g).kcal)))} ${t('kcal')}</span><button class="icon-btn sm" data-act="mealWhat" data-meal="${m}" aria-label="${esc(t('mw_q'))}">${ic('more', 'sm')}</button></div>
           ${adv && adv.perMeal[m] ? adviceNote(u, adv, m) : ''}
           ${items.map((it, i) => { const f = food(it.fid); const c = checks[m + ':' + i]; const on = !!c; const ate = typeof c === 'number' ? c : null; return `<div class="food-row${on ? '' : ' off'}" style="padding-left:36px"><button class="check${on ? ' on' : ''}" data-act="menuItem" data-key="${m}:${i}">${ic('check', 'sm')}</button><span class="grow tap" data-act="menuAmt" data-key="${m}:${i}" style="cursor:pointer">${esc(f ? foodName(f) : it.fid)}${f && f.recipe ? ' <span class="pill">' + t('approx') + '</span>' : ''}</span><span class="small muted num tap" data-act="menuAmt" data-key="${m}:${i}">${ate != null ? '<b>' + fmtNum(ate) + '</b> / ' : ''}${it.unit === 'portion' && f && f.portion ? fmtS(it.n || it.g / f.portion.g) + ' × ' + esc(f.portion.n[lang()]) + ' · ' : ''}${fmtNum(it.g)} ${t('g')} ${ic('edit', 'sm')}</span></div>`; }).join('')}</div>`;
       }).join('') : `<p class="small muted">${t('noMenu')}</p>`}
       <button class="btn block ghost" style="margin-top:14px" data-act="addFood" data-meal="">${ic('plus', 'sm')} ${t('ateOther')}</button></div>` : '';
   const microSrc = UI.microMode === 'meal' ? dayTotals(u, d, UI.microMeal) : tot;
   const needs = microNeeds(u);
+  const view = UI.foodView || 'day', vSeg = `<div style="margin:0 0 12px">${seg('foodView', view, [['day', t('f_day')], ['ins', t('f_ins')]])}</div>`;
+  if (view === 'ins') { UI.fIns = UI.fIns || { days: 7, key: 'kcal' }; return `<div class="view"><div class="subtop"><h2 class="serif" style="font-size:28px">${t('nav_food')}</h2></div>${vSeg}${insightsHtml(u, UI.fIns, { act: 'insDays', keyAct: 'insKey' })}</div>`; }
   return `<div class="view">
-    <div class="subtop"><h2 style="font-size:26px">${t('nav_food')}</h2></div>
+    <div class="subtop"><h2 class="serif" style="font-size:28px">${t('nav_food')}</h2></div>${vSeg}
     <div class="card solid row between" style="padding:8px"><button class="icon-btn sm" data-act="foodDate" data-v="-1">${ic('chevL', 'sm')}</button><div style="text-align:center"><div style="font-weight:700">${esc(fmtDate(d, { wd: true }))}</div>${!isToday ? `<button class="link tiny" data-act="foodDate" data-v="0">${t('backToToday')}</button>` : `<div class="tiny muted">${t('today')}</div>`}</div><button class="icon-btn sm" data-act="foodDate" data-v="1">${ic('chev', 'sm')}</button></div>
     ${qaCardHtml(u)}
-    <div class="card hero"><div class="donut-wrap"><div class="donut">${donut([{ v: tot.p * 4, cls: 'p' }, { v: tot.f * 9, cls: 'f' }, { v: tot.c * 4, cls: 'c' }])}<div class="c"><b class="num">${fmtNum(tot.kcal)}</b><span class="tiny muted">/ ${fmtNum(tg.kcal)} ${t('kcal')}</span></div></div>
-      <div class="legend grow">${[['p', t('protein'), tot.p, tg.p], ['f', t('fat'), tot.f, tg.f], ['c', t('carbs'), tot.c, tg.c]].map((m) => `<div class="li"><span class="sw ${m[0]}"></span><span class="nm">${m[1]}</span><b class="num">${fmtNum(m[2])}<span class="faint" style="font-weight:500">/${fmtNum(m[3])} ${t('g')}</span></b></div>`).join('')}
-      <div class="tiny muted" style="margin-top:6px">${t('fiber')}: ${fmtS(tot.fib)} ${t('g')}</div></div></div>
+    <div class="card hero"><div class="row between"><div class="label">${t('calories')}</div><span class="tiny ks-${kcalSt(tot.kcal, tg.kcal)}" style="font-weight:700">${tot.kcal ? t('ks_' + kcalSt(tot.kcal, tg.kcal)) : ''}</span></div>
+      <div class="big num serif" style="margin:6px 0 10px">${fmtNum(tot.kcal)} <small>/ ${fmtNum(tg.kcal)} ${t('kcal')}</small></div>${kcalBar(tot, tg.kcal, 'lg')}
+      <div style="margin-top:14px">${macroRows(tot, tg, { fib: fibTarget(u) })}</div>
       ${tg.coach ? `<div class="tiny muted" style="margin-top:10px">${ic('check', 'sm')} ${t('coachSet')}</div>` : ''}</div>
     ${isToday ? adviceSummary(u, adv) : ''}
     ${menuHtml}
@@ -757,11 +739,15 @@ A.quickAdd = (el) => {
   openSheet(afHtml());
 };
 A.foodDate = (el) => { const v = Number(el.dataset.v); UI.foodDate = v === 0 ? today() : addDays(UI.foodDate || today(), v); render(); };
+A.foodView = (el) => { UI.foodView = el.dataset.v; render(); window.scrollTo(0, 0); };
+A.insDays = (el) => { UI.fIns.days = Number(el.dataset.v); render(); };
+A.insKey = (el) => { UI.fIns.key = el.dataset.v; render(); };
 A.microMode = (el) => { UI.microMode = el.dataset.v; render(); };
 A.microMeal = (el) => { UI.microMeal = el.dataset.v; render(); };
 A.menuItem = (el) => { const u = me(), d = UI.foodDate; u.menuChecks[d] = u.menuChecks[d] || {}; const k = el.dataset.key; u.menuChecks[d][k] = !u.menuChecks[d][k]; save(); render(); };
 A.menuMeal = (el) => {
-  const u = me(), d = UI.foodDate, m = el.dataset.meal; const items = (menuFor(u, d) || {})[m] || [];
+  const u = me(), d = el.dataset.d || UI.foodDate, m = el.dataset.meal;
+  if (u.mealOut && u.mealOut[d] && u.mealOut[d][m]) { delete u.mealOut[d][m]; save(); render(); return; } const items = (menuFor(u, d) || {})[m] || [];
   u.menuChecks[d] = u.menuChecks[d] || {}; const all = items.every((it, i) => u.menuChecks[d][m + ':' + i]);
   items.forEach((it, i) => { u.menuChecks[d][m + ':' + i] = !all; }); save(); render();
 };
@@ -901,25 +887,29 @@ function scrCheckin(u) {
     ${list.length ? `<div class="label" style="margin:22px 4px 10px">${t('ciHistory')}</div>` + list.map((c) => `<div class="card"><div class="row between"><b>${esc(fmtDate(c.date, { wd: true }))}</b><span class="pill ${c.status === 'pending' ? 'warn' : 'good'}">${t(c.status === 'pending' ? 'ciPending' : 'ciReviewed')}</span></div>
       <div class="small muted" style="margin-top:6px">${c.weight ? fmtS(c.weight) + ' ' + t('kg') : ''}${c.meas && c.meas.waist ? ' · ' + t('m_waist') + ' ' + fmtS(c.meas.waist) : ''}${c.meas && c.meas.hips ? ' · ' + t('m_hips') + ' ' + fmtS(c.meas.hips) : ''}</div>
       ${c.photos && Object.keys(c.photos).length ? `<div class="cmp" style="margin-top:10px">${['front', 'side', 'back'].map((k) => c.photos[k] ? photoImg(c.photos[k]) : `<div class="ph">—</div>`).join('')}</div>` : ''}
-      ${c.reply ? `<div class="reco" style="margin-top:12px"><div class="l2" style="opacity:.7">${t('coachReply')}</div><div style="margin-top:3px">${esc(c.reply)}</div></div>` : ''}</div>`).join('') : ''}
+      ${c.reply ? `<div class="reco" style="margin-top:12px"><div class="l2" style="opacity:.7">${t('coachReply')}</div><div style="margin-top:3px;white-space:pre-wrap">${esc(c.reply)}</div></div>` : ''}${(c.actions || []).length ? `<div class="chips" style="margin-top:8px">${c.actions.map((a) => `<span class="chip on sm">${ic('check', 'sm')} ${t('rv_did_' + a)}</span>`).join('')}</div>` : ''}${c.video ? `<a class="btn sm ghost" style="margin-top:8px" href="${esc(c.video)}" target="_blank" rel="noopener">${ic('play', 'sm')} ${t('rv_video')}</a>` : ''}</div>`).join('') : ''}
   </div>`;
 }
 function ciFormHtml(u, demo) {
-  if (!UI.ci) UI.ci = { weight: '', meas: {}, photos: {}, sleep: 0, hunger: 0, energy: 0, comment: '' };
+  if (!UI.ci) UI.ci = { weight: '', meas: {}, photos: {}, sleep: 0, hunger: 0, energy: 0, stress: 0, pain: 0, win: '', miss: '', q: '', comment: '' };
   const c = UI.ci;
-  return `<div class="card"><h3 style="margin-bottom:14px">${t('newCi')}</h3>
+  const cmp = demo ? null : compliance(u), good = cmp != null && cmp >= 0.8, full = !good || UI.ciFull;
+  return `<div class="card"><h3 class="serif" style="margin-bottom:6px;font-size:20px">${t('newCi')}</h3>${good ? `<div class="ci-good"><b>${t('ci_goodWeek', { n: Math.round(cmp * 100) })}</b><span class="small">${t('ci_goodSub')}</span>${UI.ciFull ? '' : `<button class="link small" data-act="ciFull">${t('ci_full')}</button>`}</div>` : '<div style="height:8px"></div>'}
     <label class="field"><span>${t('weightKg')}</span><input class="input" inputmode="decimal" data-in="ciField" data-k="weight" value="${esc(c.weight)}" placeholder="${esc(fmtS(currentWeight(u)))}"${demo ? ' tabindex="-1"' : ''}></label>
-    ${demo ? '' : `<div class="row between" style="margin:2px 0 6px"><span class="tiny muted">${t('ciMeasHint')}</span><button class="link tiny" data-act="measGuide">${t('measHow')}</button></div>`}
-    <div class="grid3">${['neck', 'waist', 'hips', 'chest', 'arm', 'thigh'].map((k) => `<label class="field"><span>${t('m_' + k)}</span><input class="input" inputmode="decimal" data-in="ciMeas" data-k="${k}" value="${esc(c.meas[k] || '')}" placeholder="${t('cm')}"${demo ? ' tabindex="-1"' : ''}></label>`).join('')}</div>
+    ${full ? `${demo ? '' : `<div class="row between" style="margin:2px 0 6px"><span class="tiny muted">${t('ciMeasHint')}</span><button class="link tiny" data-act="measGuide">${t('measHow')}</button></div>`}
+    <div class="grid3">${['neck', 'waist', 'hips', 'chest', 'arm', 'thigh'].map((k) => `<label class="field"><span>${t('m_' + k)}</span><input class="input" inputmode="decimal" data-in="ciMeas" data-k="${k}" value="${esc(c.meas[k] || '')}" placeholder="${t('cm')}"${demo ? ' tabindex="-1"' : ''}></label>`).join('')}</div>` : ''}
     <div class="label" style="margin:6px 0 8px">${t('photos')}</div>
     <div class="photos">${['front', 'side', 'back'].map((k) => `<label class="photo-slot">${c.photos[k] ? `<img src="${c.photos[k]}" alt="">` : ic('camera')}<span>${t('ph_' + k)}</span>${demo ? '' : `<input type="file" accept="image/*" data-ch="ciPhoto" data-k="${k}">`}</label>`).join('')}</div>
     <p class="tiny muted" style="margin:8px 2px 14px">${t('photosNote')}</p>
-    ${['sleep', 'hunger', 'energy'].map((k) => `<div class="field"><span>${t('sc_' + k)} <span class="faint">(${t('optional')})</span></span><div class="scale5">${[1, 2, 3, 4, 5].map((n) => `<button class="${c[k] === n ? 'on' : ''}" data-act="ciScale" data-k="${k}" data-v="${n}">${n}</button>`).join('')}</div></div>`).join('')}
-    <label class="field"><span>${t('comment')}</span><textarea class="input" data-in="ciField" data-k="comment" placeholder="${esc(t('ciCommentPh'))}">${esc(c.comment)}</textarea></label>
+    ${full ? `<div class="label" style="margin:6px 0 4px">${t('ci_bio')}</div><p class="tiny muted" style="margin:0 0 8px">${t('ci_bioSub')}</p>${['sleep', 'energy', 'hunger', 'stress', 'pain'].map((k) => `<div class="field"><span>${t('sc_' + k)} <span class="faint">(${t('optional')})</span></span><div class="scale5">${[1, 2, 3, 4, 5].map((n) => `<button class="${c[k] === n ? 'on' : ''}" data-act="ciScale" data-k="${k}" data-v="${n}">${n}</button>`).join('')}</div></div>`).join('')}` : ''}
+    <div class="label" style="margin:10px 0 8px">${t('ci_refl')}</div>
+    ${[['win', 'ci_win', 'ci_winPh'], ['miss', 'ci_miss', 'ci_missPh'], ['q', 'ci_q', 'ci_qPh']].map((x) => `<label class="field"><span>${t(x[1])}</span><textarea class="input" data-in="ciField" data-k="${x[0]}" placeholder="${esc(t(x[2]))}" style="min-height:58px">${esc(c[x[0]] || '')}</textarea></label>`).join('')}
+    ${full ? `<label class="field"><span>${t('comment')}</span><textarea class="input" data-in="ciField" data-k="comment" placeholder="${esc(t('ciCommentPh'))}">${esc(c.comment)}</textarea></label>` : ''}
     <button class="btn block" data-act="ciSend"${UI.ciSending ? ' disabled' : ''}>${UI.ciSending ? t('sending') : t('send')}</button></div>`;
 }
 IN.ciField = (el) => { UI.ci[el.dataset.k] = el.value; };
 IN.ciMeas = (el) => { UI.ci.meas[el.dataset.k] = el.value; };
+A.ciFull = () => { UI.ciFull = true; render(); };
 A.ciScale = (el) => { const k = el.dataset.k, v = Number(el.dataset.v); UI.ci[k] = UI.ci[k] === v ? 0 : v; render(); };
 IN.ciPhoto = async (el) => {
   const f = el.files && el.files[0]; if (!f) return;
@@ -939,9 +929,9 @@ A.ciSend = async () => {
     UI.ciSending = false;
   }
   if (Object.keys(c.photos).length && !u.consents.photos) { u.consents.photos = true; }
-  u.checkins.push({ id, date: today(), weight: w, meas, photos, sleep: c.sleep || null, hunger: c.hunger || null, energy: c.energy || null, comment: (c.comment || '').trim(), status: 'pending', reply: '' });
+  u.checkins.push({ id, date: today(), weight: w, meas, photos, sleep: c.sleep || null, hunger: c.hunger || null, energy: c.energy || null, stress: c.stress || null, pain: c.pain || null, win: (c.win || '').trim(), miss: (c.miss || '').trim(), q: (c.q || '').trim(), comment: (c.comment || '').trim(), status: 'pending', reply: '' });
   u.weights = u.weights.filter((x) => x.date !== today()); u.weights.push({ date: today(), kg: w });
-  UI.ci = null; save(); toast(t('ciSent')); render(); window.scrollTo({ top: 0, behavior: 'smooth' });
+  UI.ci = null; UI.ciFull = false; save(); toast(t('ciSent')); render(); window.scrollTo({ top: 0, behavior: 'smooth' });
 };
 
 /* =================== PROFILE =================== */
@@ -967,6 +957,7 @@ function scrProfile(u) {
       <div class="set-row" style="margin-top:8px">${ic('bell')}<span class="grow">${t('notifications')}</span><button class="toggle${u.notif !== false ? ' on' : ''}" data-act="toggleNotif" aria-label="${esc(t('notifications'))}"></button></div>
       ${u.notif !== false && 'Notification' in window && Notification.permission !== 'granted' ? `<div class="notif-hint"><p class="tiny muted" style="margin:0 0 8px">${t('notifPhoneHint')}</p>${Notification.permission === 'default' ? `<button class="btn sm ghost" data-act="notifAllow">${ic('bell', 'sm')} ${t('notifAllow')}</button>` : `<span class="tiny warn-t">${t('notifDenied')}</span>`}</div>` : ''}
     </div>
+    ${isStudent(u) ? prefsCard(u) : ''}
     ${installCard({ always: true })}
     <div class="card">
       <div class="set-row tap" data-act="changePw">${ic('lock')}<span class="grow">${t('changePw')}</span>${ic('chev')}</div>

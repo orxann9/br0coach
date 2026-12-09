@@ -431,7 +431,13 @@ function eatenItems(u, date) { // [{meal, fid, g, src:'log'|'menu', key}]
   MEALS.forEach((meal) => (log[meal] || []).forEach((it) => out.push({ meal, fid: it.fid, g: it.g, src: 'log', key: it.id })));
   if (isStudent(u)) {
     const menu = menuFor(u, date); const ch = (u.menuChecks && u.menuChecks[date]) || {};
-    if (menu) MEALS.forEach((meal) => (menu[meal] || []).forEach((it, i) => { const c = ch[meal + ':' + i]; if (c) out.push({ meal, fid: it.fid, g: typeof c === 'number' ? c : it.g, src: 'menu', key: meal + ':' + i }); })); // a number in menuChecks = grams actually eaten
+    const mo = (u.mealOut && u.mealOut[date]) || {}; // what happened with a planned meal: swap | other | skip
+    if (menu) MEALS.forEach((meal) => {
+      const o = mo[meal];
+      if (o && o.k === 'swap') { (o.items || []).forEach((it, i) => out.push({ meal, fid: it.fid, g: it.g, src: 'swap', key: meal + ':s' + i })); return; }
+      if (o && (o.k === 'skip' || o.k === 'other')) return;
+      (menu[meal] || []).forEach((it, i) => { const c = ch[meal + ':' + i]; if (c) out.push({ meal, fid: it.fid, g: typeof c === 'number' ? c : it.g, src: 'menu', key: meal + ':' + i }); }); // a number in menuChecks = grams actually eaten
+    });
   }
   return out;
 }

@@ -18,7 +18,7 @@ const BE = {
 };
 
 /* ---------- document split / merge ---------- */
-const COACH_KEYS = ['coach_id', 'approved', 'approvedAt', 'rejectedAt', 'reqDoneAt', 'payments', 'override', 'program', 'menu', 'daysAdj', 'pwReset', 'hidden'];
+const COACH_KEYS = ['coach_id', 'approved', 'approvedAt', 'rejectedAt', 'reqDoneAt', 'payments', 'override', 'program', 'menu', 'daysAdj', 'pwReset', 'hidden', 'habits', 'stepGoal'];
 const SPLIT_KEYS = ['chat', 'notes', 'checkins', 'formChecks']; // owned by both sides, split item by item
 const NO_DOC_KEYS = ['id', 'uid', 'login', 'salt', 'pw', 'demo']; // local-only / derived from columns
 function splitUser(u) {
@@ -32,9 +32,9 @@ function splitUser(u) {
   coachPart.chat = chat.filter((m) => m.from === 'c');
   userPart.notes = notes.filter((n) => n.by !== 'c');
   coachPart.notes = notes.filter((n) => n.by === 'c');
-  userPart.checkins = cis.map((c) => { const x = Object.assign({}, c); delete x.reply; delete x.replyAt; x.status = 'pending'; return x; });
+  userPart.checkins = cis.map((c) => { const x = Object.assign({}, c); delete x.reply; delete x.replyAt; delete x.actions; delete x.video; delete x.reviewed; x.status = 'pending'; return x; });
   coachPart.ciReplies = {};
-  cis.forEach((c) => { if (c.reply) coachPart.ciReplies[c.id] = { reply: c.reply, at: c.replyAt || null }; });
+  cis.forEach((c) => { if (c.reply || c.reviewed) coachPart.ciReplies[c.id] = { reply: c.reply || '', at: c.replyAt || null, actions: c.actions || [], video: c.video || '', reviewed: true }; });
   // form-check videos: the student owns the entry, the coach owns the reply
   const fcs = u.formChecks || [];
   userPart.formChecks = fcs.map((x) => { const y = Object.assign({}, x); delete y.reply; delete y.replyAt; return y; });
@@ -54,7 +54,7 @@ function mergeUser(row, crow) {
   const rep = cd.ciReplies || {};
   u.checkins = (ud.checkins || []).map((c) => {
     const x = Object.assign({}, c), r = rep[c.id];
-    if (r && r.reply) { x.reply = r.reply; x.replyAt = r.at || null; x.status = 'reviewed'; } else x.status = 'pending';
+    if (r && (r.reply || r.reviewed)) { x.reply = r.reply || ''; x.replyAt = r.at || null; x.actions = r.actions || []; x.video = r.video || ''; x.reviewed = true; x.status = 'reviewed'; } else x.status = 'pending';
     return x;
   });
   const frep = cd.fcReplies || {};

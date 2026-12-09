@@ -467,36 +467,15 @@
     if (e.eq === 'machine') return ['press_seated'];
     return ['curl'];
   }
-  var reduce = false;
-  try { reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (err) { /* no matchMedia */ }
   function spec(e) { var m = (e && MAP[e.id]) || (e ? guess(e) : ['stand']); return [m[0], m[1] === undefined ? null : m[1], m[2] || '']; }
-  /* 3D renders (tools/anim3d → anim/*.webp): one sprite sheet per movement, stepped through with CSS. */
+  /* 3D renders (tools/anim3d/sdf.html → anim/): one still picture per exercise — name.webp (large) and
+     name.t.webp (thumbnail for lists). No animation. Exercises without a render fall back to a still drawing. */
   function name3d(m) { return (m[0] + (m[1] != null ? '.e-' + (m[1] || 'none') : '') + (m[2] ? '.p-' + m[2] : '')).replace(/[^a-zA-Z0-9_.-]+/g, '_'); }
-  function sprite(m) {
-    var A3 = window.ANIM3D, k = name3d(m), d = A3 && A3[k]; if (!d) return '';
-    var n = d.n, x = (-100 * (n - 1) / n).toFixed(4) + '%', still = (-100 * Math.floor(n * 0.45) / n).toFixed(4) + '%';
-    var st = reduce ? 'transform:translateX(' + still + ');animation:none' : 'animation-duration:' + d.d + 's;animation-timing-function:steps(' + (n - 1) + ')';
-    return '<div class="ex3d" style="--x:' + x + '"><img src="anim/' + k + '.webp?v=' + (window.ANIM3D_V || 1) + '" alt="" loading="lazy" decoding="async" draggable="false" style="width:' + n * 100 + '%;' + st + '"></div>';
+  function still3d(m, big) {
+    var A3 = window.ANIM3D, k = name3d(m); if (!(A3 && A3[k])) return '';
+    return '<img class="ex3d-img" src="anim/' + k + (big ? '' : '.t') + '.webp?v=' + (window.ANIM3D_V || 1) + '" alt="" loading="lazy" decoding="async" draggable="false">';
   }
-  window.exAnim = function (e) { var m = spec(e); return sprite(m) || build(m[0], m[1], m[2], reduce); };
-
-  /* list thumbnails: a still picture that starts moving only while it is on screen (keeps long lists light) */
-  var io = !reduce && 'IntersectionObserver' in window ? new IntersectionObserver(function (ents) {
-    ents.forEach(function (en) {
-      var el = en.target, on = en.isIntersecting; if (on === (el.getAttribute('data-on') === '1')) return;
-      el.setAttribute('data-on', on ? '1' : ''); var q = el.getAttribute('data-q');
-      el.innerHTML = build(el.getAttribute('data-m'), q === '~' ? null : q, el.getAttribute('data-p'), !on);
-    });
-  }, { rootMargin: '60px' }) : null, watched = [], scanQ = false;
-  function scan() {
-    scanQ = false;
-    watched = watched.filter(function (el) { if (el.isConnected) return true; io.unobserve(el); return false; });
-    document.querySelectorAll('.exa-lazy:not([data-io])').forEach(function (el) { el.setAttribute('data-io', '1'); io.observe(el); watched.push(el); });
-  }
-  if (io) new MutationObserver(function () { if (!scanQ) { scanQ = true; setTimeout(scan, 40); } }).observe(document.documentElement, { childList: true, subtree: true });
-  window.exAnimLazy = function (e) {
-    var m = spec(e), sp = sprite(m); if (sp) return sp; if (!io) return window.exAnim(e);
-    return '<span class="exa-lazy" data-m="' + m[0] + '" data-q="' + (m[1] == null ? '~' : m[1]) + '" data-p="' + m[2] + '">' + build(m[0], m[1], m[2], true) + '</span>';
-  };
+  window.exAnim = function (e) { var m = spec(e); return still3d(m, true) || build(m[0], m[1], m[2], true); };
+  window.exAnimLazy = function (e) { var m = spec(e); return still3d(m, false) || build(m[0], m[1], m[2], true); };
   window.EX_MOVES = { MOVES: MOVES, MAP: MAP, build: build, spec: spec, data: function (id, eq, prop) { return build(id, eq, prop, false, true); } };
 })();

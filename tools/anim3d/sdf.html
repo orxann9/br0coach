@@ -19,6 +19,7 @@
 <script type="module">
 import * as THREE from 'three';
 const q = new URLSearchParams(location.search);
+const STILL = q.get('still') == null ? null : Number(q.get('still')), THUMB = Number(q.get('thumb') || 200); // still=0.45 → one picture per exercise at that point of the rep (+ a small thumbnail)
 const SIZE = Number(q.get('size') || 300), SS = Number(q.get('ss') || 2), SAVE = q.get('save') === '1', PF = q.get('f') == null ? -1 : Number(q.get('f'));
 if (q.get('cw')) document.documentElement.style.setProperty('--cw', q.get('cw') + 'px');
 if (q.get('prev')) { const ce = console.error.bind(console); console.error = (...a) => { fetch('/preview/err.txt', { method: 'POST', body: a.map(String).join(' ').slice(0, 4000) }); ce(...a); }; }
@@ -26,7 +27,8 @@ const M = window.EX_MOVES, log = (s) => { document.getElementById('log').textCon
 
 /* ---------- renderer, lights (lights also drive the body shader) ---------- */
 const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
-renderer.setPixelRatio(1); renderer.setSize(SIZE * SS, SIZE * SS);
+const TILES = SIZE * SS > 1000 ? Math.ceil(SIZE * SS / 900) : 1, TW = Math.ceil(SIZE * SS / TILES); // big stills render in tiles: one long draw would trip the GPU watchdog
+renderer.setPixelRatio(1); renderer.setSize(TW, TW);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -368,13 +370,13 @@ function props(D, front) {
 /* ---------- camera fit + render all frames ---------- */
 let current = null;
 function clear() { if (current) { scene.remove(current.root); current.root.traverse((o) => { if (o.geometry && o.geometry !== SPH && o.geometry !== CYL && o.geometry !== CYLQ) o.geometry.dispose(); }); } current = null; }
-function setupCamera(D, F, propsG) {
-  const front = F.front, prim = String(D.mus).split(' ')[0], back = BACK.has(prim);
+function setupCamera(D, F, propsG, only, forceBack) {
+  const front = F.front, prim = String(D.mus).split(' ')[0], back = forceBack != null ? forceBack : BACK.has(prim);
   const az = (front ? (back ? 180 + 28 : 28) : (back ? -50 : 48)) * Math.PI / 180, el = 15 * Math.PI / 180;
   const dirv = new THREE.Vector3(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el));
   const box = new THREE.Box3();
   D.J.forEach((j, i) => {
-    if (i % 2 && i !== D.J.length - 1) return;
+    if (only != null ? i !== only : (i % 2 && i !== D.J.length - 1)) return;
     figurePrims(F, j).forEach((p) => { box.expandByPoint(tmpV.copy(p.bc).addScalar(p.br * 0.8)); box.expandByPoint(tmpV.copy(p.bc).addScalar(-p.br * 0.8)); });
     const eg = equipment(D, F, j); F.root.add(eg); F.root.updateMatrixWorld(true); box.expandByObject(eg); F.root.remove(eg);
   });
@@ -385,7 +387,7 @@ function setupCamera(D, F, propsG) {
   for (let k = 0; k < 8; k++) c.push(new THREE.Vector3(k & 1 ? box.max.x : box.min.x, k & 2 ? box.max.y : box.min.y, k & 4 ? box.max.z : box.min.z).applyMatrix4(inv));
   const xs = c.map((p) => p.x), ys = c.map((p) => p.y);
   const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
-  const half = Math.max(x1 - x0, y1 - y0) / 2 * 1.02, cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+  const half = Math.max(x1 - x0, y1 - y0) / 2 * (STILL != null ? 1.1 : 1.02), cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
   cam.left = cx - half; cam.right = cx + half; cam.top = cy + half; cam.bottom = cy - half; cam.near = 1; cam.far = R * 6 + 200; cam.updateProjectionMatrix();
   const side = new THREE.Vector3(dirv.x, 0, dirv.z).normalize();
   key.position.copy(center).add(new THREE.Vector3(side.x * 60 - side.z * 30, 90, side.z * 60 + side.x * 30)); key.target.position.copy(center);
@@ -395,27 +397,53 @@ function setupCamera(D, F, propsG) {
   U.uKey.value.copy(key.position).sub(key.target.position).normalize();
   U.uRim.value.copy(rim.position).sub(rim.target.position).normalize();
   U.uFill.value.copy(fill.position).sub(fill.target.position).normalize();
-  U.uPV.value.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); U.uInvPV.value.copy(U.uPV.value).invert();
+  setPV();
   return box;
 }
 
+function setPV() { U.uPV.value.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); U.uInvPV.value.copy(U.uPV.value).invert(); }
+function drawFrame(sg, x0) { // render the current pose into the sheet at x0, tile by tile
+  const W = TW * TILES, s = SIZE / TILES;
+  for (let ty = 0; ty < TILES; ty++) for (let tx = 0; tx < TILES; tx++) {
+    if (TILES > 1) cam.setViewOffset(W, W, tx * TW, ty * TW, TW, TW); else cam.clearViewOffset();
+    setPV(); renderer.render(scene, cam);
+    if (renderer.getContext().isContextLost()) throw new Error('WebGL context lost');
+    sg.drawImage(renderer.domElement, x0 + tx * s, ty * s, s, s);
+  }
+  cam.clearViewOffset(); setPV();
+}
 async function renderMove(spec) {
   clear();
   const D = M.data(spec[0], spec[1], spec[2]);
   const F = makeFigure(D), propsG = props(D, F.front); F.root.add(propsG);
-  const box = setupCamera(D, F, propsG);
+  // stills: the moment of the rep that reads best (push-ups near the top, flys with the arms still open)
+  const STILL_AT = { pushup: 0.12, pushup_incline: 0.12, pushup_decline: 0.12, fly: 0.15, fly_cable: 0.2, fly_low: 0.2 };
+  const at = STILL_AT[spec[0]] != null ? STILL_AT[spec[0]] : STILL;
+  const fi0 = STILL != null ? Math.min(D.J.length - 1, Math.round(at * (D.J.length - 1))) : null;
+  let box = setupCamera(D, F, propsG, fi0);
+  if (fi0 != null) { // still: keep the side (front / back) that shows more of the worked muscle
+    const J = D.J[fi0], probe = document.createElement('canvas'); probe.width = probe.height = 160; const pg = probe.getContext('2d', { willReadFrequently: true });
+    const redAt = (bk) => {
+      setupCamera(D, F, propsG, fi0, bk); upload(figurePrims(F, J)); const e = equipment(D, F, J); F.root.add(e); renderer.render(scene, cam); F.root.remove(e); if (renderer.getContext().isContextLost()) throw new Error('WebGL context lost');
+      pg.clearRect(0, 0, 160, 160); pg.drawImage(renderer.domElement, 0, 0, 160, 160); const px = pg.getImageData(0, 0, 160, 160).data; let n = 0;
+      for (let i = 0; i < px.length; i += 4) if (px[i + 3] > 200 && px[i] > 140 && px[i + 1] < 95 && px[i] - px[i + 2] > 70) n++;
+      return n;
+    };
+    const def = BACK.has(String(D.mus).split(' ')[0]), a = redAt(def), b = redAt(!def);
+    box = setupCamera(D, F, propsG, fi0, b > a * 1.25 ? !def : def);
+  }
   const fy = D.floorY != null ? -D.floorY : box.min.y;
   U.uFloorY.value = fy;
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(600, 600), shadowMat); floor.rotation.x = -Math.PI / 2; floor.position.y = fy + 0.02; floor.receiveShadow = true; F.root.add(floor);
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(600, 600), shadowMat); floor.rotation.x = -Math.PI / 2; floor.position.y = fy + 0.02; floor.receiveShadow = true; if (STILL == null) F.root.add(floor); // stills: only the soft body shadow, no stray equipment shadows
   current = F;
-  const N = D.J.length, sheet = document.createElement('canvas'); sheet.width = SIZE * N; sheet.height = SIZE;
+  const frames = fi0 != null ? [fi0] : D.J.map((_, i) => i), N = frames.length, sheet = document.createElement('canvas'); sheet.width = SIZE * N; sheet.height = SIZE;
   const sg = sheet.getContext('2d'); sg.imageSmoothingQuality = 'high';
   let eg = null;
   for (let i = 0; i < N; i++) {
-    upload(figurePrims(F, D.J[i]));
-    if (eg) F.root.remove(eg); eg = equipment(D, F, D.J[i]); F.root.add(eg);
-    renderer.render(scene, cam);
-    sg.drawImage(renderer.domElement, i * SIZE, 0, SIZE, SIZE);
+    const J = D.J[frames[i]];
+    upload(figurePrims(F, J));
+    if (eg) F.root.remove(eg); eg = equipment(D, F, J); F.root.add(eg);
+    drawFrame(sg, i * SIZE);
     if (i % 4 === 3) await new Promise((res) => setTimeout(res, 0));
   }
   return { sheet, N, dur: D.dur, D };
@@ -435,11 +463,16 @@ function nameOf(spec) { return (spec[0] + (spec[1] != null ? '.e-' + (spec[1] ||
     const r = await renderMove(spec);
     meta[name] = { n: r.N, d: Math.round(r.dur * 100) / 100 };
     if (SAVE) {
-      const blob = await new Promise((res) => r.sheet.toBlob(res, 'image/webp', 0.84));
+      const blob = await new Promise((res) => r.sheet.toBlob(res, 'image/webp', STILL != null ? 0.9 : 0.84));
       await fetch('/save/' + name + '.webp', { method: 'POST', body: blob });
       meta[name].kb = Math.round(blob.size / 1024);
+      if (STILL != null) {
+        const tc = document.createElement('canvas'); tc.width = tc.height = THUMB; const tg = tc.getContext('2d'); tg.imageSmoothingQuality = 'high'; tg.drawImage(r.sheet, 0, 0, THUMB, THUMB);
+        const tb = await new Promise((res) => tc.toBlob(res, 'image/webp', 0.88)); await fetch('/save/' + name + '.t.webp', { method: 'POST', body: tb });
+        meta[name] = { s: 1, kb: meta[name].kb };
+      }
     }
-    const fi = PF >= 0 ? Math.min(r.N - 1, Math.round(PF * (r.N - 1))) : Math.floor(r.N * 0.45);
+    const fi = STILL != null ? 0 : PF >= 0 ? Math.min(r.N - 1, Math.round(PF * (r.N - 1))) : Math.floor(r.N * 0.45);
     const tile = document.createElement('canvas'); tile.width = SIZE; tile.height = SIZE; tile.getContext('2d').drawImage(r.sheet, fi * SIZE, 0, SIZE, SIZE, 0, 0, SIZE, SIZE);
     const div = document.createElement('div'); div.className = 'c'; div.innerHTML = `<img src="${tile.toDataURL()}"><div>${(who[0] || name)}</div>`; view.appendChild(div);
     if (q.get('prev')) fetch('/preview/status.txt', { method: 'POST', body: `${k}/${specs.size} ${name} ${Math.round((performance.now() - t0) / 1000)}s` });
@@ -452,7 +485,7 @@ function nameOf(spec) { return (spec[0] + (spec[1] != null ? '.e-' + (spec[1] ||
     const pb = await new Promise((res) => cs.toBlob(res, 'image/png')); await fetch('/preview/' + q.get('prev') + '.png', { method: 'POST', body: pb });
   }
   if (SAVE) {
-    const js = '/* generated by tools/anim3d/sdf.html — sprite sheets in anim/: name → { n: frames, d: seconds } */\nwindow.ANIM3D_V = ' + Date.now() + ';\nwindow.ANIM3D = ' + JSON.stringify(meta) + ';\n';
+    const js = '/* generated by tools/anim3d/sdf.html — ' + (STILL != null ? 'one still per exercise in anim/: name.webp (large) + name.t.webp (thumbnail)' : 'sprite sheets in anim/: name → { n: frames, d: seconds }') + ' */\nwindow.ANIM3D_V = ' + Date.now() + ';\nwindow.ANIM3D = ' + JSON.stringify(meta) + ';\n';
     await fetch('/save/anim3d.js', { method: 'POST', body: js });
   }
   window.__done = { count: specs.size, meta, secs: Math.round((performance.now() - t0) / 1000) };

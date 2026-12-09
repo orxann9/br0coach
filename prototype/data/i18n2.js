@@ -311,3 +311,25 @@ Object.assign(I18N.en, {
   hm_title: 'Muscles worked', hm_hi: 'High (70%+)', hm_mid: 'Medium (40–69%)', hm_lo: 'Low (under 40%)', hm_log: 'Log this exercise', hm_atlas: 'Open in atlas',
   hm_none: 'No muscle data for this exercise.', hm_notUsed: 'barely used', hm_note: 'Percentages are estimates based on EMG studies and joint mechanics. They change with technique and range of motion.'
 });
+/* round 4b — add an exercise to a program day from the 3D sheet */
+Object.assign(I18N.az, {
+  ap_btn: 'Proqrama əlavə et', ap_label: 'Proqrama əlavə et', ap_sub: 'Hansı günə əlavə edək? İstənilən günü seçə bilərsən: məşqçinin günü də olar, öz draftın da.',
+  ap_empty: 'Hələ proqram günün yoxdur. Yeni draft gün yarat, hərəkət ora düşəcək.', ap_coach: 'Məşqçinin günü', ap_own: 'Öz draftın', ap_noDay: 'həftə günü təyin edilməyib',
+  ap_has: 'Artıq var', ap_newDay: 'Yeni draft gün yarat', ap_done: '"{d}" gününə əlavə olundu', ap_newDone: 'Yeni draft gün yaradıldı: həftə gününü seç',
+  ap_mine: 'Öz əlavən', ap_aSub: 'Hansı tələbənin proqramına?', ap_search: 'Tələbə axtar', ap_days: 'gün', ap_aNoDays: 'Bu tələbənin hələ proqram günü yoxdur.',
+  ap_aNewDay: 'Yeni gün yarat və əlavə et', ap_aDone: '{n}: "{d}" gününə əlavə olundu'
+});
+Object.assign(I18N.ru, {
+  ap_btn: 'Добавить в программу', ap_label: 'Добавить в программу', ap_sub: 'В какой день добавить? Подойдёт любой: и день тренера, и ваш черновик.',
+  ap_empty: 'Дней программы пока нет. Создайте новый черновой день, упражнение попадёт туда.', ap_coach: 'День тренера', ap_own: 'Ваш черновик', ap_noDay: 'день недели не выбран',
+  ap_has: 'Уже есть', ap_newDay: 'Создать черновой день', ap_done: 'Добавлено в день «{d}»', ap_newDone: 'Черновой день создан: выберите день недели',
+  ap_mine: 'Ваше', ap_aSub: 'В программу какого ученика?', ap_search: 'Поиск ученика', ap_days: 'дн.', ap_aNoDays: 'У этого ученика пока нет дней программы.',
+  ap_aNewDay: 'Создать день и добавить', ap_aDone: '{n}: добавлено в день «{d}»'
+});
+Object.assign(I18N.en, {
+  ap_btn: 'Add to program', ap_label: 'Add to program', ap_sub: 'Which day? Any day works: one of the coach\'s days or your own draft.',
+  ap_empty: 'You have no program days yet. Create a new draft day and the exercise goes there.', ap_coach: 'Coach\'s day', ap_own: 'Your draft', ap_noDay: 'no weekday set',
+  ap_has: 'Already there', ap_newDay: 'Create a new draft day', ap_done: 'Added to "{d}"', ap_newDone: 'New draft day created: pick its weekday',
+  ap_mine: 'Yours', ap_aSub: 'Into which student\'s program?', ap_search: 'Search students', ap_days: 'days', ap_aNoDays: 'This student has no program days yet.',
+  ap_aNewDay: 'Create a day and add', ap_aDone: '{n}: added to "{d}"'
+});

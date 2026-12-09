@@ -127,6 +127,7 @@ function render() {
     if (r.name !== 'admin') { location.replace('#/admin'); return; }
     app.classList.add('wide'); nav.classList.add('hidden'); nav.innerHTML = '';
     view.innerHTML = renderAdmin(r.args); hydrateVideos();
+    if (AD.tab === 'atlas' && r.args[0] !== 'u') mountAtlas();
     const c = $('#chat'); if (c) c.scrollTop = c.scrollHeight;
   } else {
     const u = me();

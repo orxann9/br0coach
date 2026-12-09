@@ -609,9 +609,21 @@ const EMPTY_PROG = { days: [], schedule: [-1, -1, -1, -1, -1, -1, -1] };
    coach days there were when own sessions were logged; if the coach adds or removes a day, own logs and
    date overrides are shifted so they keep pointing at the same own day. */
 const PROG_CACHE = new WeakMap();
+/* exercises a student added to the coach's days live in the student's own doc (u.dayAdds = { dayIdx: { n, items } })
+   because the coach program is the coach's; they are appended to those days and marked own */
+const ADD_CACHE = new WeakMap();
+function coachProgPlus(u) {
+  const cp = u.program || EMPTY_PROG, add = u.dayAdds;
+  if (!add || !Object.keys(add).some((k) => add[k] && (add[k].items || []).length)) return cp;
+  const key = JSON.stringify(add), c = ADD_CACHE.get(u);
+  if (c && c.key === key && c.src === cp.days) return c.val;
+  const val = Object.assign({}, cp, { days: cp.days.map((d, i) => { const a = add[i]; if (!a || !(a.items || []).length) return d; return Object.assign({}, d, { items: d.items.concat(a.items.map((x, k) => Object.assign({}, x, { own: true, addK: k }))) }); }) });
+  ADD_CACHE.set(u, { key, src: cp.days, val });
+  return val;
+}
 function prog(u) {
   if (!isStudent(u)) return u.myProgram || EMPTY_PROG;
-  const cp = u.program || EMPTY_PROG, own = u.myProgram;
+  const cp = coachProgPlus(u), own = u.myProgram;
   if (!own || !(own.days || []).length) return cp;
   const cl = cp.days.length; syncOwnBase(u, cl);
   const os = own.schedule || EMPTY_PROG.schedule, cs = cp.schedule || EMPTY_PROG.schedule;

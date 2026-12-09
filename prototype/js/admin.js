@@ -5,8 +5,8 @@ const AD = { tab: 'students', q: '', sort: 'status', utab: 'review', menuDay: 0,
 
 function renderAdmin(args) {
   if (args[0] === 'u' && getUser(args[1])) return admUser(getUser(args[1]));
-  const tabs = [['students', t('a_students'), 'users'], ['templates', t('a_templates'), 'clip'], ['broadcasts', t('a_broadcasts'), 'megaphone'], ['settings', t(BACKEND ? 'a_date' : 'a_demo'), 'settings']];
-  let body = AD.tab === 'broadcasts' ? admBroadcasts() : AD.tab === 'settings' ? admSettings() : AD.tab === 'templates' ? admTemplates() : admStudents();
+  const tabs = [['students', t('a_students'), 'users'], ['templates', t('a_templates'), 'clip'], ['atlas', t('nav_atlas'), 'body'], ['broadcasts', t('a_broadcasts'), 'megaphone'], ['settings', t(BACKEND ? 'a_date' : 'a_demo'), 'settings']];
+  let body = AD.tab === 'atlas' ? `<div class="atlas adm-atlas">${atlasBody()}</div>` : AD.tab === 'broadcasts' ? admBroadcasts() : AD.tab === 'settings' ? admSettings() : AD.tab === 'templates' ? admTemplates() : admStudents();
   return `<div class="view">${admTop()}
     <div class="adm-tabs">${tabs.map((x) => `<button class="chip${AD.tab === x[0] ? ' on' : ''}" data-act="admTab" data-v="${x[0]}">${ic(x[2], 'sm')} ${x[1]}</button>`).join('')}</div>
     ${body}</div>`;

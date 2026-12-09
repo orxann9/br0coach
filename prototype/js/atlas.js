@@ -23,22 +23,20 @@ function exMuscles(exId) { const a = MUSCLE_ACT[exId] || {}; return Object.keys(
 
 /* ---------- atlas screen ---------- */
 const AT = { el: null, v: null };
-function scrAtlas() {
+function scrAtlas() { return `<div class="view atlas">${atlasBody()}</div>`; }
+function atlasBody() {
   UI.at = UI.at || { sel: null, part: null, grp: null, all: false };
-  const s = UI.at;
-  return `<div class="view atlas">
-    <div class="at-top"><div><h1 class="serif">${t('at_title')}</h1><p class="small muted" style="margin:2px 0 0">${t('at_sub')}</p></div></div>
-    <div class="at-stage">
+  return `<div class="at-top"><div><h1 class="serif">${t('at_title')}</h1><p class="small muted" style="margin:2px 0 0">${t('at_sub')}</p></div></div>
+    <div class="at-main"><div class="at-stage">
       <div id="at-slot" class="at-slot"></div>
       <div class="b3d-ctl">${[['front', 'at_front'], ['back', 'at_back'], ['left', 'at_side']].map(([v, k]) => `<button class="chip" data-act="atView" data-v="${v}">${t(k)}</button>`).join('')}<button class="chip" data-act="atView" data-v="reset" aria-label="${esc(t('at_reset'))}">${ic('refresh', 'sm')}</button></div>
       <div class="b3d-zoom"><button class="icon-btn" data-act="atZoom" data-v="0.7" aria-label="+">${ic('plus', 'sm')}</button><button class="icon-btn" data-act="atZoom" data-v="1.4" aria-label="−">${ic('minus', 'sm')}</button></div>
       <div id="at-tag" class="at-tag">${atTag()}</div>
     </div>
-    <p class="tiny muted at-hint">${t('at_hint')}</p>
-    <div id="at-groups">${atGroups()}</div>
+    <p class="tiny muted at-hint">${t('at_hint')}</p></div>
+    <div class="at-side"><div id="at-groups">${atGroups()}</div>
     <div id="at-panel">${atPanel()}</div>
-    <p class="tiny muted at-credit">${t('at_credit')}</p>
-  </div>`;
+    <p class="tiny muted at-credit">${t('at_credit')}</p></div>`;
 }
 function atTag() {
   const s = UI.at; if (!s || (!s.sel && !s.part)) return `<span class="at-tag-in idle">${ic('body', 'sm')} ${t('at_pickT')}</span>`;
@@ -115,7 +113,7 @@ A.exInfo = (el) => {
     <div class="label" style="margin:14px 0 6px">${t('hm_title')}</div>
     ${list.length ? `<div class="hm-list">${list.map((m) => `<div class="hm-row tap" data-act="hmSel" data-v="${m.id}"><span class="hm-dot ${heatK(m.p)}"></span><span class="grow">${esc(musName(m.id))}</span><span class="at-pct ${heatK(m.p)}"><b class="num">${m.p}%</b><span><i style="width:${m.p}%"></i></span></span></div>`).join('')}</div>` : `<p class="small muted">${t('hm_none')}</p>`}
     <p class="tiny muted" style="margin:8px 0 0">${t('hm_note')}</p>
-    <div class="row" style="gap:8px;margin-top:14px;flex-wrap:wrap">${fromLog ? '' : `<button class="btn sm" data-act="pickEx" data-id="${e.id}">${ic('plus', 'sm')} ${t('hm_log')}</button>`}${top ? `<button class="btn sm ghost" data-act="hmAtlas" data-v="${top.id}">${ic('body', 'sm')} ${t('hm_atlas')}</button>` : ''}</div>
+    <div class="row" style="gap:8px;margin-top:14px;flex-wrap:wrap"><button class="btn sm" data-act="addToProg" data-id="${e.id}">${ic('plus', 'sm')} ${t('ap_btn')}</button>${top ? `<button class="btn sm ghost" data-act="hmAtlas" data-v="${top.id}">${ic('body', 'sm')} ${t('hm_atlas')}</button>` : ''}</div>
     <p class="tiny muted at-credit">${t('at_credit')}</p>
   </div>`, { wide: true, onClose: () => { if (HM) { HM.destroy(); HM = null; } } });
   const slot = sh.querySelector('#hm-slot'), heat = MUSCLE_ACT[e.id] || {};
@@ -132,10 +130,82 @@ function hmPick(m, heat) {
 A.hmSel = (el) => { const id = el.dataset.v; if (HM) { HM.select(id, null); HM.focus(id); } const tg = $('#hm-tag'); if (tg) { const row = el.querySelector('.at-pct b'); tg.innerHTML = `<span class="at-tag-in"><b>${esc(musName(id))}</b><span>${row ? row.textContent : ''}</span></span>`; } };
 A.hmView = (el) => { if (HM) HM.view(el.dataset.v); };
 A.hmZoom = (el) => { if (HM) HM.zoom(Number(el.dataset.v)); };
-A.hmAtlas = (el) => { const id = el.dataset.v; closeSheet(); UI.at = UI.at || {}; UI.at.sel = id; UI.at.part = null; UI.at.grp = MUS_BY[id] ? MUS_BY[id].g : null; UI.at.all = false; UI.at.focusReq = id; go('#/atlas'); };
+A.hmAtlas = (el) => { const id = el.dataset.v; closeSheet(); UI.at = UI.at || {}; UI.at.sel = id; UI.at.part = null; UI.at.grp = MUS_BY[id] ? MUS_BY[id].g : null; UI.at.all = false; UI.at.focusReq = id; if (S.session && S.session.admin) { AD.tab = 'atlas'; setTimeout(() => { go('#/admin'); render(); }, 60); } else setTimeout(() => go('#/atlas'), 60); };
 
 /* small "muscles worked" strip for the exercise log screen */
 function musStrip(e) {
   const list = exMuscles(e.id).slice(0, 3); if (!list.length) return '';
   return `<div class="mus-strip tap" data-act="exInfo" data-id="${e.id}" data-from="log"><span class="ms-ic">${ic('body', 'sm')}</span><span class="grow ms-l">${list.map((m) => `<span class="ms-c ${heatK(m.p)}">${esc(musName(m.id))} <b class="num">${m.p}%</b></span>`).join('')}</span><span class="ms-go">3D ${ic('chev', 'sm')}</span></div>`;
 }
+
+/* ---------- "add to my program": any day — the coach's days (stored as the student's own additions) or own drafts ---------- */
+function newProgItem(e) {
+  const r = e.cat === 'strength' ? defaultRange(e.id) : null;
+  return { exId: e.id, sets: e.cat === 'cardio' ? 1 : 3, repMin: r ? r[0] : (e.cat === 'cardio' ? 20 : e.cat === 'time' ? 30 : 8), repMax: r ? r[1] : (e.cat === 'cardio' ? 30 : e.cat === 'time' ? 60 : 12), region: e.region, step: e.step };
+}
+function wdList(sched, i) { const w = tArr('wdShort'); return (sched || []).map((x, wd) => (x === i ? w[wd] : null)).filter(Boolean).join(', '); }
+function apDayRow(d, i, sched, exId, kind, act, extra) {
+  const has = (d.items || []).some((it) => it.exId === exId), wds = wdList(sched, i);
+  return `<div class="ap-row${has ? ' dis' : ' tap'}"${has ? '' : ` data-act="${act}" data-i="${i}" data-id="${exId}"${extra || ''}`}>
+    <span class="ap-k ${kind}">${ic(kind === 'coach' ? 'star' : 'edit', 'sm')}</span>
+    <div class="grow" style="min-width:0"><div class="at-nm">${esc(dayTitle(d, i))}</div><div class="tiny muted">${t(kind === 'coach' ? 'ap_coach' : 'ap_own')} · ${wds ? esc(wds) : t('ap_noDay')} · ${(d.items || []).length} ${plural((d.items || []).length, 'exPl')}</div></div>
+    ${has ? `<span class="pill">${t('ap_has')}</span>` : ic('plus')}</div>`;
+}
+A.addToProg = (el) => {
+  const e = ex(el.dataset.id); if (!e) return;
+  if (S.session && S.session.admin) { UI.apA = { exId: e.id, q: '', u: null }; openSheet(apAdminHtml()); return; }
+  const u = me(), p = prog(u), st = isStudent(u), cl = st ? (u.program || EMPTY_PROG).days.length : 0;
+  const rows = p.days.map((d, i) => apDayRow(d, i, p.schedule, e.id, st && i < cl ? 'coach' : 'own', 'apPick')).join('');
+  openSheet(`<div class="label">${t('ap_label')}</div><h2 class="serif" style="margin:2px 0 4px">${esc(exName(e))}</h2>
+    <p class="small muted" style="margin:0 0 12px">${t(p.days.length ? 'ap_sub' : 'ap_empty')}</p>
+    ${rows ? `<div class="ap-list">${rows}</div>` : ''}
+    <button class="btn ghost block" style="margin-top:12px" data-act="apNew" data-id="${e.id}">${ic('plus', 'sm')} ${t('ap_newDay')}</button>`);
+};
+A.apPick = (el) => {
+  const u = me(), e = ex(el.dataset.id), i = Number(el.dataset.i), p = prog(u), d = p.days[i]; if (!e || !d) return;
+  const cl = isStudent(u) ? (u.program || EMPTY_PROG).days.length : 0;
+  if (isStudent(u) && i < cl) { u.dayAdds = u.dayAdds || {}; const a = u.dayAdds[i] || (u.dayAdds[i] = { n: d.name || '', items: [] }); a.items.push(newProgItem(e)); }
+  else ownProg(u).days[i - cl].items.push(newProgItem(e));
+  save(); closeSheet(); toast(t('ap_done', { d: dayTitle(d, i) })); render();
+};
+A.apNew = (el) => {
+  const u = me(), e = ex(el.dataset.id); if (!e) return;
+  const p = ownProg(u); p.days.push({ name: '', items: [newProgItem(e)] });
+  const cd = coachDays(u), i = p.days.length - 1, wd = [0, 2, 4, 1, 3, 5, 6].find((x) => p.schedule[x] === -1 && !cd[x]);
+  if (wd !== undefined) p.schedule[wd] = i;
+  save(); closeSheet(); toast(t('ap_newDone')); setTimeout(() => go('#/workout/edit'), 60);
+};
+A.dayAddDel = (el) => {
+  const u = me(), a = u.dayAdds && u.dayAdds[el.dataset.d]; if (!a) return;
+  a.items.splice(Number(el.dataset.k), 1); if (!a.items.length) delete u.dayAdds[el.dataset.d];
+  save(); toast(t('deleted')); render();
+};
+/* admin: pick a student, then one of the student's program days */
+function apAdminHtml() {
+  const A_ = UI.apA, e = ex(A_.exId), head = `<div class="label">${t('ap_label')}</div><h2 class="serif" style="margin:2px 0 10px">${esc(exName(e))}</h2>`;
+  if (A_.u) {
+    const u = getUser(A_.u), p = u && u.program; if (!u) return head;
+    const rows = p && p.days.length ? p.days.map((d, i) => apDayRow(d, i, p.schedule, e.id, 'coach', 'apPickA', ` data-u="${u.id}"`)).join('') : '';
+    return head + `<button class="btn sm ghost" data-act="apBack">${ic('chevL', 'sm')} ${esc(fullName(u))}</button>
+      <div class="ap-list" style="margin-top:10px">${rows || `<p class="small muted">${t('ap_aNoDays')}</p>`}</div>
+      <button class="btn ghost block" style="margin-top:12px" data-act="apNewA" data-u="${u.id}">${ic('plus', 'sm')} ${t('ap_aNewDay')}</button>`;
+  }
+  return head + `<p class="small muted" style="margin:0 0 10px">${t('ap_aSub')}</p><input class="input" data-in="apQ" placeholder="${esc(t('ap_search'))}" value="${esc(A_.q)}" autocomplete="off" style="margin-bottom:8px"><div id="ap-stu">${apStuList()}</div>`;
+}
+function apStuList() {
+  const q = normSearch(UI.apA.q || ''), list = S.users.filter((u) => isStudent(u) && !u.hidden && (!q || normSearch(fullName(u)).includes(q))).sort((a, b) => fullName(a).localeCompare(fullName(b)));
+  return list.length ? list.map((u) => `<div class="ap-row tap" data-act="apStu" data-u="${u.id}"><span class="ap-av">${esc(((u.profile.first || '?')[0] + (u.profile.last || '')[0] || '').toUpperCase())}</span><div class="grow"><div class="at-nm">${esc(fullName(u))}</div><div class="tiny muted">${((u.program && u.program.days) || []).length} ${t('ap_days')}</div></div>${ic('chev')}</div>`).join('') : `<p class="small muted">${t('nothingFound')}</p>`;
+}
+IN.apQ = (el) => { UI.apA.q = el.value; const l = $('#ap-stu'); if (l) l.innerHTML = apStuList(); };
+const apRedraw = () => { const b = $('.sheet .sheet-body'); if (b) b.innerHTML = apAdminHtml(); };
+A.apStu = (el) => { UI.apA.u = el.dataset.u; apRedraw(); };
+A.apBack = () => { UI.apA.u = null; apRedraw(); };
+A.apPickA = (el) => {
+  const u = getUser(el.dataset.u), e = ex(el.dataset.id), i = Number(el.dataset.i), d = u && u.program && u.program.days[i]; if (!d || !e) return;
+  d.items.push(newProgItem(e)); save(); closeSheet(); toast(t('ap_aDone', { d: dayTitle(d, i), n: fullName(u) })); render();
+};
+A.apNewA = (el) => {
+  const u = getUser(el.dataset.u), e = ex(UI.apA.exId); if (!u || !e) return;
+  u.program = u.program || { days: [], schedule: [-1, -1, -1, -1, -1, -1, -1] }; u.program.days.push({ name: '', items: [newProgItem(e)] });
+  save(); closeSheet(); toast(t('ap_aDone', { d: dayTitle(u.program.days[u.program.days.length - 1], u.program.days.length - 1), n: fullName(u) })); render();
+};

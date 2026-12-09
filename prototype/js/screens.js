@@ -426,7 +426,7 @@ function dayPanel(u, date) {
     const target = it.sets + ' × ' + it.repMin + '–' + it.repMax + (rec.kg ? ' · ' + fmtS(rec.kg) + ' ' + t('kg') : (rec.bodyweight ? ' · ' + t('bodyweight') : ''));
     const below = w ? `<div class="set-chips">${setChips(w)}</div>${deltaPill(w, prev) ? '<div style="margin-top:6px">' + deltaPill(w, prev) + '</div>' : ''}`
       : `<div class="tiny faint" style="margin-top:3px">${esc(prev ? lastText(prev) : t('lastNone'))}</div>`;
-    return `<div class="ex-row${w ? ' done' : ''}" data-act="go" data-to="#/log/${plan.idx}/${j}/${date}"><div class="ex-num">${w ? ic('check', 'sm') : j + 1}</div>${exImg(e)}<div class="grow"><div class="ex-name">${esc(exName(e))}</div><div class="small muted">${esc(target)}</div>${below}</div>${ic('chev')}</div>`;
+    return `<div class="ex-row${w ? ' done' : ''}" data-act="go" data-to="#/log/${plan.idx}/${j}/${date}"><div class="ex-num">${w ? ic('check', 'sm') : j + 1}</div>${exImg(e)}<div class="grow"><div class="ex-name">${esc(exName(e))}${it.own && it.addK != null ? ` <span class="pill od">${t('ap_mine')}</span>` : ''}</div><div class="small muted">${esc(target)}</div>${below}</div>${it.own && it.addK != null && !w ? `<button class="icon-btn sm" data-act="dayAddDel" data-d="${plan.idx}" data-k="${it.addK}" aria-label="${esc(t('delete'))}">${ic('trash', 'sm')}</button>` : ic('chev')}</div>`;
   }).join('');
   return head + summary + acts + `<div class="card ex-list">${list}</div>` + extraHtml(u, extra, date);
 }

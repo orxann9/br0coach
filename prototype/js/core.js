@@ -301,10 +301,12 @@ function weightAvg(u, endDate, days) {
   const before = weightsSorted(u).filter((w) => w.date <= endDate);
   return before.length ? before[before.length - 1].kg : null;
 }
+/* private body log (self check-ins): oldest first */
+function bodyLogs(u) { return (u.bodyLog || []).filter((x) => x.date <= today()).slice().sort((a, b) => (a.date < b.date ? -1 : 1)); }
 function measHistory(u) { // [{date, meas}] oldest first
   const out = [];
   if (u.profile.meas && Object.keys(u.profile.meas).some((k) => u.profile.meas[k])) out.push({ date: u.createdAt, meas: u.profile.meas });
-  (u.checkins || []).filter((c) => c.date <= today()).slice().sort((a, b) => (a.date < b.date ? -1 : 1)).forEach((c) => out.push({ date: c.date, meas: c.meas || {} }));
+  (u.checkins || []).concat(u.bodyLog || []).filter((c) => c.date <= today()).slice().sort((a, b) => (a.date < b.date ? -1 : 1)).forEach((c) => out.push({ date: c.date, meas: c.meas || {} }));
   return out;
 }
 function latestMeas(u, upTo) {
@@ -602,7 +604,36 @@ function e1rmSeries(u, exId) {
    own changes for a specific date (moved a workout, picked another plan, made it a rest day). */
 /* the program a user trains by: the coach's for students, otherwise the one they built themselves (u.myProgram) */
 const EMPTY_PROG = { days: [], schedule: [-1, -1, -1, -1, -1, -1, -1] };
-function prog(u) { return isStudent(u) ? u.program : (u.myProgram || EMPTY_PROG); }
+/* Students may add their own drafts next to the coach's days. They are appended after the coach's days
+   (index = coach days + i) and fill only weekdays the coach left free. u.myProgram.base remembers how many
+   coach days there were when own sessions were logged; if the coach adds or removes a day, own logs and
+   date overrides are shifted so they keep pointing at the same own day. */
+const PROG_CACHE = new WeakMap();
+function prog(u) {
+  if (!isStudent(u)) return u.myProgram || EMPTY_PROG;
+  const cp = u.program || EMPTY_PROG, own = u.myProgram;
+  if (!own || !(own.days || []).length) return cp;
+  const cl = cp.days.length; syncOwnBase(u, cl);
+  const os = own.schedule || EMPTY_PROG.schedule, cs = cp.schedule || EMPTY_PROG.schedule;
+  const key = cl + '|' + own.days.length + '|' + cs.join() + '|' + os.join(), c = PROG_CACHE.get(u);
+  if (c && c.key === key && c.cp === cp.days && c.od === own.days) return c.val;
+  own.days.forEach((d) => { d.own = true; });
+  const val = { days: cp.days.concat(own.days), ownBase: cl,
+    schedule: [0, 1, 2, 3, 4, 5, 6].map((wd) => (cs[wd] != null && cs[wd] >= 0 && cp.days[cs[wd]] ? cs[wd] : os[wd] != null && os[wd] >= 0 && own.days[os[wd]] ? cl + os[wd] : -1)) };
+  PROG_CACHE.set(u, { key, cp: cp.days, od: own.days, val });
+  return val;
+}
+function syncOwnBase(u, cl) {
+  const own = u.myProgram;
+  if (own.base == null) { own.base = cl; return; }
+  if (own.base === cl) return;
+  const b = own.base, dl = cl - b;
+  (u.workouts || []).forEach((w) => { if (w.dayIdx != null && w.dayIdx >= b) w.dayIdx += dl; });
+  if (u.planOv) Object.keys(u.planOv).forEach((d) => { if (u.planOv[d] >= b) u.planOv[d] += dl; });
+  own.base = cl;
+}
+/* weekdays the coach already uses (students): own drafts can't take them */
+function coachDays(u) { const cp = isStudent(u) && u.program; return [0, 1, 2, 3, 4, 5, 6].map((wd) => (cp && cp.schedule && cp.schedule[wd] >= 0 && cp.days[cp.schedule[wd]] ? cp.days[cp.schedule[wd]] : null)); }
 function ownProg(u) { if (!u.myProgram) u.myProgram = { days: [], schedule: [-1, -1, -1, -1, -1, -1, -1] }; return u.myProgram; }
 function dayTitle(d, i) { return (d && String(d.name || '').trim()) || t('dayN', { n: ordinal(i + 1) }); }
 function schedIdx(u, date) {

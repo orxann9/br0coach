@@ -210,3 +210,67 @@
     cb_table: 'Week by week', cb_tableSub: 'Average calories vs the goal, kg from the balance and from the scale. Tap a week to open it above.', cb_train: '{a}/{b} sessions', cb_glance: 'My week at a glance'
   });
 })();
+/* own drafts, date-of-birth recovery, private body check-in, coach session comparison */
+(function () {
+  var I = window.I18N || (typeof I18N !== 'undefined' ? I18N : null); if (!I) return;
+  Object.assign(I.az, {
+    od_btn: 'Öz draftım', od_title: 'Öz idman draftlarım', od_pill: 'Öz proqram',
+    od_sub: 'Məşqçinin proqramı ({days}) olduğu kimi qalır. Öz draftlarını boş günlərə qoy — həftədə hər ikisi görünəcək.',
+    dob_d: 'Gün', dob_m: 'Ay', dob_y: 'İl',
+    motherName: 'Doğum tarixiniz', motherNoteTitle: 'Diqqət, vacibdir:',
+    motherNote: 'şifrənizi unutsanız, onu bərpa etmək üçün sizdən doğum tarixiniz (gün, ay, il) soruşulacaq. Zəhmət olmasa düzgün seçin. Tarix şifrələnmiş saxlanılır.',
+    errMother: 'Doğum tarixinizi tam seçin (gün, ay və il)', motherSaveLater: 'Doğum tarixi saxlanmadı — profildə yenidən təyin edin',
+    fpIntro: 'Telefon nömrənizi və qeydiyyatda seçdiyiniz doğum tarixinizi daxil edin. Düzgün olsa, dərhal yeni şifrə təyin edəcəksiniz.',
+    fpNoAnswer: 'Doğum tarixini qeydiyyatda təyin etməmisiniz və ya uyğun gəlmir? Məşqçiyə sorğu göndərin:', fpUnavailable: 'Bu hesab üçün doğum tarixi təyin olunmayıb. Aşağıdan məşqçiyə sorğu göndərin.',
+    recoveryAskTitle: 'Şifrə bərpası üçün doğum tarixinizi təyin edin', recoveryAsk: 'Şifrənizi unutsanız, doğum tarixiniz soruşulacaq və özünüz yeni şifrə təyin edə biləcəksiniz.', recoverySaved: 'Doğum tarixi saxlanıldı',
+    ci_toCoach: 'Məşqçiyə göndər', ci_toSelf: 'Özüm üçün qeyd', ci_selfSub: 'Məşqçiyə getmir — yalnız özün görürsən, irəliləyiş qrafikinə düşür.',
+    ci_selfTitle: 'Bədən qeydi', ci_selfIntro: 'Çəkini, ölçülərini və şəkillərini qeyd et — irəliləyişini əvvəlki ilə müqayisə edəcəksən.', ci_height: 'Boy (sm)', ci_notePh: 'Özün üçün qeyd (istəyə görə)',
+    ci_saveSelf: 'Qeydi saxla', ci_selfPriv: 'Yalnız sən görürsən', ci_savedSelf: 'Bədən qeydi saxlanıldı', ci_selfHist: 'Bədən qeydlərim', ci_selfPill: 'Şəxsi',
+    ci_selfPremium: 'Məşqçi ilə həftəlik check-in, cavab və yağ faizi, BMI, yağsız kütlə kimi ətraflı göstəricilər premiumdadır.',
+    pr_simpleTitle: 'Çəki: başlanğıc → indi', pr_start: 'Başlanğıc', pr_now: 'İndi', pr_diff: 'Fərq', pr_overDays: '{n} gün ərzində', pr_wChart: 'Çəki trendi', pr_none: 'Hələ çəki qeydi yoxdur — ilk bədən qeydini et.',
+    pr_premium: 'Yağ faizi, BMI, yağsız kütlə — premium', 
+    lc_tab: 'Müqayisə', lc_a: 'Əvvəlki məşq', lc_b: 'Sonrakı məşq', lc_same: 'Eyni günün əvvəlkisi ilə', lc_prev: 'Bir əvvəlki məşqlə', lc_ex: 'Hərəkət', lc_change: 'Dəyişiklik', lc_trend: 'Son məşqlər',
+    lc_top: 'Ən ağır', lc_reps: 'Təkrar', lc_vol: 'Həcm', lc_onlyA: 'yalnız əvvəlki məşqdə', lc_onlyB: 'yalnız sonrakı məşqdə', lc_free: 'Plandan kənar', lc_need2: 'Müqayisə üçün ən azı 2 məşq lazımdır.',
+    lc_note: 'Həcm = çəki × təkrar (bütün setlər). Qrafik: hərəkətin son 10 məşqdə ən ağır seti (bədən çəkisi ilə — cəmi təkrar); nöqtələr müqayisə olunan iki məşqdir.'
+  });
+  Object.assign(I.ru, {
+    od_btn: 'Мой драфт', od_title: 'Мои тренировки', od_pill: 'Своя программа',
+    od_sub: 'Программа тренера ({days}) остаётся как есть. Ставьте свои драфты на свободные дни — в неделе видны оба.',
+    dob_d: 'День', dob_m: 'Месяц', dob_y: 'Год',
+    motherName: 'Дата рождения', motherNoteTitle: 'Внимание, важно:',
+    motherNote: 'если забудете пароль, для восстановления спросят дату рождения (день, месяц, год). Выберите её правильно. Дата хранится в зашифрованном виде.',
+    errMother: 'Выберите дату рождения полностью (день, месяц и год)', motherSaveLater: 'Дата рождения не сохранилась — укажите её в профиле',
+    fpIntro: 'Введите номер телефона и дату рождения, указанную при регистрации. Если всё верно, сразу зададите новый пароль.',
+    fpNoAnswer: 'Не указывали дату рождения или она не подходит? Отправьте запрос тренеру:', fpUnavailable: 'Для этого аккаунта дата рождения не указана. Отправьте запрос тренеру ниже.',
+    recoveryAskTitle: 'Укажите дату рождения для восстановления пароля', recoveryAsk: 'Если забудете пароль, спросят дату рождения — и вы сами зададите новый.', recoverySaved: 'Дата рождения сохранена',
+    ci_toCoach: 'Отправить тренеру', ci_toSelf: 'Только для себя', ci_selfSub: 'Тренеру не отправляется — видите только вы, попадает в график прогресса.',
+    ci_selfTitle: 'Замер тела', ci_selfIntro: 'Записывайте вес, замеры и фото — и сравнивайте прогресс с прошлым.', ci_height: 'Рост (см)', ci_notePh: 'Заметка для себя (необязательно)',
+    ci_saveSelf: 'Сохранить', ci_selfPriv: 'Видите только вы', ci_savedSelf: 'Замер сохранён', ci_selfHist: 'Мои замеры', ci_selfPill: 'Личное',
+    ci_selfPremium: 'Еженедельный чек-ин с тренером, его ответ и подробные показатели (% жира, ИМТ, сухая масса) — в премиуме.',
+    pr_simpleTitle: 'Вес: старт → сейчас', pr_start: 'Старт', pr_now: 'Сейчас', pr_diff: 'Разница', pr_overDays: 'за {n} дн.', pr_wChart: 'Тренд веса', pr_none: 'Пока нет записей веса — сделайте первый замер.',
+    pr_premium: '% жира, ИМТ, сухая масса — премиум',
+    lc_tab: 'Сравнение', lc_a: 'Прошлая тренировка', lc_b: 'Следующая тренировка', lc_same: 'С прошлым таким же днём', lc_prev: 'С предыдущей тренировкой', lc_ex: 'Упражнение', lc_change: 'Изменение', lc_trend: 'Последние',
+    lc_top: 'Макс. вес', lc_reps: 'Повторы', lc_vol: 'Объём', lc_onlyA: 'только в прошлой', lc_onlyB: 'только в следующей', lc_free: 'Вне плана', lc_need2: 'Для сравнения нужно минимум 2 тренировки.',
+    lc_note: 'Объём = вес × повторы (все подходы). График: лучший подход упражнения за последние 10 тренировок (со своим весом — сумма повторов); точки — две сравниваемые тренировки.'
+  });
+  Object.assign(I.en, {
+    od_btn: 'My draft', od_title: 'My own workouts', od_pill: 'Own program',
+    od_sub: "Your coach's program ({days}) stays as it is. Put your own drafts on the free days — the week shows both.",
+    dob_d: 'Day', dob_m: 'Month', dob_y: 'Year',
+    motherName: 'Date of birth', motherNoteTitle: 'Important:',
+    motherNote: "if you forget your password, you'll be asked for your date of birth (day, month, year) to reset it. Please pick it correctly. It is stored encrypted.",
+    errMother: 'Pick your full date of birth (day, month and year)', motherSaveLater: "Date of birth wasn't saved — set it again in your profile",
+    fpIntro: 'Enter your phone number and the date of birth you chose at sign-up. If they match, you set a new password right away.',
+    fpNoAnswer: "Didn't set a date of birth, or it doesn't match? Send a request to your coach:", fpUnavailable: 'No date of birth is set for this account. Send a request to your coach below.',
+    recoveryAskTitle: 'Set your date of birth for password recovery', recoveryAsk: "If you forget your password, you'll be asked for it and can set a new one yourself.", recoverySaved: 'Date of birth saved',
+    ci_toCoach: 'Send to coach', ci_toSelf: 'Just for me', ci_selfSub: 'Not sent to your coach — only you see it, and it feeds your progress chart.',
+    ci_selfTitle: 'Body log', ci_selfIntro: 'Log your weight, measurements and photos — then compare your progress with before.', ci_height: 'Height (cm)', ci_notePh: 'A note for yourself (optional)',
+    ci_saveSelf: 'Save entry', ci_selfPriv: 'Only you can see this', ci_savedSelf: 'Body log saved', ci_selfHist: 'My body log', ci_selfPill: 'Private',
+    ci_selfPremium: 'Weekly check-ins with a coach, their reply and detailed metrics (body fat %, BMI, lean mass) are premium.',
+    pr_simpleTitle: 'Weight: start → now', pr_start: 'Start', pr_now: 'Now', pr_diff: 'Change', pr_overDays: 'over {n} days', pr_wChart: 'Weight trend', pr_none: 'No weight logged yet — make your first body log.',
+    pr_premium: 'Body fat %, BMI, lean mass — premium',
+    lc_tab: 'Compare', lc_a: 'Earlier session', lc_b: 'Later session', lc_same: 'Previous same day', lc_prev: 'Previous session', lc_ex: 'Exercise', lc_change: 'Change', lc_trend: 'Recent',
+    lc_top: 'Top weight', lc_reps: 'Reps', lc_vol: 'Volume', lc_onlyA: 'only in the earlier session', lc_onlyB: 'only in the later session', lc_free: 'Off plan', lc_need2: 'At least 2 sessions are needed to compare.',
+    lc_note: "Volume = weight × reps over all sets. Chart: the lift's top set over its last 10 sessions (bodyweight lifts: total reps); the dots are the two sessions compared."
+  });
+})();

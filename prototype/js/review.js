@@ -208,3 +208,66 @@ function mealSlot(u, d, m) {
   const exact = items.every((it, i) => ch[m + ':' + i] === true);
   return n === items.length && exact ? 'all' : 'part';
 }
+
+/* ---------- coach: two sessions side by side (e.g. last week's Upper A vs this week's Upper B) ----------
+   Each exercise shows both sessions' sets, the change in top weight, reps and volume as +/- pills,
+   and a small chart of that lift across recent sessions with the two compared ones marked. */
+function sessionsOf(u) {
+  const by = {};
+  (u.workouts || []).filter((w) => w.date <= today() && (w.sets || []).length).forEach((w) => { const k = w.date + '|' + (w.dayIdx == null ? 'x' : w.dayIdx); (by[k] = by[k] || { key: k, date: w.date, dayIdx: w.dayIdx, ws: [] }).ws.push(w); });
+  return Object.values(by).sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
+}
+function sessName(u, s) { const d = s.dayIdx != null && prog(u).days[s.dayIdx]; return d ? dayTitle(d, s.dayIdx) : t('lc_free'); }
+function sessStats(ws) { return { sets: sum(ws.map((w) => (w.sets || []).length)), reps: sum(ws.map((w) => sum((w.sets || []).map((x) => Number(x.reps) || 0)))), vol: sum(ws.map(logVolume)) }; }
+function dPill(v, unit, dg) {
+  if (v == null) return '<span class="dp none">—</span>';
+  if (Math.abs(v) < (dg ? 0.05 : 0.5)) return '<span class="dp eq">0</span>';
+  return `<span class="dp ${v > 0 ? 'up' : 'dn'}">${v > 0 ? '+' : '−'}${dg ? fmtS(Math.abs(v), dg) : fmtNum(Math.abs(v))}${unit ? ' ' + unit : ''}</span>`;
+}
+/* history spark for one lift: top weight (or reps for bodyweight) per session, A and B marked */
+function liftSpark(u, exId, dA, dB) {
+  const hist = (u.workouts || []).filter((w) => w.exId === exId && w.date <= today() && (w.sets || []).length).sort((a, b) => (a.date < b.date ? -1 : 1)).slice(-10);
+  if (hist.length < 2) return '<span class="tiny faint">—</span>';
+  const kgMode = hist.some((w) => (bestSet(w) || {}).kg > 0);
+  const vals = hist.map((w) => { const b = bestSet(w) || {}; return kgMode ? Number(b.kg) || 0 : sum((w.sets || []).map((x) => Number(x.reps) || 0)); });
+  const W = 96, H = 30, mn = Math.min(...vals), mx = Math.max(...vals), rg = mx - mn || 1;
+  const X = (i) => 3 + i / (vals.length - 1) * (W - 6), Y = (v) => H - 4 - (v - mn) / rg * (H - 8);
+  const dots = hist.map((w, i) => (w.date === dA || w.date === dB ? `<circle class="${w.date === dB ? 'b' : 'a'}" cx="${X(i).toFixed(1)}" cy="${Y(vals[i]).toFixed(1)}" r="3"/>` : '')).join('');
+  return `<svg class="lspark" viewBox="0 0 ${W} ${H}"><polyline points="${vals.map((v, i) => X(i).toFixed(1) + ',' + Y(v).toFixed(1)).join(' ')}"/>${dots}</svg>`;
+}
+function auLogCmp(u) {
+  const ss = sessionsOf(u);
+  if (ss.length < 2) return `<div class="card"><div class="empty">${t('lc_need2')}</div></div>`;
+  AD.lc = AD.lc || {};
+  let B = ss.find((s) => s.key === AD.lc.b) || ss[0];
+  let A = ss.find((s) => s.key === AD.lc.a && s.key !== B.key);
+  if (!A) { const iB = ss.indexOf(B); A = (AD.lc.same !== false && ss.slice(iB + 1).find((s) => s.dayIdx != null && s.dayIdx === B.dayIdx)) || ss[iB + 1] || ss.find((s) => s !== B); }
+  const opts = (sel) => ss.map((s) => `<option value="${esc(s.key)}"${s.key === sel.key ? ' selected' : ''}>${esc(fmtDate(s.date, { short: true }))} · ${esc(sessName(u, s))}</option>`).join('');
+  const sa = sessStats(A.ws), sb = sessStats(B.ws);
+  const ids = []; B.ws.concat(A.ws).forEach((w) => { if (!ids.includes(w.exId)) ids.push(w.exId); });
+  const rows = ids.map((id) => {
+    const wa = A.ws.find((w) => w.exId === id), wb = B.ws.find((w) => w.exId === id), e = ex(id) || {};
+    const ba = wa && bestSet(wa), bb = wb && bestSet(wb);
+    const ra = wa ? sum(wa.sets.map((x) => Number(x.reps) || 0)) : null, rb = wb ? sum(wb.sets.map((x) => Number(x.reps) || 0)) : null;
+    const both = wa && wb;
+    return `<div class="lc-row${both ? '' : ' solo'}"><div class="lc-ex">${exImg(e)}<div style="min-width:0"><b>${esc(exName(e))}</b>${both ? '' : `<div class="tiny muted">${t(wa ? 'lc_onlyA' : 'lc_onlyB')}</div>`}</div></div>
+      <div class="lc-s a" data-l="${esc(fmtDate(A.date, { short: true }))}">${wa ? `<div class="set-chips">${setChips(wa)}</div>` : '<span class="tiny faint">—</span>'}</div>
+      <div class="lc-s b" data-l="${esc(fmtDate(B.date, { short: true }))}">${wb ? `<div class="set-chips">${setChips(wb)}</div>` : '<span class="tiny faint">—</span>'}</div>
+      <div class="lc-d"><span class="tiny muted">${t('lc_top')}</span>${both && ba && bb && (Number(ba.kg) || Number(bb.kg)) ? dPill((Number(bb.kg) || 0) - (Number(ba.kg) || 0), t('kg'), 2) : dPill(null)}
+        <span class="tiny muted">${t('lc_reps')}</span>${both ? dPill(rb - ra) : dPill(null)}
+        <span class="tiny muted">${t('lc_vol')}</span>${both && (logVolume(wa) || logVolume(wb)) ? dPill(logVolume(wb) - logVolume(wa), t('kg')) : dPill(null)}</div>
+      <div class="lc-c">${liftSpark(u, id, A.date, B.date)}</div></div>`;
+  }).join('');
+  const sum3 = (lab, a, b, unit) => `<div class="lc-t"><span>${lab}</span><div class="num"><span class="faint">${fmtNum(a)}</span> → <b>${fmtNum(b)}</b></div>${dPill(b - a, unit)}</div>`;
+  return `<div class="card lc">
+    <div class="lc-pick"><label class="field" style="margin:0"><span><i class="lc-dot a"></i>${t('lc_a')}</span><select class="input" data-ch="lcA">${opts(A)}</select></label>
+      <label class="field" style="margin:0"><span><i class="lc-dot b"></i>${t('lc_b')}</span><select class="input" data-ch="lcB">${opts(B)}</select></label></div>
+    <div class="chips" style="margin:10px 0 4px"><button class="chip sm${AD.lc.same !== false && !AD.lc.a ? ' on' : ''}" data-act="lcQuick" data-v="same">${t('lc_same')}</button><button class="chip sm${AD.lc.same === false && !AD.lc.a ? ' on' : ''}" data-act="lcQuick" data-v="prev">${t('lc_prev')}</button></div>
+    <div class="lc-tot">${sum3(t('statVol'), sa.vol, sb.vol, t('kg'))}${sum3(t('statReps'), sa.reps, sb.reps)}${sum3(t('statSets'), sa.sets, sb.sets)}</div>
+    <div class="lc-head"><span>${t('lc_ex')}</span><span><i class="lc-dot a"></i>${esc(fmtDate(A.date, { short: true }))} · ${esc(sessName(u, A))}</span><span><i class="lc-dot b"></i>${esc(fmtDate(B.date, { short: true }))} · ${esc(sessName(u, B))}</span><span>${t('lc_change')}</span><span>${t('lc_trend')}</span></div>
+    ${rows}
+    <p class="tiny muted" style="margin:10px 0 0">${t('lc_note')}</p></div>`;
+}
+IN.lcA = (el) => { AD.lc = AD.lc || {}; AD.lc.a = el.value; render(); };
+IN.lcB = (el) => { AD.lc = AD.lc || {}; AD.lc.b = el.value; AD.lc.a = null; render(); };
+A.lcQuick = (el) => { AD.lc = { b: (AD.lc || {}).b, same: el.dataset.v === 'same' }; render(); };

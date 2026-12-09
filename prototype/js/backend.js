@@ -425,7 +425,7 @@ function forgotHtml() {
   // step 1: the recovery answer from registration; step 2 (fallback): a request to the coach
   return `<div class="card solid" style="margin-top:12px;text-align:left"><p class="small" style="margin:0 0 10px">${t('fpIntro')}</p>
     <label class="field"><span>${t('phoneOrEmail')}</span><input class="input" id="pr-login" value="${esc(cur)}" placeholder="050 123 45 67" autocomplete="username"></label>
-    <label class="field"><span>${t('motherName')}</span><input class="input" id="pr-mother" autocomplete="off" autocapitalize="words" placeholder="${esc(t('motherNamePh'))}" data-enter="pwAnsCheck"></label>
+    <div class="field"><span>${t('motherName')}</span>${dobPick('pr-dob', '')}</div>
     <div id="pr-err" class="err-text"></div>
     <button class="btn block" data-act="pwAnsCheck">${ic('check', 'sm')} ${t('fpCheck')}</button>
     <div class="sep"></div>
@@ -434,6 +434,8 @@ function forgotHtml() {
     <p class="tiny muted" style="margin:10px 0 0">${t('forgotPwMsg')} <a href="${WA_LINK}" target="_blank" rel="noopener" data-allow-default="1">${WA_NUMBER}</a></p></div>`;
 }
 /* save the recovery answer (mother's name): server keeps only a salted hash; local mode keeps a hash in the user doc */
+/* the recovery answer is the date of birth since 2026-12-09; an older answer (mother's name) counts as not set */
+function recoveryOk(u) { return !!(u.recoverySet && u.recoveryKind === 'dob'); }
 async function saveRecoveryAnswer(answer) {
   const u = me(); if (!u || !answer) return false;
   if (S.session && S.session.viaAdmin) { toast(t('previewNoSave')); return false; }
@@ -442,15 +444,17 @@ async function saveRecoveryAnswer(answer) {
       const { data, error } = await BE.sb.functions.invoke('pw-help', { body: { action: 'set_answer', answer } });
       if (error || !data || !data.ok) throw error || new Error('not saved');
     } else { const salt = rid('rs'); u.recovery = { salt, hash: await sha256(salt + ':' + normAnswer(answer)) }; }
-    u.recoverySet = true; save(); return true;
+    u.recoverySet = true; u.recoveryKind = 'dob';
+    if (u.profile && !u.profile.dob && /^dobd{8}$/.test(answer)) u.profile.dob = answer.slice(3, 7) + '-' + answer.slice(7, 9) + '-' + answer.slice(9, 11);
+    save(); return true;
   } catch (e) { console.warn('recovery answer', e); return false; }
 }
 const LOCAL_TRIES = {};
 A.pwAnsCheck = async () => {
-  const raw = ($('#pr-login').value || '').trim(), ans = ($('#pr-mother').value || '').trim(), err = $('#pr-err');
+  const raw = ($('#pr-login').value || '').trim(), dob = dobRead('pr-dob'), ans = dob ? dobAnswer(dob) : '', err = $('#pr-err');
   err.textContent = '';
   if (!raw || raw.toLowerCase() === 'admin' || (!isEmail(raw) && !normPhone(raw))) { err.textContent = t('errLoginFormat'); return; }
-  if (normAnswer(ans).length < 2) { err.textContent = t('errMother'); return; }
+  if (!dob) { err.textContent = t('errMother'); return; }
   const btn = $('[data-act="pwAnsCheck"]'); if (btn) btn.disabled = true;
   const done = () => { if (btn) btn.disabled = false; };
   try {

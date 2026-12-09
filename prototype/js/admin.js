@@ -496,9 +496,10 @@ A.wtCsv = () => {
 function auLog(u) {
   const ws = u.workouts.filter((w) => w.date <= today()).slice().sort((a, b) => (a.date < b.date ? 1 : -1));
   if (!ws.length) return `<div class="card"><div class="empty">${t('noHistory')}</div></div>`;
-  const view = AD.logView || 'table', cols = AD.wtCols == null ? 8 : AD.wtCols;
-  const bar = `<div class="row between dt-bar"><div>${seg('logView', view, [['table', t('diaryTable')], ['list', t('wtList')]])}</div>` +
+  const view = AD.logView || 'cmp', cols = AD.wtCols == null ? 8 : AD.wtCols;
+  const bar = `<div class="row between dt-bar"><div>${seg('logView', view, [['cmp', t('lc_tab')], ['table', t('diaryTable')], ['list', t('wtList')]])}</div>` +
     (view === 'table' ? `<div class="row" style="gap:6px;flex-wrap:wrap"><div class="chips">${[[8, t('wtLast', { n: 8 })], [16, t('wtLast', { n: 16 })], [0, t('dtAll')]].map((x) => `<button class="chip${cols === x[0] ? ' on' : ''}" data-act="wtCols" data-v="${x[0]}">${esc(x[1])}</button>`).join('')}</div><button class="btn sm ghost" data-act="wtCsv">${ic('arrowDown', 'sm')} ${t('csvExport')}</button></div>` : '') + '</div>';
+  if (view === 'cmp') return bar + auLogCmp(u);
   if (view === 'table') return `<p class="small muted" style="margin:0 0 10px">${t('wtSub')}</p>${bar}${wtGroups(u).map((g) => wtTable(g, cols)).join('')}`;
   const by = {}; ws.forEach((w) => { (by[w.date] = by[w.date] || []).push(w); });
   return bar + Object.keys(by).map((d) => `<div class="card"><div class="label" style="margin-bottom:6px">${esc(fmtDate(d, { wd: true }))}${by[d][0].dayIdx != null && prog(u).days[by[d][0].dayIdx] ? ' · ' + t('dayN', { n: ordinal(by[d][0].dayIdx + 1) }) : ''}</div>${by[d].map((w) => `<div class="list-item"><div class="grow"><b>${esc(exName(ex(w.exId)))}</b><div class="small muted">${esc(workSummary(w))}</div>${w.comment ? `<div class="small" style="margin-top:3px">“${esc(w.comment)}”</div>` : ''}</div>${w.feel ? `<span class="pill ${w.feel === 'hard' ? 'bad' : w.feel === 'easy' ? 'good' : ''}">${t(w.feel)}</span>` : ''}</div>`).join('')}</div>`).join('');

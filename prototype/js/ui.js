@@ -231,3 +231,22 @@ document.addEventListener('focusin', (e) => {
 });
 A.go = (el) => go(el.dataset.to);
 A.back = (el) => { if (el.dataset.to) go(el.dataset.to); else history.length > 1 ? history.back() : go('#/home'); };
+
+/* date of birth as three selects (day · month · year) — used for the password-recovery answer */
+function dobPick(id, iso) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || ''), y0 = new Date().getFullYear();
+  const opt = (v, l, sel) => `<option value="${v}"${sel ? ' selected' : ''}>${l}</option>`;
+  const days = [opt('', t('dob_d'), !m)].concat(Array.from({ length: 31 }, (_, i) => opt(i + 1, i + 1, m && Number(m[3]) === i + 1)));
+  const mons = [opt('', t('dob_m'), !m)].concat(tArr('months').map((n, i) => opt(i + 1, esc(n), m && Number(m[2]) === i + 1)));
+  const yrs = [opt('', t('dob_y'), !m)]; for (let y = y0 - 8; y >= y0 - 100; y--) yrs.push(opt(y, y, m && Number(m[1]) === y));
+  return `<div class="dob-pick" id="${id}"><select class="input" data-p="d" aria-label="${esc(t('dob_d'))}">${days.join('')}</select><select class="input" data-p="m" aria-label="${esc(t('dob_m'))}">${mons.join('')}</select><select class="input" data-p="y" aria-label="${esc(t('dob_y'))}">${yrs.join('')}</select></div>`;
+}
+/* → 'YYYY-MM-DD', or null when a part is missing or the date doesn't exist (31 Feb) */
+function dobRead(id) {
+  const box = document.getElementById(id); if (!box) return null;
+  const g = (p) => Number(box.querySelector(`[data-p="${p}"]`).value);
+  const d = g('d'), m = g('m'), y = g('y'); if (!d || !m || !y) return null;
+  const dt = new Date(Date.UTC(y, m - 1, d)); if (dt.getUTCDate() !== d || dt.getUTCMonth() !== m - 1) return null;
+  return y + '-' + String(m).padStart(2, '0') + '-' + String(d).padStart(2, '0');
+}
+function dobAnswer(iso) { return 'dob' + String(iso).replace(/-/g, ''); }

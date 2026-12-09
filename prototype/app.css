@@ -1196,3 +1196,49 @@ html .nav button.on[data-to="#/checkin"] { background: var(--c-weight); } html .
 .rv-grid { grid-template-columns: minmax(0, 1fr); } .rv-main, .rv-side { min-width: 0; }
 @media (min-width: 1000px) { .rv-grid { grid-template-columns: minmax(0, 1fr) 360px; } }
 @media (max-width: 760px) { .rv-head > .row { flex: 1 1 100%; } .rv-head .sm-sel { max-width: 100%; } }
+
+/* own drafts, body log, recovery date, session comparison (2026-12-09) */
+.od-note { display: flex; gap: 10px; align-items: flex-start; }
+.pill.od { background: color-mix(in srgb, var(--c-weight) 14%, #fff); color: var(--c-weight); border-color: transparent; }
+.week .d.own b { color: var(--c-weight); }
+.week .d.own::after { content: ''; position: absolute; top: 5px; right: 6px; width: 6px; height: 6px; border-radius: 50%; background: var(--c-weight); }
+.week .d { position: relative; }
+.coach-slot { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: 13px; background: var(--tint) !important; }
+.dob-pick { display: grid; grid-template-columns: 0.8fr 1.4fr 1fr; gap: 8px; }
+.dob-pick select { min-width: 0; }
+.pr-lock { display: flex; align-items: center; gap: 8px; margin-top: 12px; padding: 10px 12px; border-radius: 12px; background: var(--tint); font-size: 13px; color: var(--muted); }
+/* session comparison */
+.lc-pick { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.lc-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; vertical-align: 0; }
+.lc-dot.a { background: #9aa6a0; } .lc-dot.b { background: var(--c-train); }
+.lc-tot { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 10px 0 14px; }
+.lc-t { background: var(--tint); border-radius: 14px; padding: 10px 12px; display: flex; flex-direction: column; gap: 3px; }
+.lc-t > span:first-child { font-size: 11px; color: var(--muted); font-weight: 650; text-transform: uppercase; letter-spacing: .08em; }
+.lc-t .num { font-size: 15px; }
+.dp { display: inline-block; align-self: flex-start; font-size: 12px; font-weight: 800; padding: 2px 8px; border-radius: 99px; white-space: nowrap; }
+.dp.up { background: #e0f0e6; color: #2f7350; } .dp.dn { background: #fbe4de; color: #c8513b; } .dp.eq { background: var(--tint-2); color: var(--muted); } .dp.none { color: var(--faint); padding: 2px 0; }
+html[data-theme="dark"] .dp.up { background: rgba(62, 142, 94, .22); color: #8fd4a9; } html[data-theme="dark"] .dp.dn { background: rgba(224, 100, 79, .22); color: #f3a493; }
+.lc-head, .lc-row { display: grid; grid-template-columns: minmax(150px, 1.3fr) 1fr 1fr 150px 104px; gap: 12px; align-items: center; }
+.lc-head { font-size: 11px; color: var(--muted); font-weight: 700; text-transform: uppercase; letter-spacing: .06em; padding: 0 0 8px; border-bottom: 1px solid var(--line-2); }
+.lc-row { padding: 12px 0; border-bottom: 1px solid var(--line-2); }
+.lc-row.solo { opacity: .75; }
+.lc-ex { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.lc-ex img, .lc-ex .ex-img { width: 40px; height: 40px; border-radius: 10px; flex: 0 0 auto; object-fit: cover; }
+.lc-ex b { font-size: 13.5px; }
+.lc-s .set-chips { margin: 0; }
+.lc-s.b .sc { background: color-mix(in srgb, var(--c-train) 12%, #fff); }
+.lc-d { display: grid; grid-template-columns: auto auto; gap: 3px 8px; align-items: center; }
+.lspark { width: 96px; height: 30px; display: block; }
+.lspark polyline { fill: none; stroke: #8f9a94; stroke-width: 1.6; stroke-linejoin: round; }
+.lspark circle.a { fill: #9aa6a0; } .lspark circle.b { fill: var(--c-train); }
+@media (max-width: 860px) {
+  .lc-head { display: none; }
+  .lc-row { grid-template-columns: 1fr 1fr; gap: 8px 10px; }
+  .lc-ex { grid-column: 1 / -1; }
+  .lc-s::before { display: block; font-size: 10.5px; font-weight: 700; color: var(--muted); margin-bottom: 4px; }
+  .lc-s.a::before { content: '● ' attr(data-l); } 
+  .lc-d { grid-column: 1; } .lc-c { grid-column: 2; justify-self: end; }
+  .lc-pick { grid-template-columns: 1fr; }
+}
+.lc-d .dp { justify-self: start; }
+@media (max-width: 860px) { .lc-s.a::before { content: '● ' attr(data-l); color: #9aa6a0; } .lc-s.b::before { content: '● ' attr(data-l); color: var(--c-train); } }

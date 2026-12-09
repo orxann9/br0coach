@@ -58,7 +58,7 @@ function ic(name, cls) { return '<svg class="i ' + (cls || '') + '" viewBox="0 0
 window.PH_EX = '<svg class="i lg" viewBox="0 0 24 24" aria-hidden="true">' + ICONS.dumbbell + '</svg>';
 function exImg(e, cls) {
   if (!e) return '<div class="thumb ' + (cls || '') + '">' + window.PH_EX + '</div>';
-  const big = /lg/.test(cls || ''), f = big ? window.exAnim : (window.exAnimLazy || window.exAnim);
+  const big = /\blg\b/.test(cls || ''), f = big ? window.exAnim : (window.exAnimLazy || window.exAnim);
   return '<div class="thumb exa-wrap ' + (cls || '') + '">' + (f ? f(e) : window.PH_EX) + '</div>';
 }
 

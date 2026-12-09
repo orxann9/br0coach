@@ -730,10 +730,10 @@ html[data-theme="dark"] .thumb { background: rgba(255, 255, 255, .92); }
 html[data-theme="dark"] .empty .ic { background: rgba(127, 181, 150, .16); color: var(--eco-ink); }
 table.dt thead th, table.dt thead .dt-d { background: #eef5f0; }
 
-/* 3D exercise pictures: one still per exercise */
-.ex3d-img { display: block; width: 100%; height: 100%; object-fit: contain; }
-.thumb.exa-wrap:has(.ex3d-img) { padding: 0; background: #fff; }
-.thumb.lg:has(.ex3d-img) { height: auto; aspect-ratio: 1 / 1; max-height: 400px; }
+/* exercise pictures: 3D mannequin on a dark studio background (CC0 set) — the tile takes the picture's own colour */
+.ex-pic { display: block; width: 100%; height: 100%; object-fit: cover; }
+.thumb.exa-wrap:has(.ex-pic), html:not([data-theme="dark"]) .thumb.exa-wrap:has(.ex-pic), html[data-theme="dark"] .thumb.exa-wrap:has(.ex-pic) { padding: 0; background: #0d0e11; border-color: transparent; overflow: hidden; }
+.thumb.lg:has(.ex-pic) { height: auto; aspect-ratio: 1 / 1; max-height: 420px; }
 
 /* ---------- type what you ate ---------- */
 .qa-head { display: flex; gap: 12px; align-items: center; margin-bottom: 10px; }

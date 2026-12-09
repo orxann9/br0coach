@@ -468,14 +468,13 @@
     return ['curl'];
   }
   function spec(e) { var m = (e && MAP[e.id]) || (e ? guess(e) : ['stand']); return [m[0], m[1] === undefined ? null : m[1], m[2] || '']; }
-  /* 3D renders (tools/anim3d/sdf.html → anim/): one still picture per exercise — name.webp (large) and
-     name.t.webp (thumbnail for lists). No animation. Exercises without a render fall back to a still drawing. */
-  function name3d(m) { return (m[0] + (m[1] != null ? '.e-' + (m[1] || 'none') : '') + (m[2] ? '.p-' + m[2] : '')).replace(/[^a-zA-Z0-9_.-]+/g, '_'); }
-  function still3d(m, big) {
-    var A3 = window.ANIM3D, k = name3d(m); if (!(A3 && A3[k])) return '';
-    return '<img class="ex3d-img" src="anim/' + k + (big ? '' : '.t') + '.webp?v=' + (window.ANIM3D_V || 1) + '" alt="" loading="lazy" decoding="async" draggable="false">';
+  /* exercise pictures (data/eximg.js → ex/): one still per exercise — large on the exercise screen, thumbnail in
+     lists. Exercises without a picture (own exercises, unknown ids) show the plain dumbbell icon. */
+  function pic(e, big) {
+    var k = e && window.EXIMG && window.EXIMG[e.id]; if (!k) return window.PH_EX || '';
+    return '<img class="ex-pic" src="ex/' + k + (big ? '' : '.t') + '.webp?v=' + (window.EXIMG_V || 1) + '" alt="" loading="lazy" decoding="async" draggable="false">';
   }
-  window.exAnim = function (e) { var m = spec(e); return still3d(m, true) || build(m[0], m[1], m[2], true); };
-  window.exAnimLazy = function (e) { var m = spec(e); return still3d(m, false) || build(m[0], m[1], m[2], true); };
+  window.exAnim = function (e) { return pic(e, true); };
+  window.exAnimLazy = function (e) { return pic(e, false); };
   window.EX_MOVES = { MOVES: MOVES, MAP: MAP, build: build, spec: spec, data: function (id, eq, prop) { return build(id, eq, prop, false, true); } };
 })();

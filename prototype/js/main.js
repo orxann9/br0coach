@@ -12,11 +12,12 @@ function go(h) {
 }
 const mq = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
 function applyTheme() {
+  if (S.prefs.themeV !== 2) { if (S.prefs.theme === 'system') S.prefs.theme = 'light'; S.prefs.themeV = 2; } // white is the app's look; dark stays only when chosen
   const p = S.prefs.theme;
   const dark = p === 'dark' || (p === 'system' && mq && mq.matches);
   document.documentElement.dataset.theme = dark ? 'dark' : 'light';
   document.documentElement.lang = lang();
-  const meta = $('meta[name="theme-color"]'); if (meta) meta.content = dark ? '#0c1a13' : '#f3f6f2';
+  const meta = $('meta[name="theme-color"]'); if (meta) meta.content = dark ? '#0c1a13' : '#ffffff';
 }
 const NAV = [['home', 'home', 'nav_home'], ['workout', 'dumbbell', 'nav_workout'], ['food', 'apple', 'nav_food'], ['checkin', 'clip', 'nav_checkin'], ['profile', 'user', 'nav_profile']];
 const TAB_OF = { home: 'home', bell: 'home', workout: 'workout', log: 'workout', flog: 'workout', food: 'food', checkin: 'checkin', profile: 'profile', chat: 'profile' };

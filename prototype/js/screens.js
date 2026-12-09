@@ -677,9 +677,9 @@ function scrFood(u) {
   const microSrc = UI.microMode === 'meal' ? dayTotals(u, d, UI.microMeal) : tot;
   const needs = microNeeds(u);
   return `<div class="view">
-    <div class="subtop"><h2 style="font-size:26px">${t('nav_food')}</h2><button class="icon-btn dark" data-act="voiceFood" aria-label="${esc(t('vfTitle'))}">${ic('mic')}</button></div>
-    <button class="card tap vf-cta" data-act="voiceFood"><span class="vf-cta-ic">${ic('mic')}</span><span class="grow"><b>${t('vfTitle')}</b><span class="tiny muted">${t('vfCta')}</span></span>${ic('chev', 'sm')}</button>
+    <div class="subtop"><h2 style="font-size:26px">${t('nav_food')}</h2></div>
     <div class="card solid row between" style="padding:8px"><button class="icon-btn sm" data-act="foodDate" data-v="-1">${ic('chevL', 'sm')}</button><div style="text-align:center"><div style="font-weight:700">${esc(fmtDate(d, { wd: true }))}</div>${!isToday ? `<button class="link tiny" data-act="foodDate" data-v="0">${t('backToToday')}</button>` : `<div class="tiny muted">${t('today')}</div>`}</div><button class="icon-btn sm" data-act="foodDate" data-v="1">${ic('chev', 'sm')}</button></div>
+    ${qaCardHtml(u)}
     <div class="card hero"><div class="donut-wrap"><div class="donut">${donut([{ v: tot.p * 4, cls: 'p' }, { v: tot.f * 9, cls: 'f' }, { v: tot.c * 4, cls: 'c' }])}<div class="c"><b class="num">${fmtNum(tot.kcal)}</b><span class="tiny muted">/ ${fmtNum(tg.kcal)} ${t('kcal')}</span></div></div>
       <div class="legend grow">${[['p', t('protein'), tot.p, tg.p], ['f', t('fat'), tot.f, tg.f], ['c', t('carbs'), tot.c, tg.c]].map((m) => `<div class="li"><span class="sw ${m[0]}"></span><span class="nm">${m[1]}</span><b class="num">${fmtNum(m[2])}<span class="faint" style="font-weight:500">/${fmtNum(m[3])} ${t('g')}</span></b></div>`).join('')}
       <div class="tiny muted" style="margin-top:6px">${t('fiber')}: ${fmtS(tot.fib)} ${t('g')}</div></div></div>
@@ -846,7 +846,7 @@ A.cfDel = (el) => {
 A.afCat = (el) => { UI.af.cat = el.dataset.v; $$('#af-cats .chip').forEach((c) => c.classList.toggle('on', c === el)); $('#af-list').innerHTML = afListHtml(); };
 IN.afSearch = (el) => { UI.af.q = el.value; $('#af-list').innerHTML = afListHtml(); };
 A.afTab = (el) => { UI.af.tab = el.dataset.v; setSheet(afHtml()); };
-A.afPick = (el) => { const f = food(el.dataset.id); UI.af.sel = f.id; UI.af.unit = f.portion ? 'portion' : 'g'; UI.af.amount = f.portion ? 1 : 100; setSheet(afHtml()); };
+A.afPick = (el) => { const f = food(el.dataset.id); if (UI.af.pickFor != null) { qaPicked(f); return; } UI.af.sel = f.id; UI.af.unit = f.portion ? 'portion' : 'g'; UI.af.amount = f.portion ? 1 : 100; setSheet(afHtml()); };
 A.afBack = () => { UI.af.sel = null; setSheet(afHtml()); };
 A.afMeal = (el) => { UI.af.meal = el.dataset.v; setSheet(afHtml()); };
 A.afUnit = (el) => { const f = food(UI.af.sel), cur = num(UI.af.amount) || 0, to = el.dataset.v; if (to === UI.af.unit) return; UI.af.amount = to === 'portion' ? (Math.round(cur / f.portion.g * 2) / 2 || 1) : Math.round((cur || 1) * f.portion.g); UI.af.unit = to; setSheet(afHtml()); };

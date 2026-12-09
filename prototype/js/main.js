@@ -19,8 +19,8 @@ function applyTheme() {
   document.documentElement.lang = lang();
   const meta = $('meta[name="theme-color"]'); if (meta) meta.content = dark ? '#0c1a13' : '#ffffff';
 }
-const NAV = [['home', 'home', 'nav_home'], ['workout', 'dumbbell', 'nav_workout'], ['food', 'apple', 'nav_food'], ['checkin', 'clip', 'nav_checkin'], ['profile', 'user', 'nav_profile']];
-const TAB_OF = { home: 'home', bell: 'home', workout: 'workout', log: 'workout', flog: 'workout', food: 'food', checkin: 'checkin', profile: 'profile', chat: 'profile' };
+const NAV = [['home', 'home', 'nav_home'], ['workout', 'dumbbell', 'nav_workout'], ['atlas', 'body', 'nav_atlas'], ['food', 'apple', 'nav_food'], ['checkin', 'clip', 'nav_checkin'], ['profile', 'user', 'nav_profile']];
+const TAB_OF = { home: 'home', bell: 'home', workout: 'workout', log: 'workout', flog: 'workout', atlas: 'atlas', food: 'food', checkin: 'checkin', profile: 'profile', chat: 'profile' };
 function renderNav(active) {
   const nav = $('#nav');
   nav.classList.remove('hidden');
@@ -143,6 +143,7 @@ function render() {
       case 'workout': html = r.args[0] === 'day' ? scrDay(u) : r.args[0] === 'edit' ? scrMyProg(u) : scrWorkout(u); break;
       case 'log': html = scrLog(u, Number(r.args[0]), Number(r.args[1]), r.args[2]); break;
       case 'flog': html = scrFreeLog(u, r.args[0], r.args[1]); break;
+      case 'atlas': html = scrAtlas(u); break;
       case 'food': html = scrFood(u); break;
       case 'checkin': html = scrCheckin(u); break;
       case 'profile': html = scrProfile(u); break;
@@ -151,6 +152,7 @@ function render() {
     view.innerHTML = html;
     renderNav(TAB_OF[r.name]);
     if (r.name === 'home') bindCarousel();
+    if (r.name === 'atlas') mountAtlas();
     const pc = $('.chip.on[data-act="progEx"]'); if (pc && pc.parentNode) pc.parentNode.scrollLeft = pc.offsetLeft - 16;
     if (r.name === 'chat') { const c = $('#chat'); if (c) window.scrollTo(0, document.body.scrollHeight); }
     checkNotes(); hydrateVideos();

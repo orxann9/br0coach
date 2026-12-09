@@ -1,0 +1,11 @@
+body3d.bin / body3d.bin.gz — 3D muscles and skeleton used by the muscle atlas.
+
+Source: BodyParts3D, © The Database Center for Life Science, licensed under CC Attribution 4.0 International.
+https://dbarchive.biosciencedbc.jp/en/bodyparts3d/lic.html
+License text: https://creativecommons.org/licenses/by/4.0/
+
+Changes made for br0coach (tools/body3d/build.js):
+- kept the skeletal muscles, bones and costal cartilages; dropped deep and small muscles (larynx, eye, pelvic floor, intercostals, hand/foot intrinsics)
+- reduced the polygon count (quadric edge collapse), quantised positions, regrouped bones into a few meshes
+- kept head, hands and feet of the skin mesh as a plain mannequin; removed the front-middle aponeurotic part of the external oblique
+- generated latissimus dorsi, rectus abdominis and the upper (descending) and lower (ascending) trapezius, which the source does not contain

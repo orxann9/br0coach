@@ -540,6 +540,7 @@ function logScreen(u, e, L, o) {
   return `<div class="view">
     <div class="subtop"><button class="icon-btn" data-act="back" data-to="${o.back}">${ic('back')}</button><div class="grow" style="min-width:0"><h2>${esc(o.title)}</h2>${o.sub ? `<div class="tiny muted">${esc(o.sub)}${o.nav ? ' · ' + (o.nav.i + 1) + '/' + o.nav.n : ''}</div>` : ''}</div></div>
     ${exImg(e, 'lg')}
+    ${musStrip(e)}
     ${(() => { const nd = L.sets.filter((x) => x.done).length; return cardio ? '' : `<div class="lg-prog"><span class="tr"><i style="width:${L.sets.length ? (nd / L.sets.length * 100).toFixed(0) : 0}%"></i></span><span class="tiny muted num">${t('pl_setsDone', { a: nd, b: L.sets.length })}</span></div>`; })()}
     ${L.cLoad ? `<div class="cload">${fmtS(L.cLoad, 2)} ${t('kg')} — ${t('pl_setByCoach')}</div>` : ''}
     ${!cardio ? `<div class="lg-acts"><button class="chip" data-act="exNote">${ic('edit', 'sm')} ${t('pl_note')}</button><button class="chip" data-act="exSwap">⇄ ${t('pl_swap')}</button><button class="chip" data-act="fcNew">${ic('play', 'sm')} ${t('pl_form')}</button><button class="chip" data-act="exHist">${ic('chart', 'sm')} ${t('pl_hist')}</button>${tm || bw ? '' : `<button class="chip" data-act="plates">${ic('dumbbell', 'sm')} ${t('pl_plates')}</button>`}</div>` : ''}
@@ -647,7 +648,7 @@ A.progEx = (el) => { UI.progEx = el.dataset.v; render(); };
 /* exercise catalog sheet */
 function catalogHtml() {
   const list = searchEx(UI.cat.q, UI.cat.c).filter((e) => !UI.cat.e || UI.cat.e === 'all' || (e.eq || 'none') === UI.cat.e).sort((a, b) => exName(a).localeCompare(exName(b)));
-  return list.length ? list.map((e) => `<div class="list-item tap" data-act="pickEx" data-id="${e.id}">${exImg(e)}<div class="grow"><div style="font-weight:650">${esc(exName(e))}</div><div class="small muted">${t('eq_' + (e.eq || 'none'))} · ${t('reg_' + e.region)}</div></div>${ic('plus')}</div>`).join('') : `<div class="empty">${t('nothingFound')}</div>`;
+  return list.length ? list.map((e) => `<div class="list-item tap" data-act="pickEx" data-id="${e.id}">${exImg(e)}<div class="grow"><div style="font-weight:650">${esc(exName(e))}</div><div class="small muted">${t('eq_' + (e.eq || 'none'))} · ${t('reg_' + e.region)}</div></div><button class="icon-btn cat-3d" data-act="exInfo" data-id="${e.id}" aria-label="${esc(t('at_3d'))}">${ic('body', 'sm')}</button>${ic('plus')}</div>`).join('') : `<div class="empty">${t('nothingFound')}</div>`;
 }
 A.openCatalog = () => {
   UI.cat = { q: '', c: 'all', e: 'all' }; UI.catDate = null;

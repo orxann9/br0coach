@@ -274,3 +274,40 @@
     lc_note: "Volume = weight × reps over all sets. Chart: the lift's top set over its last 10 sessions (bodyweight lifts: total reps); the dots are the two sessions compared."
   });
 })();
+/* round 4 — muscle atlas (5th tab) and the exercise 3D muscle map */
+Object.assign(I18N.az, {
+  nav_atlas: 'Əzələlər', at_title: 'Əzələ atlası', at_sub: 'Modeli fırlat və əzələyə toxun: onu işlədən hərəkətlər görünəcək.',
+  at_front: 'Ön', at_back: 'Arxa', at_side: 'Yan', at_reset: 'Sıfırla', at_hint: 'Barmaqla sürüşdür: fırlat · İki barmaq: yaxınlaşdır, sürüşdür · İki dəfə toxun: əzələyə yaxınlaş',
+  at_pickT: 'Əzələyə toxun', at_exN: '{n} hərəkət', at_emptyT: 'Hansı əzələni işlətmək istəyirsən?', at_emptyS: 'Modeldə əzələyə toxun və ya yuxarıdakı qruplardan seç.',
+  at_listNote: 'Yuxarıda bu əzələni ən izolə və ən ağır yükləyən hərəkətlərdir (progressive overload üçün ən yaxşıları), aşağıya doğru onu daha az işlədənlər. Faiz: hərəkətdə bu əzələnin payı.',
+  at_all: 'Hamısını göstər ({n})', at_less: 'Qısalt', at_none: 'Kataloqda bu əzələni əsas işlədən ayrıca hərəkət yoxdur. O, əsasən başqa əzələlərə kömək edir və bədəni sabit saxlayır.',
+  role_iso: 'İzolə', role_main: 'Əsas hədəf', role_strong: 'Güclü işləyir', role_help: 'Köməkçi', role_stab: 'Stabilizator',
+  at_3d: '3D əzələ xəritəsi', at_err: '3D model yüklənmədi. İnterneti yoxlayıb yenidən açın.',
+  at_credit: '3D model: BodyParts3D, © The Database Center for Life Science, CC BY 4.0. Sadələşdirilib; enli kürək, qarının düz əzələsi və trapesiyanın üst və alt hissəsi əlavə qurulub.',
+  hm_title: 'İşlədiyi əzələlər', hm_hi: 'Çox (70%+)', hm_mid: 'Orta (40–69%)', hm_lo: 'Az (40%-dən az)', hm_log: 'Bu hərəkəti qeyd et', hm_atlas: 'Atlasda aç',
+  hm_none: 'Bu hərəkət üçün əzələ məlumatı yoxdur.', hm_notUsed: 'demək olar işləmir', hm_note: 'Faizlər EMG tədqiqatları və oynaq mexanikası əsasında təxminidir. Texnikadan və amplitudadan asılı olaraq dəyişə bilər.'
+});
+Object.assign(I18N.ru, {
+  nav_atlas: 'Мышцы', at_title: 'Атлас мышц', at_sub: 'Вращайте модель и нажмите на мышцу: появятся упражнения для неё.',
+  at_front: 'Спереди', at_back: 'Сзади', at_side: 'Сбоку', at_reset: 'Сбросить', at_hint: 'Проведите пальцем: вращать · Два пальца: приблизить, сдвинуть · Двойное нажатие: к мышце',
+  at_pickT: 'Нажмите на мышцу', at_exN: '{n} упражн.', at_emptyT: 'Какую мышцу хотите прокачать?', at_emptyS: 'Нажмите на мышцу на модели или выберите группу выше.',
+  at_listNote: 'Сверху: упражнения, которые нагружают мышцу изолированно и тяжелее всего (лучшие для прогрессии нагрузок), ниже: те, где она работает меньше. Процент: доля этой мышцы в упражнении.',
+  at_all: 'Показать все ({n})', at_less: 'Свернуть', at_none: 'В каталоге нет упражнения, где эта мышца главная. Она в основном помогает другим мышцам и стабилизирует тело.',
+  role_iso: 'Изоляция', role_main: 'Главная цель', role_strong: 'Сильно работает', role_help: 'Помогает', role_stab: 'Стабилизатор',
+  at_3d: '3D-карта мышц', at_err: '3D-модель не загрузилась. Проверьте интернет и откройте снова.',
+  at_credit: '3D-модель: BodyParts3D, © The Database Center for Life Science, CC BY 4.0. Упрощена; широчайшая, прямая мышца живота и верх и низ трапеции построены дополнительно.',
+  hm_title: 'Работающие мышцы', hm_hi: 'Сильно (70%+)', hm_mid: 'Средне (40–69%)', hm_lo: 'Слабо (меньше 40%)', hm_log: 'Записать упражнение', hm_atlas: 'Открыть в атласе',
+  hm_none: 'Нет данных о мышцах для этого упражнения.', hm_notUsed: 'почти не работает', hm_note: 'Проценты оценочные, по данным ЭМГ и механике суставов. Зависят от техники и амплитуды.'
+});
+Object.assign(I18N.en, {
+  nav_atlas: 'Muscles', at_title: 'Muscle atlas', at_sub: 'Rotate the model and tap a muscle to see the exercises that work it.',
+  at_front: 'Front', at_back: 'Back', at_side: 'Side', at_reset: 'Reset', at_hint: 'Drag: rotate · Two fingers: zoom and pan · Double-tap: zoom to a muscle',
+  at_pickT: 'Tap a muscle', at_exN: '{n} exercises', at_emptyT: 'Which muscle do you want to train?', at_emptyS: 'Tap a muscle on the model or pick a group above.',
+  at_listNote: 'At the top: the lifts that load this muscle most and most in isolation (best for progressive overload). Further down: lifts that use it less. Percent: this muscle\'s share of the lift.',
+  at_all: 'Show all ({n})', at_less: 'Show less', at_none: 'No exercise in the catalog targets this muscle directly. It mostly assists other muscles and stabilises the body.',
+  role_iso: 'Isolation', role_main: 'Main target', role_strong: 'Works hard', role_help: 'Assists', role_stab: 'Stabiliser',
+  at_3d: '3D muscle map', at_err: 'The 3D model did not load. Check your connection and open it again.',
+  at_credit: '3D model: BodyParts3D, © The Database Center for Life Science, CC BY 4.0. Simplified; latissimus dorsi, rectus abdominis and the upper and lower trapezius were added.',
+  hm_title: 'Muscles worked', hm_hi: 'High (70%+)', hm_mid: 'Medium (40–69%)', hm_lo: 'Low (under 40%)', hm_log: 'Log this exercise', hm_atlas: 'Open in atlas',
+  hm_none: 'No muscle data for this exercise.', hm_notUsed: 'barely used', hm_note: 'Percentages are estimates based on EMG studies and joint mechanics. They change with technique and range of motion.'
+});

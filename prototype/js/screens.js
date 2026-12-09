@@ -656,19 +656,17 @@ function scrFood(u) {
       <button class="btn block ghost" style="margin-top:14px" data-act="addFood" data-meal="">${ic('plus', 'sm')} ${t('ateOther')}</button></div>` : '';
   const microSrc = UI.microMode === 'meal' ? dayTotals(u, d, UI.microMeal) : tot;
   const needs = microNeeds(u);
-  const view = UI.foodView || 'day', vSeg = `<div style="margin:0 0 12px">${seg('foodView', view, [['day', t('f_day')], ['ins', t('f_ins')]])}</div>`;
+  const view = UI.foodView || 'day', vSeg = `<div style="margin:0 0 12px">${seg('foodView', view, [['day', t('f_day')], ['week', t('f_week')], ['ins', t('f_ins')]])}</div>`;
+  if (view === 'week') return `<div class="view"><div class="subtop"><h2 class="serif" style="font-size:28px">${t('nav_food')}</h2></div>${vSeg}${myWeekHtml(u)}</div>`;
   if (view === 'ins') { UI.fIns = UI.fIns || { days: 7, key: 'kcal' }; return `<div class="view"><div class="subtop"><h2 class="serif" style="font-size:28px">${t('nav_food')}</h2></div>${vSeg}${insightsHtml(u, UI.fIns, { act: 'insDays', keyAct: 'insKey' })}</div>`; }
   return `<div class="view">
     <div class="subtop"><h2 class="serif" style="font-size:28px">${t('nav_food')}</h2></div>${vSeg}
     <div class="card solid row between" style="padding:8px"><button class="icon-btn sm" data-act="foodDate" data-v="-1">${ic('chevL', 'sm')}</button><div style="text-align:center"><div style="font-weight:700">${esc(fmtDate(d, { wd: true }))}</div>${!isToday ? `<button class="link tiny" data-act="foodDate" data-v="0">${t('backToToday')}</button>` : `<div class="tiny muted">${t('today')}</div>`}</div><button class="icon-btn sm" data-act="foodDate" data-v="1">${ic('chev', 'sm')}</button></div>
     ${qaCardHtml(u)}
-    <div class="card hero"><div class="row between"><div class="label">${t('calories')}</div><span class="tiny ks-${kcalSt(tot.kcal, tg.kcal)}" style="font-weight:700">${tot.kcal ? t('ks_' + kcalSt(tot.kcal, tg.kcal)) : ''}</span></div>
-      <div class="big num serif" style="margin:6px 0 10px">${fmtNum(tot.kcal)} <small>/ ${fmtNum(tg.kcal)} ${t('kcal')}</small></div>${kcalBar(tot, tg.kcal, 'lg')}
-      <div style="margin-top:14px">${macroRows(tot, tg, { fib: fibTarget(u) })}</div>
-      ${tg.coach ? `<div class="tiny muted" style="margin-top:10px">${ic('check', 'sm')} ${t('coachSet')}</div>` : ''}</div>
+    ${calHero(u, tot, tg, { week: isToday })}
     ${isToday ? adviceSummary(u, adv) : ''}
     ${menuHtml}
-    ${MEALS.map((m) => { const items = log[m] || []; const k = sum(items.map((it) => nutr(it.fid, it.g).kcal)); return `<div class="card"><div class="meal-h"><div class="grow"><h3>${t('meal_' + m)}</h3><div class="small muted num">${fmtNum(k)} ${t('kcal')}</div></div><button class="icon-btn dark sm" data-act="addFood" data-meal="${m}" aria-label="${esc(t('add'))}">${ic('plus', 'sm')}</button></div>${adv && adv.perMeal[m] && !(menu && (menu[m] || []).length) ? adviceNote(u, adv, m) : ''}
+    ${MEALS.map((m) => { const items = log[m] || []; const k = sum(items.map((it) => nutr(it.fid, it.g).kcal)); return `<div class="card meal-c meal-${m}"><div class="meal-h"><div class="grow"><h3>${t('meal_' + m)}</h3><div class="small muted num">${fmtNum(k)} ${t('kcal')}</div></div><button class="icon-btn dark sm" data-act="addFood" data-meal="${m}" aria-label="${esc(t('add'))}">${ic('plus', 'sm')}</button></div>${adv && adv.perMeal[m] && !(menu && (menu[m] || []).length) ? adviceNote(u, adv, m) : ''}
       ${items.length ? '<div style="margin-top:8px">' + items.map((it) => { const f = food(it.fid); const n = nutr(it.fid, it.g); return `<div class="food-row"><span class="grow tap" data-act="editFood" data-meal="${m}" data-id="${it.id}" style="cursor:pointer">${esc(f ? foodName(f) : it.fid)}${f && f.recipe ? ' <span class="pill">' + t('approx') + '</span>' : ''}<div class="tiny muted num">${fmtNum(it.g)} ${t('g')} · ${t('pShort')} ${fmtS(n.p)} · ${t('fShort')} ${fmtS(n.f)} · ${t('cShort')} ${fmtS(n.c)}</div></span><b class="small num tap" data-act="editFood" data-meal="${m}" data-id="${it.id}">${fmtNum(n.kcal)}</b><button class="icon-btn sm" data-act="editFood" data-meal="${m}" data-id="${it.id}" aria-label="${esc(t('edit'))}">${ic('edit', 'sm')}</button><button class="icon-btn sm" data-act="delFood" data-meal="${m}" data-id="${it.id}" aria-label="${esc(t('delete'))}">${ic('x', 'sm')}</button></div>`; }).join('') + '</div>' : ''}</div>`; }).join('')}
     <div class="card"><div class="card-h"><div class="label">${t('micros')}</div></div>
       ${seg('microMode', UI.microMode, [['day', t('perDay')], ['meal', t('perMeal')]])}

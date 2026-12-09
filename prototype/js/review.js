@@ -187,7 +187,8 @@ IN.hbSteps = (el) => { const u = curUser(), v = Math.round(num(el.value) || 0); 
 /* =================== nutrition insights for the coach =================== */
 function auInsights(u) {
   UI.cIns = UI.cIns || { days: 7, key: 'kcal' };
-  return `<div style="max-width:760px">${insightsHtml(u, UI.cIns, { act: 'cInsDays', keyAct: 'cInsKey', coach: true })}</div>`;
+  UI.balOff = UI.balOff || 0;
+  return `<div class="ins-2col"><div>${insightsHtml(u, UI.cIns, { act: 'cInsDays', keyAct: 'cInsKey', coach: true })}</div><div>${balanceCard(u, addDays(weekMon(today()), -7 * UI.balOff), { nav: true, note: true })}${weekTable(u, 8)}</div></div>`;
 }
 A.cInsDays = (el) => { UI.cIns.days = Number(el.dataset.v); render(); };
 A.cInsKey = (el) => { UI.cIns.key = el.dataset.v; render(); };

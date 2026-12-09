@@ -23,10 +23,10 @@ function scrHome(u) {
   /* today's numbers */
   const steps = stepsOn(u, td), wNow = currentWeight(u), wLast = weightsSorted(u).slice(-1)[0];
   const tiles = `<div class="htiles">
-    <div class="ht tap" data-act="go" data-to="#/food"><div class="label">${t('h_kcalLeft')}</div><b class="num">${fmtNum(Math.max(0, left))}</b>${left < 0 ? `<span class="tiny bad">+${fmtNum(-left)}</span>` : `<span class="tiny muted">/${fmtNum(tg.kcal)}</span>`}</div>
-    <div class="ht tap" data-act="go" data-to="#/food"><div class="label">${t('protein')}</div><b class="num" style="color:${MACRO_COL.p}">${fmtNum(tot.p)}</b><span class="tiny muted">/${fmtNum(tg.p)} ${t('g')}</span></div>
-    <div class="ht tap" data-act="stepsLog"><div class="label">${t('h_steps')}</div><b class="num">${steps != null ? fmtNum(steps) : '—'}</b><span class="tiny ${steps == null ? 'link' : 'muted'}">${steps == null ? t('h_tapAdd') : '/' + fmtNum(stepGoal(u))}</span></div>
-    <div class="ht tap" data-act="wLog"><div class="label">${t('h_weight')}</div><b class="num">${fmtS(wNow, 1)}</b><span class="tiny ${wLast && wLast.date === td ? 'muted' : 'link'}">${wLast && wLast.date === td ? t('kg') : t('h_weighIn')}</span></div></div>`;
+    <div class="ht tap c-kcal" data-act="go" data-to="#/food"><div class="label">${t('h_kcalLeft')}</div><b class="num">${fmtNum(Math.max(0, left))}</b>${left < 0 ? `<span class="tiny bad">+${fmtNum(-left)}</span>` : `<span class="tiny muted">/${fmtNum(tg.kcal)}</span>`}</div>
+    <div class="ht tap c-prot" data-act="go" data-to="#/food"><div class="label">${t('protein')}</div><b class="num">${fmtNum(tot.p)}</b><span class="tiny muted">/${fmtNum(tg.p)} ${t('g')}</span></div>
+    <div class="ht tap c-steps" data-act="stepsLog"><div class="label">${t('h_steps')}</div><b class="num">${steps != null ? fmtNum(steps) : '—'}</b><span class="tiny ${steps == null ? 'link' : 'muted'}">${steps == null ? t('h_tapAdd') : '/' + fmtNum(stepGoal(u))}</span></div>
+    <div class="ht tap c-weight" data-act="wLog"><div class="label">${t('h_weight')}</div><b class="num">${fmtS(wNow, 1)}</b><span class="tiny ${wLast && wLast.date === td ? 'muted' : 'link'}">${wLast && wLast.date === td ? t('kg') : t('h_weighIn')}</span></div></div>`;
 
   /* training: week strip + today */
   let trainCard;
@@ -43,14 +43,14 @@ function scrHome(u) {
         <div class="row" style="gap:6px;margin-top:8px"><span class="tp">${plan.day.items.length} ${plural(plan.day.items.length, 'exPl')}</span><span class="tp">${setsN} ${plural(setsN, 'setPl')}</span>${r.exDone ? `<span class="tp">${t('doneOf', { a: r.exDone, b: r.exTotal })}</span>` : ''}</div></div>${r.exDone ? ring(r.exDone / r.exTotal, 44) : ic('dumbbell', 'lg')}</div>
         ${prevVol ? `<div class="row between small" style="padding:10px 4px 0"><span class="muted">${t('h_lastVol')}</span><b class="num">${fmtNum(prevVol)} ${t('kg')}</b></div>` : ''}`;
     } else todayHtml = `<div class="today-card rest tap" data-act="openDay" data-d="${td}"><div class="grow"><div class="label">${t('h_today')}</div><h3 class="serif" style="margin-top:4px;font-size:22px">${t('restDay')}</h3><div class="small" style="opacity:.8">${t('restDaySub')}</div></div>${ic('moon', 'lg')}</div>`;
-    trainCard = `<div class="card"><div class="row between" style="margin-bottom:10px"><h3 class="serif" style="font-size:20px">${t('h_train')}</h3><span class="tiny muted">${t('h_weekOf', { d: fmtDate(mon, { short: true }) })}</span></div><div class="wstrip">${strip}</div>
+    trainCard = `<div class="card"><div class="row between" style="margin-bottom:10px"><div class="row" style="gap:8px">${secIc('dumbbell', 'train')}<h3 class="serif" style="font-size:20px">${t('h_train')}</h3></div><span class="tiny muted">${t('h_weekOf', { d: fmtDate(mon, { short: true }) })}</span></div><div class="wstrip">${strip}</div>
       <div class="glance-leg" style="margin:8px 0 12px">${['done', 'partial', 'missed'].map((s) => `<span><i style="background:${DAY_ST_COL[s]}"></i>${t('ds_' + s)}</span>`).join('')}</div>${todayHtml}</div>`;
   } else trainCard = `<div class="card tap today-card" data-act="go" data-to="#/workout/edit"><div class="grow"><div class="label">${t('dayProg')}</div><h3 class="serif" style="margin-top:3px">${t('myProgSet')}</h3><div class="small" style="opacity:.8">${t('myProgSetSub')}</div></div>${ic('chev')}</div>`;
 
   /* today's meals from the coach's plan */
   const menu = student ? menuFor(u, td) : null;
   const meals = menu ? MEALS.filter((m) => (menu[m] || []).length) : [];
-  const mealCards = meals.length ? `<div class="card"><div class="row between"><h3 class="serif" style="font-size:20px">${t('h_meals')}</h3><button class="link small" data-act="go" data-to="#/food">${t('h_seeAll')}</button></div><div class="hmeals">${meals.map((m) => {
+  const mealCards = meals.length ? `<div class="card"><div class="row between"><div class="row" style="gap:8px">${secIc('apple', 'meals')}<h3 class="serif" style="font-size:20px">${t('h_meals')}</h3></div><button class="link small" data-act="go" data-to="#/food">${t('h_seeAll')}</button></div><div class="hmeals">${meals.map((m) => {
     const sl = mealSlot(u, td, m), k = sum(menu[m].map((it) => nutr(it.fid, it.g).kcal));
     const names = menu[m].map((it) => { const f = food(it.fid); return f ? foodName(f) : it.fid; }).join(', ');
     const done = sl === 'all' || sl === 'part' || sl === 'swap';
@@ -59,13 +59,13 @@ function scrHome(u) {
 
   /* the coach's daily checklist */
   const hs = habitsOf(u);
-  const habits = hs.length ? `<div class="card"><div class="row between"><h3 class="serif" style="font-size:20px">${t('h_checklist')}</h3><span class="tiny muted num">${t('h_doneOf', { a: hs.filter((h) => habitDone(u, td, h.id)).length, b: hs.length })}</span></div><div style="margin-top:8px">${hs.map((h) => { const on = habitDone(u, td, h.id); return `<div class="hb-row${on ? ' on' : ''}" data-act="hbTick" data-id="${h.id}"><button class="check${on ? ' on' : ''}" aria-label="ok">${ic('check', 'sm')}</button><span class="grow">${esc(h.name)}</span>${h.dose ? `<span class="tiny muted">${esc(h.dose)}</span>` : ''}</div>`; }).join('')}</div></div>` : '';
+  const habits = hs.length ? `<div class="card"><div class="row between"><div class="row" style="gap:8px">${secIc('check', 'habit')}<h3 class="serif" style="font-size:20px">${t('h_checklist')}</h3></div><span class="tiny muted num">${t('h_doneOf', { a: hs.filter((h) => habitDone(u, td, h.id)).length, b: hs.length })}</span></div><div style="margin-top:8px">${hs.map((h) => { const on = habitDone(u, td, h.id); return `<div class="hb-row${on ? ' on' : ''}" data-act="hbTick" data-id="${h.id}"><button class="check${on ? ' on' : ''}" aria-label="ok">${ic('check', 'sm')}</button><span class="grow">${esc(h.name)}</span>${h.dose ? `<span class="tiny muted">${esc(h.dose)}</span>` : ''}</div>`; }).join('')}</div></div>` : '';
 
   /* coming up: tomorrow's meals, sessions later this week */
   const tmr = addDays(td, 1), tMenu = student ? menuFor(u, tmr) : null;
   const tMeals = tMenu ? MEALS.filter((m) => (tMenu[m] || []).length) : [];
   const later = rangeDays(tmr, 6).map((d) => ({ d, p: todaysPlan(u, d) })).filter((x) => x.p).slice(0, 3);
-  const upcoming = tMeals.length || later.length ? `<div class="card"><h3 class="serif" style="font-size:20px;margin-bottom:6px">${t('h_upcoming')}</h3>
+  const upcoming = tMeals.length || later.length ? `<div class="card"><div class="row" style="gap:8px;margin-bottom:6px">${secIc('calendar', 'up')}<h3 class="serif" style="font-size:20px">${t('h_upcoming')}</h3></div>
     ${tMeals.length ? `<div class="label" style="margin:10px 0 4px">${t('h_tomorrowMeals')}</div>${tMeals.map((m) => `<div class="row between small" style="padding:5px 0"><span><b>${t('meal_' + m)}</b> <span class="muted">${esc(tMenu[m].map((it) => { const f = food(it.fid); return f ? foodName(f) : it.fid; }).slice(0, 3).join(', '))}</span></span><span class="num muted">${fmtNum(sum(tMenu[m].map((it) => nutr(it.fid, it.g).kcal)))}</span></div>`).join('')}` : ''}
     ${later.length ? `<div class="label" style="margin:12px 0 4px">${t('h_sessions')}</div>${later.map((x) => `<div class="row between small tap" style="padding:5px 0" data-act="openDay" data-d="${x.d}"><span><b>${esc(fmtDate(x.d, { wd: true, short: true }))}</b> · ${esc(dayTitle(x.p.day, x.p.idx))}</span><span class="muted">${x.p.day.items.length} ${plural(x.p.day.items.length, 'exPl')}</span></div>`).join('')}` : ''}</div>` : '';
 
@@ -78,17 +78,8 @@ function scrHome(u) {
       ${bcs.length > 1 ? `<div class="dots" id="bc-dots">${bcs.map((b, i) => '<i class="' + (i === UI.carousel ? 'on' : '') + '"></i>').join('')}</div>` : ''}` : ''}
     ${ciCard}
     ${tiles}
-    <div class="card tap hero" data-act="go" data-to="#/food">
-      <div class="card-h"><div class="label">${t('calories')}</div><span class="pill ${left < 0 ? 'bad' : 'good'}">${left < 0 ? t('kcalOver', { n: fmtNum(-left) }) : t('kcalLeft', { n: fmtNum(left) })}</span></div>
-      <div class="big num serif">${fmtNum(tot.kcal)} <small>/ ${fmtNum(tg.kcal)} ${t('kcal')}</small></div>
-      <div class="tiny ks-${kcalSt(tot.kcal, tg.kcal)}" style="margin:2px 0 8px">${tot.kcal ? t('ks_' + kcalSt(tot.kcal, tg.kcal)) : ''}</div>
-      ${kcalBar(tot, tg.kcal, 'lg')}
-      <div style="margin-top:14px">${macroRows(tot, tg, { fib: fibTarget(u) })}</div>
-      ${tg.coach ? `<div class="tiny muted" style="margin-top:12px">${ic('check', 'sm')} ${t('coachSet')}</div>` : ''}
-      <div class="sep"></div>
-      <div class="row between" style="margin-bottom:10px"><span class="label">${t('last7')}</span><span class="tiny muted">${t('kcal')}</span></div>
-      ${barsHtml(week)}
-    </div>
+    ${calHero(u, tot, tg, { act: '#/food', week: true })}
+    ${balanceCard(u, weekMon(td), { open: true })}
     ${installCard()}
     ${trainCard}
     ${mealCards}

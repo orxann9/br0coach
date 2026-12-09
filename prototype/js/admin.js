@@ -77,7 +77,7 @@ function admUser(u) {
   const body = { review: auReview, insights: auInsights, habits: auHabits, profile: auProfile, payment: auPayment, calories: auCalories, program: auProgram, menu: auMenu, diary: auDiary, checkins: auCheckins, form: auForm, log: auLog, chat: auChat }[AD.utab](u);
   return `<div class="view">${admTop()}
     <div class="subtop" style="padding-top:4px"><button class="icon-btn" data-act="go" data-to="#/admin">${ic('back')}</button><div class="avatar sm">${esc(initials(u))}</div><div class="grow"><h2>${esc(fullName(u))}</h2><div class="small muted">${u.id} · ${esc(contactOf(u))} · coach_id: ${u.coach_id || '—'}</div></div>${statusPill(status(u))}</div>
-    <div class="chips scroll" style="margin:0 0 14px;padding:0">${tabs.map((k) => `<button class="chip${AD.utab === k ? ' on' : ''}" data-act="auTab" data-v="${k}">${t('au_' + k)}${k === 'checkins' && pendCi ? ' · ' + pendCi : ''}${k === 'form' && pendFc ? ' · ' + pendFc : ''}</button>`).join('')}</div>
+    <div class="chips au-tabs">${tabs.map((k) => `<button class="chip${AD.utab === k ? ' on' : ''}" data-act="auTab" data-v="${k}">${t('au_' + k)}${k === 'checkins' && pendCi ? ' · ' + pendCi : ''}${k === 'form' && pendFc ? ' · ' + pendFc : ''}</button>`).join('')}</div>
     ${body}</div>`;
 }
 A.auTab = (el) => { AD.utab = el.dataset.v; AD.diaryN = 7; render(); if (BACKEND) beRefresh(); };

@@ -185,3 +185,28 @@
   if (!I) return;
   Object.assign(I.az, AZ); Object.assign(I.ru, RU); Object.assign(I.en, EN);
 })();
+/* weekly energy balance, calorie ring */
+(function () {
+  var I = window.I18N || (typeof I18N !== 'undefined' ? I18N : null); if (!I) return;
+  Object.assign(I.az, {
+    f_week: 'Həftə', cb_inProg: 'davam edir', cb_left: '{n} q qalıb', cb_over: '{n} q çox', cb_kLeft: 'kkal qalıb', cb_kOver: 'kkal çox', cb_eaten: 'Yedin', cb_goal: 'Hədəf',
+    cb_title: 'Həftəlik balans', cb_thisWeek: 'bu həftə', cb_lostNow: 'Bu həftə ≈ {n} kq verirsən', cb_gainNow: 'Bu həftə ≈ {n} kq alırsan', cb_lost: '≈ {n} kq verdin', cb_gain: '≈ {n} kq aldın', cb_kept: 'Çəkini saxladın', cb_noLog: 'Bu həftə qida yazılmayıb',
+    cb_deficit: 'defisit', cb_surplus: 'artıq', cb_daysN: '{n} gün yazılıb', cb_scale: 'Tərəzi (trend)', cb_scaleS: 'tərəzi', cb_avg: 'Ort. kkal/gün', cb_tdee: 'Norma (TDEE)', cb_plan: 'Plan', cb_planL: 'Planlı balans',
+    cb_note: 'Saxlama norması ≈ {n} kkal/gün — boy, çəki, yaş və aktivliyə görə təxmini hesablanır. Yalnız qida yazılan, bitmiş günlər sayılır (bu gün gecə yarısından sonra qatılır); 7 700 kkal ≈ 1 kq.',
+    cb_table: 'Həftə-həftə hesabat', cb_tableSub: 'Ortalama kalori hədəfə görə, balansdan hesablanan kq və tərəzinin göstərdiyi. Həftəyə toxun — yuxarıda açılır.', cb_train: '{a}/{b} məşq', cb_glance: 'Həftəm bir baxışda'
+  });
+  Object.assign(I.ru, {
+    f_week: 'Неделя', cb_inProg: 'идёт', cb_left: 'осталось {n} г', cb_over: 'больше на {n} г', cb_kLeft: 'ккал осталось', cb_kOver: 'ккал сверх', cb_eaten: 'Съедено', cb_goal: 'Цель',
+    cb_title: 'Баланс недели', cb_thisWeek: 'эта неделя', cb_lostNow: 'На этой неделе ≈ −{n} кг', cb_gainNow: 'На этой неделе ≈ +{n} кг', cb_lost: '≈ −{n} кг за неделю', cb_gain: '≈ +{n} кг за неделю', cb_kept: 'Вес сохранён', cb_noLog: 'На этой неделе нет записей питания',
+    cb_deficit: 'дефицит', cb_surplus: 'профицит', cb_daysN: 'записано {n} дн.', cb_scale: 'Весы (тренд)', cb_scaleS: 'весы', cb_avg: 'Ср. ккал/день', cb_tdee: 'Норма (TDEE)', cb_plan: 'План', cb_planL: 'Плановый баланс',
+    cb_note: 'Норма поддержания ≈ {n} ккал/день — оценка по росту, весу, возрасту и активности. Считаются только завершённые дни с записями (сегодня — после полуночи); 7 700 ккал ≈ 1 кг.',
+    cb_table: 'Отчёт по неделям', cb_tableSub: 'Средние калории к цели, кг по балансу и по весам. Нажмите на неделю — она откроется выше.', cb_train: '{a}/{b} трен.', cb_glance: 'Моя неделя'
+  });
+  Object.assign(I.en, {
+    f_week: 'Week', cb_inProg: 'in progress', cb_left: '{n} g left', cb_over: '{n} g over', cb_kLeft: 'kcal left', cb_kOver: 'kcal over', cb_eaten: 'Eaten', cb_goal: 'Goal',
+    cb_title: 'Weekly balance', cb_thisWeek: 'this week', cb_lostNow: "You're on track to lose ≈ {n} kg this week", cb_gainNow: "You're on track to gain ≈ {n} kg this week", cb_lost: 'You lost ≈ {n} kg', cb_gain: 'You gained ≈ {n} kg', cb_kept: 'You held your weight', cb_noLog: 'No food logged this week',
+    cb_deficit: 'deficit', cb_surplus: 'surplus', cb_daysN: '{n} days logged', cb_scale: 'Scale (trend)', cb_scaleS: 'scale', cb_avg: 'Avg kcal/day', cb_tdee: 'Maintenance', cb_plan: 'Plan', cb_planL: 'Planned balance',
+    cb_note: 'Maintenance ≈ {n} kcal/day — estimated from height, weight, age and activity. Only finished logged days count (today joins after midnight); 7,700 kcal ≈ 1 kg.',
+    cb_table: 'Week by week', cb_tableSub: 'Average calories vs the goal, kg from the balance and from the scale. Tap a week to open it above.', cb_train: '{a}/{b} sessions', cb_glance: 'My week at a glance'
+  });
+})();

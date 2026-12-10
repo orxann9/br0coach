@@ -187,7 +187,7 @@ function auProgram(u) {
   const p = u.program, vc = u.volCfg || {}, own = u.profile.exp;
   const volCard = `<div class="card"><h3>${t('vo_admT')}</h3><p class="tiny muted" style="margin:2px 0 10px">${t('vo_admSub')}</p>
     <div class="label" style="margin-bottom:6px">${t('exp_label')}${own != null ? ' · ' + t('vo_admOwn', { v: t(EXP_K[own]) }) : ' · ' + t('vo_admNone')}</div>${expSeg(expRaw(u), 'admExp')}
-    <div class="row" style="gap:8px;margin-top:12px;align-items:flex-end;flex-wrap:wrap"><label class="field" style="margin:0;width:110px"><span>${t('vo_admMin')}</span><input class="input" inputmode="numeric" data-ch="admVol" data-k="min" value="${vc.min || ''}" placeholder="${VOL_DEF[expOf(u)].min}"></label><label class="field" style="margin:0;width:110px"><span>${t('vo_admMax')}</span><input class="input" inputmode="numeric" data-ch="admVol" data-k="max" value="${vc.max || ''}" placeholder="${VOL_DEF[expOf(u)].max}"></label><span class="tiny muted" style="padding-bottom:10px">${t('vo_admEmpty')}</span></div></div>
+    ${admVolTable(u)}</div>
     ${volSummary(prog(u), u)}`;
   return volCard + `<div class="card row between" style="flex-wrap:wrap;gap:10px"><div><h3>${t('fromTemplate')}</h3><div class="small muted">${t('fromTemplateSub')}</div></div><div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn sm" data-act="tplPickFor">${ic('copy', 'sm')} ${t('useTemplate')}</button>${p.days.length ? `<button class="btn sm ghost" data-act="progToTpl">${ic('plus', 'sm')} ${t('progToTpl')}</button>` : ''}</div></div>
     <div class="card"><h3 style="margin-bottom:10px">${t('weekSchedule')}</h3><div class="grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px">${tArr('weekdays').map((w, i) => `<label class="field" style="margin:0"><span>${esc(w)}</span><select class="input" data-ch="schedSet" data-i="${i}"><option value="-1">${t('restDay')}</option>${p.days.map((d, j) => `<option value="${j}"${p.schedule[i] === j ? ' selected' : ''}>${esc(dayTitle(d, j))}</option>`).join('')}</select></label>`).join('')}</div></div>
@@ -195,7 +195,17 @@ ${daysEditor(p)}
     <p class="tiny muted" style="margin-top:12px">${t('progRule')}</p>`;
 }
 A.admExp = (el) => { const u = curUser(); u.volCfg = Object.assign({}, u.volCfg, { exp: Number(el.dataset.v) }); save(); render(); };
-IN.admVol = (el) => { const u = curUser(), v = Math.round(num(el.value) || 0); u.volCfg = Object.assign({}, u.volCfg); if (v > 0) u.volCfg[el.dataset.k] = v; else delete u.volCfg[el.dataset.k]; save(); render(); };
+/* per-group weekly range for this student: empty = the level's recommendation */
+function admVolTable(u) {
+  const c = (u.volCfg && u.volCfg.g) || {};
+  return `<table class="vo-tab vo-adm" style="margin-top:12px"><thead><tr><th>${t('vo_grp')}</th><th>${t('vo_admRec')}</th><th>${t('vo_admMin')}</th><th>${t('vo_admMax')}</th></tr></thead><tbody>${VOL_GROUPS.map((g) => { const d = volDef(g.id, expOf(u)), o = c[g.id] || {}; return `<tr${o.min || o.max ? ' class="on"' : ''}><td>${esc(vgName(g.id))}</td><td class="num muted">${d.min}–${d.max}</td><td><input class="input sm" inputmode="numeric" data-ch="admVol" data-g="${g.id}" data-k="min" value="${o.min || ''}" placeholder="${d.min}"></td><td><input class="input sm" inputmode="numeric" data-ch="admVol" data-g="${g.id}" data-k="max" value="${o.max || ''}" placeholder="${d.max}"></td></tr>`; }).join('')}</tbody></table><p class="tiny muted" style="margin:6px 0 0">${t('vo_admEmpty')}</p>`;
+}
+IN.admVol = (el) => {
+  const u = curUser(), g = el.dataset.g, v = Math.round(num(el.value) || 0), cfg = Object.assign({}, u.volCfg), gg = Object.assign({}, cfg.g), o = Object.assign({}, gg[g]);
+  if (v > 0) o[el.dataset.k] = v; else delete o[el.dataset.k];
+  if (o.min || o.max) { const d = volDef(g, expOf(u)); o.min = o.min || d.min; o.max = Math.max(o.max || d.max, o.min); gg[g] = o; } else delete gg[g];
+  delete cfg.min; delete cfg.max; cfg.g = gg; if (!Object.keys(gg).length) delete cfg.g; u.volCfg = cfg; save(); render();
+};
 /* days + exercises editor, shared by a student's program and the coach's templates */
 function daysEditor(p) {
   return `    ${p.days.map((d, i) => `<div class="card"><div class="row" style="margin-bottom:12px"><h3 style="white-space:nowrap">${t('dayN', { n: ordinal(i + 1) })}</h3><input class="input grow" data-ch="dayName" data-d="${i}" value="${esc(d.name || '')}" placeholder="${esc(t('dayNamePh'))}"><button class="icon-btn sm" data-act="dupDay" data-d="${i}" aria-label="${esc(t('duplicate'))}">${ic('copy', 'sm')}</button><button class="icon-btn sm" data-act="delDay" data-d="${i}" aria-label="${esc(t('delete'))}">${ic('trash', 'sm')}</button></div>

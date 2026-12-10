@@ -1359,3 +1359,16 @@ html[data-theme="dark"] .ms-c.hi { color: #ff7a72; } html[data-theme="dark"] .ms
 .pr-but { margin-left: 2px; }
 .hm-split { display: block; font-size: 11.5px; color: var(--muted); margin-top: 2px; }
 .at-m .chip.sub { font-size: 12px; padding: 5px 10px; opacity: .92; }
+.vo-fq { font-size: 11px; font-weight: 700; padding: 1px 6px; border-radius: 8px; line-height: 1.5; }
+.vo-fq.ok { background: rgba(53, 178, 103, .14); color: #2a9a58; }
+.vo-fq.lo { background: rgba(244, 194, 27, .2); color: #a8790a; }
+.vo-tab th.on, .vo-tab td.on { font-weight: 700; background: rgba(53, 178, 103, .1); }
+.vo-adm .input.sm { height: 34px; padding: 4px 8px; font-size: 13px; width: 64px; border-radius: 10px; }
+.vo-adm td { padding: 4px 6px; }
+
+/* 2026-12-10: lighter brand green (was a deep forest green) — light theme only */
+html:not([data-theme="dark"]) {
+  --g-900: #1e6b43; --g-700: #2a8452; --g-500: #36a066; --g-300: #8fd0a8; --bar-sel: var(--g-700);
+}
+.vo-tab td.num, .vo-tab th { white-space: nowrap; } .vo-tab td:first-child { line-height: 1.25; }
+.vo-adm { max-width: 560px; }

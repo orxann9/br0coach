@@ -63,7 +63,7 @@ let S = null;
 let storageOk = true;
 function defaultState() {
   return { v: 1, seq: 10000, users: [], broadcasts: [], requests: [], templates: [], pwRequests: [], session: null,
-    prefs: { lang: 'az', theme: 'light', themeV: 2 }, simToday: null, adminLock: { fails: 0, until: 0 }, demoSeeded: false };
+    prefs: { lang: 'az', theme: 'light', themeV: 3 }, simToday: null, adminLock: { fails: 0, until: 0 }, demoSeeded: false };
 }
 /* backend mode keeps only per-device prefs here; users/broadcasts come from Supabase */
 const BE_STORE_KEY = 'br0coach.be.v1';

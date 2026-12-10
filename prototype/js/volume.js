@@ -2,14 +2,18 @@
 
    EXPERIENCE (profile.exp, the coach can override in volCfg.exp): 0 = under 1 year, 1 = 1–3 years, 3+ = 2.
 
-   WEEKLY SETS per muscle group (VOL_DEF). Research: more weekly sets → more growth with diminishing returns
-   (Schoenfeld 2017; Pelland et al. 2025 meta-regression), ~10+ sets/week clearly better than less, 12–20 a common
-   target for trained lifters (Baz-Valle 2022), per session the benefit flattens after ~11 sets for one muscle
-   (Remmert et al. 2025, preprint). Sets are counted "fractionally" (Pelland): 1 when the group is a prime mover,
-   0.5 when it helps. On top of that the coach's rule: beginners cannot take sets close to failure yet, so they get
-   more sets; experienced lifters train each set harder (closer to 0–1 RIR) and need fewer.
-     min–max = the recommended range; max–hi = a bit over (fine for a muscle being prioritised); > hi = not needed.
-
+   WEEKLY SETS per muscle group. Research: more weekly sets → more growth with diminishing returns (Schoenfeld 2017;
+   Pelland et al. 2025 meta-regression), 12–20 a common target for trained lifters (Baz-Valle 2022), and within ONE
+   session the benefit flattens (Remmert et al. 2025, preprint: ~11 fractional sets). Frequency: twice a week beat once
+   a week (Schoenfeld 2016); with equal volume the gap mostly disappears (Schoenfeld 2019, Pelland 2025) — so the weekly
+   sets are split over at least 2 sessions to keep every set in the productive part of the session curve.
+   Each group has its own weekly target for the 3+ year level (VOL_T): 6 for muscles that pressing / pulling already
+   train hard (front delts, upper traps), 10 for the big upper-body groups and the small fast-recovering muscles with
+   little indirect work (chest, back, side delts, calves), 8 for the rest. Range at 3+ y = target ± 2; the coach's
+   rule — beginners cannot take a set close to failure yet, so they get more sets — scales it: 1–3 y ×1.3 ± 3,
+   0–1 y ×1.5 ± 3 (chest: 12–18 / 10–16 / 8–12). Above max×1.5 = not needed.
+   Sets are counted fractionally by the muscle's share in the move: the move's target group (and any group ≥ 80 %)
+   counts 1, a helper counts its % (triceps 60 % in a bench press = 0.6 set), under 20 % (stabilisers) 0.
    SET WEIGHTS for progress (SET_R): the first hard set of an exercise gives most of the stimulus, later sets less
    (Krieger 2010: 1 set ≈ 70 % of the growth of 2–3 sets; diminishing returns per set and per session). How much
    less depends on how hard the first set can be taken: set k (0-based) weighs r^k with r = 0.70 / 0.45 / 0.30.
@@ -19,11 +23,10 @@ ICONS.info = ICONS.info || '<circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5
 ICONS.chevUp = '<path d="m5.5 14.5 6.5-6.5 6.5 6.5"/>';
 ICONS.chevDown = '<path d="m5.5 9.5 6.5 6.5 6.5-6.5"/>';
 ICONS.swap = '<path d="M4 8h13.5M14 4.5 17.5 8 14 11.5M20 16H6.5M10 12.5 6.5 16l3.5 3.5"/>';
-const VOL_DEF = [
-  { min: 12, max: 18, hi: 24 }, // 0–1 year: more sets, effort per set is still low
-  { min: 10, max: 16, hi: 22 }, // 1–3 years
-  { min: 6, max: 12, hi: 18 } //    3+ years: 1–2 hard sets per exercise
-];
+const VOL_T = { chest: 10, back: 10, traps: 6, delt_front: 6, delt_side: 10, delt_rear: 8, biceps: 8, triceps: 8, quads: 8, hamstrings: 8, glutes: 8, calves: 10, abs: 8 };
+const VOL_K = [[1.5, 3], [1.3, 3], [1, 2]]; // per level: × target, ± spread
+function volDef(g, lvl) { const k = VOL_K[lvl], c = Math.round((VOL_T[g] || 8) * k[0]), min = Math.max(2, c - k[1]), max = c + k[1]; return { min, max, hi: Math.round(max * 1.5) }; }
+const MIN_FREQ = 2, HIT = 1; // ≥ 2 sessions a week; a session "hits" a group with ≥ 1 fractional set
 const SET_R = [0.7, 0.45, 0.3];
 const SESSION_CAP = 11; // fractional sets per muscle group in one session
 const EXP_K = ['exp0', 'exp1', 'exp2'];
@@ -34,18 +37,24 @@ function expRaw(u) {
   return u.profile && u.profile.exp != null ? u.profile.exp : null;
 }
 function expOf(u) { const e = expRaw(u); return e == null ? 1 : e; }
-function volRange(u) {
-  const d = Object.assign({}, VOL_DEF[expOf(u)]), c = u && u.volCfg;
-  if (c && c.min > 0 && c.max >= c.min) { d.min = c.min; d.max = c.max; d.hi = Math.max(c.max + 4, Math.round(c.max * 1.35)); d.custom = true; }
+/* recommended weekly range of one group for this user (coach override per group in volCfg.g) */
+function volRange(u, g) {
+  const d = volDef(g, expOf(u)), c = u && u.volCfg && u.volCfg.g && u.volCfg.g[g];
+  if (c && c.min > 0 && c.max >= c.min) { d.min = c.min; d.max = c.max; d.hi = Math.max(c.max + 3, Math.round(c.max * 1.5)); d.custom = true; }
   return d;
 }
+const perSess = (R) => ({ a: r1(R.min / MIN_FREQ), b: r1(R.max / MIN_FREQ) });
+const sessHi = (R) => Math.min(SESSION_CAP, Math.ceil(R.max / MIN_FREQ) + 2);
 
 /* ---------- set credit per muscle group ---------- */
 const CREDIT_CACHE = {};
 function grpCredit(exId) {
   if (CREDIT_CACHE[exId]) return CREDIT_CACHE[exId];
   const a = MUSCLE_ACT[exId] || {}, e = ex(exId), o = {};
-  if (e && e.cat !== 'cardio') VOL_GROUPS.forEach((g) => { const p = Math.max(0, ...g.m.map((k) => a[k] || 0)); const c = p >= 70 ? 1 : p >= 35 ? 0.5 : 0; if (c) o[g.id] = c; });
+  if (e && e.cat !== 'cardio') {
+    const ps = VOL_GROUPS.map((g) => ({ g: g.id, p: Math.max(0, ...g.m.map((k) => a[k] || 0)) })), top = Math.max(0, ...ps.map((x) => x.p));
+    ps.forEach((x) => { const c = x.p >= 80 || (x.p && x.p === top) ? 1 : x.p >= 20 ? Math.round(x.p / 5) / 20 : 0; if (c) o[x.g] = c; });
+  }
   return (CREDIT_CACHE[exId] = o);
 }
 function addSets(acc, exId, n) { const c = grpCredit(exId); for (const g in c) acc[g] = (acc[g] || 0) + c[g] * n; return acc; }
@@ -60,7 +69,7 @@ function weekVol(u, ws) {
     if (tp) { const v = dayVol(tp.day); for (const g in v) plan[g] = (plan[g] || 0) + v[g]; days.push({ d, name: dayTitle(tp.day, tp.idx), v }); }
   }
   (u.workouts || []).forEach((w) => { if (w.date >= ws && w.date <= addDays(ws, 6) && w.date <= td) addSets(done, w.exId, (w.sets || []).length); });
-  return { plan, done, days };
+  return { plan, done, days, hits: hitsOf(days) };
 }
 /* a program's normal week from its schedule (editors): each day counted once per weekday it is on */
 function progWeekVol(p) {
@@ -68,56 +77,66 @@ function progWeekVol(p) {
   const times = (p.days || []).map((_, i) => (p.schedule || []).filter((x) => x === i).length);
   const anyS = times.some(Boolean);
   (p.days || []).forEach((d, i) => { const v = dayVol(d), k = anyS ? times[i] || 0 : 1; for (const g in v) plan[g] = (plan[g] || 0) + v[g] * k; days.push({ name: dayTitle(d, i), v, k }); });
-  return { plan, days, scheduled: anyS };
+  return { plan, days, scheduled: anyS, hits: hitsOf(days) };
 }
+function hitsOf(days) { const h = {}; days.forEach((d) => { const k = d.k == null ? 1 : d.k; for (const g in d.v) if (d.v[g] >= HIT) h[g] = (h[g] || 0) + k; }); return h; }
 function volStatus(n, R) { return !n ? 'none' : n < R.min ? 'low' : n <= R.max ? 'ok' : n <= R.hi ? 'over' : 'much'; }
 const vgName = (g) => { const x = VOL_GROUPS.find((y) => y.id === g); return x ? x.n[lang()] || x.n.az : g; };
 
 /* rows for the volume card / editor summary */
-function volRows(plan, done, R) {
-  const head = `<div class="vo-rng tiny muted">${t('vo_rangeLine', { lvl: t(EXP_K[R.exp]), a: R.min, b: R.max })}${R.custom ? ' · ' + t('vo_custom') : ''}</div>`;
+function volRows(u, w, withDone) {
+  const plan = w.plan, done = withDone ? w.done : null, lvl = expOf(u);
+  const head = `<div class="vo-rng tiny muted">${t('vo_rangeLine', { lvl: t(EXP_K[lvl]), f: MIN_FREQ })}</div>`;
   const rows = VOL_GROUPS.filter((g) => plan[g.id] || (done && done[g.id])).map((g) => {
-    const pl = r1(plan[g.id] || 0), dn = done ? r1(done[g.id] || 0) : null, st = volStatus(pl, R), top = Math.max(R.hi + 2, pl, dn || 0);
-    const W = (x) => Math.min(100, x / top * 100).toFixed(1);
+    const R = volRange(u, g.id), pl = r1(plan[g.id] || 0), dn = done ? r1(done[g.id] || 0) : null, st = volStatus(pl, R), top = Math.max(R.hi + 2, pl, dn || 0);
+    const W = (x) => Math.min(100, x / top * 100).toFixed(1), fq = w.hits[g.id] || 0;
     const left = dn != null ? Math.max(0, r1(pl - dn)) : null;
     const prog = dn == null ? '' : left > 0 ? `<span class="vo-left">${t('vo_left', { n: fmtS(left) })}</span>` : pl ? `<span class="vo-done">${ic('check', 'sm')} ${t('vo_doneW')}</span>` : '';
-    return `<div class="vo-row ${st}"><div class="row between vo-l1"><b>${esc(vgName(g.id))}</b><span class="num">${dn != null ? `<b>${fmtS(dn)}</b> / ` : ''}${fmtS(pl)} ${t('vo_sets')}</span></div>
+    const chip = pl ? `<span class="vo-fq ${fq >= MIN_FREQ ? 'ok' : 'lo'}" title="${esc(t('vo_fqT'))}">${fq}×</span>` : '';
+    return `<div class="vo-row ${st}"><div class="row between vo-l1"><span class="row" style="gap:6px"><b>${esc(vgName(g.id))}</b>${chip}</span><span class="num">${dn != null ? `<b>${fmtS(dn)}</b> / ` : ''}${fmtS(pl)} ${t('vo_sets')}</span></div>
       <div class="vo-bar"><span class="vo-ok" style="left:${W(R.min)}%;width:${(W(R.max) - W(R.min)).toFixed(1)}%"></span><i class="pl" style="width:${W(pl)}%"></i>${dn != null ? `<i class="dn" style="width:${W(Math.min(dn, pl || dn))}%"></i>` : ''}</div>
-      <div class="row between vo-l2"><span class="vo-st">${t('vo_st_' + st, { min: R.min, max: R.max })}</span>${prog}</div></div>`;
+      <div class="row between vo-l2"><span class="vo-st">${t('vo_st_' + st, { min: R.min, max: R.max })}${R.custom ? ' · ' + t('vo_custom') : ''}</span>${prog}</div></div>`;
   }).join('');
   const missing = VOL_GROUPS.filter((g) => !plan[g.id] && !(done && done[g.id])).map((g) => vgName(g.id));
   return head + (rows || `<p class="small muted">${t('vo_empty')}</p>`) + (missing.length && rows ? `<p class="tiny muted vo-miss">${t('vo_missing', { list: missing.join(', ') })}</p>` : '');
 }
-function sessionWarn(days) {
+/* frequency + per-session advice: every group ≥ 2 sessions a week, each session about half the weekly range */
+function volWarn(u, w) {
   const out = [];
-  days.forEach((d) => { for (const g in d.v) if (d.v[g] > SESSION_CAP) out.push(t('vo_sessWarn', { day: d.name, g: vgName(g), n: fmtS(r1(d.v[g])), cap: SESSION_CAP })); });
+  VOL_GROUPS.forEach((g) => {
+    const pl = w.plan[g.id] || 0, R = volRange(u, g.id), ps = perSess(R);
+    if (pl >= HIT * 1.5 && (w.hits[g.id] || 0) < MIN_FREQ) out.push(t('vo_fqWarn', { g: vgName(g.id), n: w.hits[g.id] || 0, a: fmtS(ps.a), b: fmtS(ps.b) }));
+  });
+  w.days.filter((d) => d.k == null || d.k).forEach((d) => { for (const g in d.v) { const R = volRange(u, g), cap = sessHi(R); if (d.v[g] > cap) { const ps = perSess(R); out.push(t('vo_sessWarn', { day: d.name, g: vgName(g), n: fmtS(r1(d.v[g])), a: fmtS(ps.a), b: fmtS(ps.b) })); } } });
   return out.length ? `<div class="vo-warn">${ic('info', 'sm')}<div>${out.map(esc).join('<br>')}</div></div>` : '';
 }
 /* workout tab: this week, planned vs done */
 function volCard(u, ws) {
-  const R = Object.assign(volRange(u), { exp: expOf(u) }), w = weekVol(u, ws);
+  const w = weekVol(u, ws);
   if (!Object.keys(w.plan).length && !Object.keys(w.done).length) return '';
   const open = UI.volOpen !== false;
   return `<div class="card vo-card"><div class="row between vo-h tap" data-act="volToggle"><div><div class="label">${t('vo_label')}</div><h3 class="serif" style="margin-top:2px">${t('vo_title')}</h3></div><div class="row" style="gap:6px"><button class="icon-btn sm" data-act="volInfo" aria-label="${esc(t('vo_how'))}">${ic('info', 'sm')}</button>${ic(open ? 'chevUp' : 'chevDown', 'sm')}</div></div>
-    ${open ? volRows(w.plan, w.done, R) + sessionWarn(w.days) : ''}</div>`;
+    ${open ? volRows(u, w, true) + volWarn(u, w) : ''}</div>`;
 }
 A.volToggle = () => { UI.volOpen = UI.volOpen === false; render(); };
 /* editors: the program's normal week */
 function volSummary(p, u) {
-  const R = Object.assign(volRange(u), { exp: expOf(u) }), w = progWeekVol(p);
+  const w = progWeekVol(p);
   if (!Object.keys(w.plan).length) return '';
   return `<div class="card vo-card"><div class="row between"><div><div class="label">${t('vo_label')}</div><h3 class="serif" style="margin-top:2px">${t('vo_titleProg')}</h3></div><button class="icon-btn sm" data-act="volInfo" aria-label="${esc(t('vo_how'))}">${ic('info', 'sm')}</button></div>
-    ${w.scheduled ? '' : `<p class="tiny muted">${t('vo_noSched')}</p>`}${volRows(w.plan, null, R)}${sessionWarn(w.days.filter((d) => d.k))}</div>`;
+    ${w.scheduled ? '' : `<p class="tiny muted">${t('vo_noSched')}</p>`}${volRows(u, w, false)}${volWarn(u, w)}</div>`;
 }
 A.volInfo = () => {
   const u = curUser() || me(), e = expOf(u);
+  const tier = (n) => VOL_GROUPS.filter((g) => VOL_T[g.id] === n).map((g) => vgName(g.id)).join(', ');
   openSheet(`<h2 class="serif">${t('vo_how')}</h2>
     <p class="small">${t('vo_how1')}</p>
-    <table class="vo-tab"><thead><tr><th>${t('vo_lvl')}</th><th>${t('vo_rec')}</th><th>${t('vo_tooMuch')}</th><th>${t('vo_firstSet')}</th></tr></thead><tbody>
-      ${VOL_DEF.map((d, i) => `<tr class="${i === e ? 'on' : ''}"><td>${t(EXP_K[i])}</td><td class="num">${d.min}–${d.max}</td><td class="num">&gt; ${d.hi}</td><td class="num">${Math.round(100 / (1 + SET_R[i]))}%</td></tr>`).join('')}
+    <table class="vo-tab"><thead><tr><th>${t('vo_grp')}</th>${[0, 1, 2].map((i) => `<th class="${i === e ? 'on' : ''}">${t(EXP_K[i])}</th>`).join('')}<th>${t('vo_perSess')}</th></tr></thead><tbody>
+      ${VOL_GROUPS.map((g) => { const R = volRange(u, g.id), ps = perSess(R); return `<tr><td>${esc(vgName(g.id))}</td>${[0, 1, 2].map((i) => { const d = i === e ? R : volDef(g.id, i); return `<td class="num${i === e ? ' on' : ''}">${d.min}–${d.max}</td>`; }).join('')}<td class="num">${fmtS(ps.a)}–${fmtS(ps.b)}</td></tr>`; }).join('')}
     </tbody></table>
-    <p class="small">${t('vo_how2')}</p><p class="small">${t('vo_how3', { cap: SESSION_CAP })}</p><p class="small">${t('vo_how4')}</p>
-    <p class="tiny muted">${t('vo_src')}</p>`);
+    <p class="small">${t('vo_tiers', { a: tier(6), b: tier(8), c: tier(10) })}</p>
+    <p class="small">${t('vo_how2')}</p><p class="small">${t('vo_fqHow', { f: MIN_FREQ, cap: SESSION_CAP })}</p><p class="small">${t('vo_how4')}</p>
+    <p class="tiny muted">${t('vo_src')}</p>`, { wide: true });
 };
 
 /* ---------- training experience: asked once ---------- */
@@ -127,7 +146,7 @@ function expAsk(u) {
     <div class="exp-opts">${[0, 1, 2].map((i) => `<button class="btn sm ghost" data-act="expSet" data-v="${i}">${t(EXP_K[i])}</button>`).join('')}</div></div>`;
 }
 function expSeg(cur, act) { return `<div class="exp-opts">${[0, 1, 2].map((i) => `<button class="chip${cur === i ? ' on' : ''}" data-act="${act}" data-v="${i}">${t(EXP_K[i])}</button>`).join('')}</div>`; }
-A.expSet = (el) => { const u = me(); u.profile.exp = Number(el.dataset.v); save(); toast(t('exp_saved', { r: volRange(u).min + '–' + volRange(u).max })); render(); };
+A.expSet = (el) => { const u = me(); u.profile.exp = Number(el.dataset.v); save(); toast(t('exp_saved', { r: volRange(u, 'chest').min + '–' + volRange(u, 'chest').max })); render(); };
 
 /* ---------- progress with weighted sets ---------- */
 function setsOf(w) { return (w.sets || []).filter((s) => Number(s.reps) > 0); }
@@ -161,7 +180,7 @@ function exSim(a, b) {
   for (const k in B) nb += B[k] * B[k];
   return na && nb ? dot / Math.sqrt(na * nb) : 0;
 }
-function sameVolume(a, b) { const x = grpCredit(a), y = grpCredit(b), ks = new Set(Object.keys(x).concat(Object.keys(y))); return [...ks].every((k) => (x[k] || 0) === (y[k] || 0)); }
+function sameVolume(a, b) { const x = grpCredit(a), y = grpCredit(b), ks = new Set(Object.keys(x).concat(Object.keys(y))); return [...ks].every((k) => Math.abs((x[k] || 0) - (y[k] || 0)) <= 0.15); }
 function similarEx(exId, n) {
   const e = ex(exId); if (!e) return [];
   return EXERCISES.filter((x) => x.id !== exId && x.cat !== 'cardio' && (e.cat === 'cardio') === (x.cat === 'cardio'))

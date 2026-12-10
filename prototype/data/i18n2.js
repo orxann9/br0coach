@@ -403,3 +403,55 @@ Object.assign(I18N.en, {
   sw_sameVol: 'weekly volume stays the same', sw_all: 'All exercises', sw_typeHint: 'Search for any exercise above.', sw_done: '{a} → {b} swapped', sw_from: 'swapped from: {ex}',
   mreg_up: 'upper', mreg_mid: 'mid', mreg_low: 'lower', mreg_long: 'long', mreg_lat: 'lateral', mreg_med: 'medial'
 });
+/* round 5b — per-muscle weekly ranges, ≥ 2×/week split, credit by the muscle's % */
+Object.assign(I18N.az, {
+  exp_saved: 'Yadda saxlandı. Məsələn, döş üçün tövsiyə: həftədə {r} set',
+  vo_rangeLine: 'Səviyyə: {lvl} · hər əzələnin öz tövsiyəsi var · hər əzələ həftədə ən azı {f} dəfə',
+  vo_st_low: 'Tövsiyədən az ({min}–{max})', vo_st_ok: 'Tövsiyə daxilində ({min}–{max})',
+  vo_st_over: 'Tövsiyədən bir az çox ({min}–{max}): bu əzələni önə çəkirsənsə normaldır',
+  vo_fqT: 'Həftədə neçə məşqdə işlənir (1+ set olan günlər)',
+  vo_fqWarn: '{g}: həftədə {n} dəfə işlənir. Maksimum inkişaf üçün ən azı 2 dəfə: hər məşqdə {a}–{b} set.',
+  vo_sessWarn: '{day}: {g} üçün {n} set bir məşq üçün çoxdur. Setləri 2 günə böl: hər məşqdə {a}–{b} set.',
+  vo_grp: 'Əzələ', vo_perSess: 'Hər məşqdə (2×)',
+  vo_how1: 'Hər əzələ qrupu üçün həftəlik setləri sayırıq. Hərəkətin hədəf əzələsi (və 80%+ işləyən əzələ) tam 1 set alır, köməkçi əzələ öz faizi qədər: bench press-də triseps 60% işləyirsə, 1 set trisepsə 0,6 set sayılır. 20%-dən az işləyən (stabilizator) sayılmır.',
+  vo_tiers: 'Niyə əzələyə görə fərqlidir (3+ il rəqəmləri)? 6 set: {a}, çünki preslər və dartmalar bunları onsuz da güclü işlədir. 8 set: {b}. 10 set: {c}: böyük əzələ qrupları və ya az köməkçi iş alan, tez bərpa olan kiçik əzələlər.',
+  vo_how2: 'Niyə səviyyəyə görə? Yeni başlayan seti uğursuzluğa (failure) yaxın apara bilmir, ona görə ona daha çox set lazımdır (0–1 il: ×1,5, 1–3 il: ×1,3). 3+ il məşq edən hər seti 0–1 RIR-ə yaxın edir: daha az, amma ağır set kifayətdir.',
+  vo_fqHow: 'Tezlik: hər əzələ həftədə ən azı {f} dəfə işlənməlidir və həftəlik setlər bu günlərə bölünür: 6–12 set → hər məşqdə 3–6. Səbəb: bir məşqdə eyni əzələyə set artdıqca hər yeni setin faydası azalır, ~{cap} setdən sonra demək olar ki, artmır. Həftədə 2 dəfə 1 dəfədən daha yaxşı nəticə verib; eyni həcmdə 3 və daha çox dəfə əlavə üstünlük az verir.',
+  vo_src: 'Mənbələr: Krieger 2010; Schoenfeld və b. 2016 (tezlik), 2017, 2019; Baz-Valle və b. 2022; Pelland və b. 2025; Remmert və b. 2025 (preprint).',
+  vo_admSub: 'Təcrübə səviyyəsi hər əzələ üçün tövsiyə aralığını seçir. Lazım olsa, istədiyin əzələyə bu tələbə üçün öz aralığını yaz.',
+  vo_admRec: 'Tövsiyə', vo_admMin: 'Min', vo_admMax: 'Maks', vo_admEmpty: 'Boş xana = tövsiyə işləyir.'
+});
+Object.assign(I18N.ru, {
+  exp_saved: 'Сохранено. Например, для груди: {r} подходов в неделю',
+  vo_rangeLine: 'Уровень: {lvl} · у каждой мышцы своя норма · каждую мышцу минимум {f} раза в неделю',
+  vo_st_low: 'Меньше нормы ({min}–{max})', vo_st_ok: 'В пределах нормы ({min}–{max})',
+  vo_st_over: 'Чуть больше нормы ({min}–{max}): нормально, если эта мышца в приоритете',
+  vo_fqT: 'Сколько тренировок в неделю (дни с 1+ подходом)',
+  vo_fqWarn: '{g}: {n} раз в неделю. Для максимального роста — минимум 2 раза: {a}–{b} подх. за тренировку.',
+  vo_sessWarn: '{day}: {n} подх. на {g} — много для одной тренировки. Разделите на 2 дня: {a}–{b} подх. за тренировку.',
+  vo_grp: 'Мышца', vo_perSess: 'За тренировку (2×)',
+  vo_how1: 'Считаем подходы в неделю на каждую группу. Целевая мышца упражнения (и мышца с 80%+) получает 1 подход, помогающая — свою долю: если в жиме лёжа трицепс работает на 60%, 1 подход = 0,6 подхода на трицепс. Меньше 20% (стабилизаторы) не считается.',
+  vo_tiers: 'Почему у мышц разные нормы (цифры для 3+ лет)? 6: {a} — жимы и тяги и так сильно их нагружают. 8: {b}. 10: {c} — крупные группы или мелкие, быстро восстанавливающиеся мышцы, которым мало достаётся косвенно.',
+  vo_how2: 'Почему по уровню? Новичок ещё не может довести подход близко к отказу — ему нужно больше подходов (0–1 год ×1,5, 1–3 года ×1,3). Тренирующийся 3+ лет делает каждый подход близко к 0–1 RIR: хватает меньшего числа тяжёлых подходов.',
+  vo_fqHow: 'Частота: каждую мышцу минимум {f} раза в неделю, недельные подходы делятся на эти дни: 6–12 → 3–6 за тренировку. Причина: с каждым новым подходом на ту же мышцу за тренировку польза падает, после ~{cap} почти не растёт. 2 раза в неделю дали лучший результат, чем 1; 3+ раза при том же объёме дают мало сверху.',
+  vo_src: 'Источники: Krieger 2010; Schoenfeld и др. 2016 (частота), 2017, 2019; Baz-Valle и др. 2022; Pelland и др. 2025; Remmert и др. 2025 (препринт).',
+  vo_admSub: 'Стаж задаёт норму для каждой мышцы. При необходимости задайте свой диапазон для нужной мышцы этого ученика.',
+  vo_admRec: 'Норма', vo_admMin: 'Мин', vo_admMax: 'Макс', vo_admEmpty: 'Пустое поле = действует норма.'
+});
+Object.assign(I18N.en, {
+  exp_saved: 'Saved. E.g. chest: {r} sets per week',
+  vo_rangeLine: 'Level: {lvl} · each muscle has its own range · every muscle at least {f}× a week',
+  vo_st_low: 'Below the range ({min}–{max})', vo_st_ok: 'Within the range ({min}–{max})',
+  vo_st_over: 'A bit over the range ({min}–{max}): fine if this muscle is a priority',
+  vo_fqT: 'Sessions per week that train it (days with 1+ set)',
+  vo_fqWarn: '{g}: trained {n}× a week. For maximum growth train it at least 2×: {a}–{b} sets per session.',
+  vo_sessWarn: '{day}: {n} sets for {g} is a lot for one session. Split it over 2 days: {a}–{b} sets each.',
+  vo_grp: 'Muscle', vo_perSess: 'Per session (2×)',
+  vo_how1: 'We count weekly sets per muscle group. The move\'s target muscle (and any muscle at 80%+) gets a full set, a helper gets its share: if the triceps works 60% in a bench press, 1 set = 0.6 triceps set. Under 20% (stabilisers) doesn\'t count.',
+  vo_tiers: 'Why different per muscle (3+ year numbers)? 6: {a} — presses and pulls already train them hard. 8: {b}. 10: {c} — big groups, or small fast-recovering muscles that get little indirect work.',
+  vo_how2: 'Why by level? Beginners can\'t take a set close to failure yet, so they need more sets (0–1 y ×1.5, 1–3 y ×1.3). After 3+ years every set goes close to 0–1 RIR: fewer, harder sets are enough.',
+  vo_fqHow: 'Frequency: every muscle at least {f}× a week, with the weekly sets split over those days: 6–12 → 3–6 per session. Why: each extra set for the same muscle in one session adds less, and past ~{cap} almost nothing. Twice a week beat once a week; 3+ times at equal volume adds little.',
+  vo_src: 'Sources: Krieger 2010; Schoenfeld et al. 2016 (frequency), 2017, 2019; Baz-Valle et al. 2022; Pelland et al. 2025; Remmert et al. 2025 (preprint).',
+  vo_admSub: 'The experience level sets each muscle\'s range. Set your own range for any muscle of this student if needed.',
+  vo_admRec: 'Recommended', vo_admMin: 'Min', vo_admMax: 'Max', vo_admEmpty: 'Empty = the recommendation applies.'
+});

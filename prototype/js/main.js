@@ -12,7 +12,7 @@ function go(h) {
 }
 const mq = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
 function applyTheme() {
-  if (S.prefs.themeV !== 2) { if (S.prefs.theme === 'system') S.prefs.theme = 'light'; S.prefs.themeV = 2; } // white is the app's look; dark stays only when chosen
+  if ((S.prefs.themeV || 0) < 3) { S.prefs.theme = 'light'; S.prefs.themeV = 3; } // white is the app's look; dark stays only when chosen
   const p = S.prefs.theme;
   const dark = p === 'dark' || (p === 'system' && mq && mq.matches);
   document.documentElement.dataset.theme = dark ? 'dark' : 'light';

@@ -68,21 +68,33 @@ function macroWeekBars(u, days, tg) {
 function trendAt(u, d) { const w = weightsSorted(u).filter((x) => x.date <= d && x.date > addDays(d, -7)); return w.length ? avg(w.map((x) => x.kg)) : null; }
 function weekBalance(u, mon) {
   const tg = targets(u), tdee = (tg.formula || tg).tdee, td = today();
-  const days = rangeDays(mon, 7).map((d) => { const n = dayTotals(u, d), logged = (n.kcal || 0) > 0; return { d, kcal: n.kcal || 0, logged, future: d > td, open: d === td, bal: logged ? n.kcal - tdee : null }; });
+  /* a past day without food entries is not "zero": it is estimated from the person's usual intake — the mean of the
+     logged, finished days in the 14 days before it (needs 3+ such days), drawn as a faded bar and marked "≈" */
+  const start = studentStart(u) || String(u.createdAt || '').slice(0, 10) || '0000-00-00';
+  const usual = (d) => { const v = rangeDays(addDays(d, -14), 14).filter((x) => x < td).map((x) => dayTotals(u, x).kcal || 0).filter((k) => k > 0); return v.length >= 3 ? avg(v) : null; };
+  const est0 = usual(td);
+  const days = rangeDays(mon, 7).map((d) => {
+    const n = dayTotals(u, d), logged = (n.kcal || 0) > 0, future = d > td, open = d === td;
+    const ek = !logged && !future && !open && d >= start ? usual(d) : null;
+    return { d, kcal: n.kcal || 0, logged, future, open, est: ek != null, bal: logged ? n.kcal - tdee : ek != null ? ek - tdee : null };
+  });
   // today is still in progress: drawn, but not counted until the day is over
-  const lg = days.filter((x) => x.logged && !x.open), total = sum(lg.map((x) => x.bal));
+  const lg = days.filter((x) => x.logged && !x.open), es = days.filter((x) => x.est), total = sum(lg.map((x) => x.bal)) + sum(es.map((x) => x.bal));
+  // this week: the rest of the week (today included) at the usual intake → where the week ends up
+  const rest = days.filter((x) => x.open || x.future), rk = est0 != null ? est0 : lg.length ? avg(lg.map((x) => x.kcal)) : null;
+  const projKg = mon === weekMon(td) && rest.length && rk != null && lg.length + es.length ? (total + sum(rest.map((x) => Math.max(rk, x.kcal) - tdee))) / KCAL_PER_KG : null;
   const end = addDays(mon, 6) < td ? addDays(mon, 6) : td;
   const a = trendAt(u, addDays(mon, -1)), b = trendAt(u, end);
   let scale = a != null && b != null ? b - a : null;
   if (scale == null) { const inWk = weightsSorted(u).filter((x) => x.date >= mon && x.date <= end); if (inWk.length > 1) scale = inWk[inWk.length - 1].kg - inWk[0].kg; }
   const tr = trainSummary(u, rangeDays(mon, 7).filter((d) => d <= td));
-  return { mon, days, tdee, target: tg.kcal, goalBal: tg.kcal - tdee, n: lg.length, total, estKg: total / KCAL_PER_KG, scale, avgKcal: lg.length ? avg(lg.map((x) => x.kcal)) : null, train: tr };
+  return { mon, days, tdee, target: tg.kcal, goalBal: tg.kcal - tdee, n: lg.length, nEst: es.length, projKg, total, estKg: total / KCAL_PER_KG, scale, avgKcal: lg.length ? avg(lg.map((x) => x.kcal)) : null, train: tr };
 }
 /* bars around zero: deficit (below) green, surplus (above) coral, the planned balance as a dashed line */
 function balanceChart(wb) {
   const W = 340, H = 176, pl = 8, pr = 8, top = 18, bot = 28, zoneH = H - top - bot;
   // the zero line sits where the data needs it: little room above when the whole week is a deficit
-  const bals = wb.days.filter((x) => x.logged).map((x) => x.bal).concat([wb.goalBal]);
+  const bals = wb.days.filter((x) => x.bal != null).map((x) => x.bal).concat([wb.goalBal]);
   const up = Math.max(160, ...bals.filter((v) => v > 0)) * 1.12, dn = Math.max(160, ...bals.filter((v) => v < 0).map((v) => -v)) * 1.12;
   const sc = zoneH / (up + dn), mid = top + up * sc, bw = (W - pl - pr) / 7;
   const gy = mid - wb.goalBal * sc;
@@ -90,10 +102,10 @@ function balanceChart(wb) {
   if (Math.abs(wb.goalBal) > 20) s += `<line class="goal" x1="${pl}" x2="${W - pr}" y1="${gy.toFixed(1)}" y2="${gy.toFixed(1)}"/><text class="lbl" x="${W - pr}" y="${(gy + (wb.goalBal < 0 ? 11 : -4)).toFixed(1)}" text-anchor="end">${t('cb_plan')} ${wb.goalBal > 0 ? '+' : '−'}${fmtNum(Math.abs(wb.goalBal))}</text>`;
   wb.days.forEach((x, i) => {
     const cx = pl + bw * i + bw / 2, w = bw * 0.56;
-    if (x.logged) {
+    if (x.logged || x.est) {
       const h = Math.max(2, Math.abs(x.bal) * sc), y = x.bal < 0 ? mid : mid - h;
-      s += `<rect class="${x.bal < 0 ? 'def' : 'sur'}${x.open ? ' open' : ''}" x="${(cx - w / 2).toFixed(1)}" y="${y.toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" rx="5"/>`;
-      s += `<text class="bv" x="${cx.toFixed(1)}" y="${(x.bal < 0 ? mid + h + 11 : mid - h - 4).toFixed(1)}" text-anchor="middle">${x.open ? t('cb_inProg') : (x.bal > 0 ? '+' : '−') + fmtNum(Math.abs(x.bal))}</text>`;
+      s += `<rect class="${x.bal < 0 ? 'def' : 'sur'}${x.open ? ' open' : ''}${x.est ? ' est' : ''}" x="${(cx - w / 2).toFixed(1)}" y="${y.toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" rx="5"/>`;
+      s += `<text class="bv" x="${cx.toFixed(1)}" y="${(x.bal < 0 ? mid + h + 11 : mid - h - 4).toFixed(1)}" text-anchor="middle">${x.open ? t('cb_inProg') : (x.est ? '≈' : '') + (x.bal > 0 ? '+' : '−') + fmtNum(Math.abs(x.bal))}</text>`;
     } else s += `<circle class="${x.future ? 'fut' : 'miss'}" cx="${cx.toFixed(1)}" cy="${mid}" r="3"/>`;
     s += `<text class="lbl${x.d === today() ? ' now' : ''}" x="${cx.toFixed(1)}" y="${H - 8}" text-anchor="middle">${tArr('wdShort')[weekday(x.d)]}</text>`;
   });
@@ -103,20 +115,22 @@ function kgSigned(v, dg) { return (v > 0 ? '+' : v < 0 ? '−' : '') + fmtS(Math
 /* the weekly report: "this week you lost ≈ 0.4 kg" from the balance, checked against the scale */
 function balanceCard(u, mon, opts) {
   const o = opts || {}, wb = weekBalance(u, mon), def = wb.total < 0, cur = mon === weekMon(today());
-  const head = wb.n ? (Math.abs(wb.estKg) < 0.05 ? t('cb_kept') : t(def ? (cur ? 'cb_lostNow' : 'cb_lost') : (cur ? 'cb_gainNow' : 'cb_gain'), { n: fmtS(Math.abs(wb.estKg), 2) })) : t('cb_noLog');
+  const any = wb.n + wb.nEst;
+  const head = any ? (Math.abs(wb.estKg) < 0.05 ? t('cb_kept') : t(def ? (cur ? 'cb_lostNow' : 'cb_lost') : (cur ? 'cb_gainNow' : 'cb_gain'), { n: fmtS(Math.abs(wb.estKg), 2) })) : t('cb_noLog');
   return `<div class="card balcard${o.open ? ' tap' : ''}"${o.open ? ' data-act="balOpen"' : ''}>
     <div class="row between" style="gap:8px"><div class="row" style="gap:8px">${secIc('chart', 'bal')}<h3 class="serif" style="font-size:20px">${t('cb_title')}</h3></div>
       ${o.nav ? `<div class="row" style="gap:4px"><button class="icon-btn sm" data-act="balWk" data-v="-1">${ic('chevL', 'sm')}</button><button class="icon-btn sm" data-act="balWk" data-v="1"${cur ? ' disabled' : ''}>${ic('chev', 'sm')}</button></div>` : `<span class="tiny muted">${esc(fmtDate(mon, { short: true }))} – ${esc(fmtDate(addDays(mon, 6), { short: true }))}</span>`}</div>
     ${o.nav ? `<div class="tiny muted" style="margin-top:2px">${esc(fmtDate(mon, { short: true }))} – ${esc(fmtDate(addDays(mon, 6), { short: true }))}${cur ? ' · ' + t('cb_thisWeek') : ''}</div>` : ''}
-    <div class="bal-head ${wb.n ? (def ? 'def' : 'sur') : ''}"><div class="serif">${head}</div>
-      ${wb.n ? `<div class="bal-sub"><b class="num">${def ? '−' : '+'}${fmtNum(Math.abs(wb.total))} ${t('kcal')}</b> ${t(def ? 'cb_deficit' : 'cb_surplus')} · ${t('cb_daysN', { n: wb.n })}</div>` : ''}</div>
+    <div class="bal-head ${any ? (def ? 'def' : 'sur') : ''}"><div class="serif">${head}</div>
+      ${any ? `<div class="bal-sub"><b class="num">${def ? '−' : '+'}${fmtNum(Math.abs(wb.total))} ${t('kcal')}</b> ${t(def ? 'cb_deficit' : 'cb_surplus')} · ${t('cb_daysN', { n: wb.n })}${wb.nEst ? ' · ' + t('cb_estN', { n: wb.nEst }) : ''}</div>` : ''}
+      ${wb.projKg != null ? `<div class="bal-proj">${t('cb_proj', { v: kgSigned(wb.projKg, 2) })}</div>` : ''}</div>
     <div class="bal-grid">
       <div><span>${t('cb_scale')}</span><b class="num ${wb.scale == null ? '' : wb.scale < 0 ? 'def-t' : 'sur-t'}">${wb.scale == null ? '—' : kgSigned(wb.scale) + ' ' + t('kg')}</b></div>
       <div><span>${t('cb_avg')}</span><b class="num">${wb.avgKcal ? fmtNum(wb.avgKcal) : '—'}</b></div>
       <div><span>${t('cb_tdee')}</span><b class="num">${fmtNum(wb.tdee)}</b></div>
     </div>
     ${balanceChart(wb)}
-    <div class="glance-leg"><span><i style="background:#3e8e5e"></i>${t('cb_deficit')}</span><span><i style="background:#e0644f"></i>${t('cb_surplus')}</span><span><em class="dash"></em>${t('cb_planL')}</span><span><i style="background:#c3cbc6"></i>${t('rv_noLog')}</span></div>
+    <div class="glance-leg"><span><i style="background:#3e8e5e"></i>${t('cb_deficit')}</span><span><i style="background:#e0644f"></i>${t('cb_surplus')}</span><span><em class="dash"></em>${t('cb_planL')}</span><span><i class="est-k"></i>${t('cb_estL')}</span></div>
     ${o.note ? `<p class="tiny muted" style="margin:10px 0 0">${t('cb_note', { n: fmtNum(wb.tdee) })}</p>` : ''}
   </div>`;
 }
@@ -129,7 +143,7 @@ function weekTable(u, n) {
     ${rows.map((w) => { const st = w.avgKcal ? kcalSt(w.avgKcal, tg.kcal) : 'none', def = w.total < 0; return `<div class="wkrow tap" data-act="balGo" data-v="${w.mon}">
       <div class="wk-a"><b>${esc(fmtDate(w.mon, { short: true }))} – ${esc(fmtDate(addDays(w.mon, 6), { short: true }))}</b><span class="tiny muted">${t('cb_daysN', { n: w.n })}${w.train.planned ? ' · ' + t('cb_train', { a: w.train.done, b: w.train.planned }) : ''}</span></div>
       <div class="wk-b"><span class="kspill ks-${st}">${w.avgKcal ? fmtNum(w.avgKcal) + ' ' + t('kcal') : t('ks_none')}</span></div>
-      <div class="wk-c">${w.n ? `<b class="num ${def ? 'def-t' : 'sur-t'}">${kgSigned(w.estKg, 2)} ${t('kg')}</b><span class="tiny muted num">${def ? '−' : '+'}${fmtNum(Math.abs(w.total))}</span>` : '<span class="tiny muted">—</span>'}${w.scale != null ? `<span class="tiny num">${t('cb_scaleS')} ${kgSigned(w.scale)}</span>` : ''}</div></div>`; }).join('')}
+      <div class="wk-c">${w.n + w.nEst ? `<b class="num ${def ? 'def-t' : 'sur-t'}">${kgSigned(w.estKg, 2)} ${t('kg')}</b><span class="tiny muted num">${def ? '−' : '+'}${fmtNum(Math.abs(w.total))}</span>` : '<span class="tiny muted">—</span>'}${w.scale != null ? `<span class="tiny num">${t('cb_scaleS')} ${kgSigned(w.scale)}</span>` : ''}</div></div>`; }).join('')}
   </div>`;
 }
 /* the student's own week: the coach's 7-day grid + the balance + the table */

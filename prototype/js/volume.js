@@ -134,7 +134,7 @@ const vgName = (g) => { const x = VOL_GROUPS.find((y) => y.id === g); return x ?
 /* rows for the volume card / editor summary */
 function volRows(u, w, withDone) {
   const plan = w.plan, done = withDone ? w.done : null, lvl = expOf(u);
-  const head = `<div class="vo-rng tiny muted">${t('vo_rangeLine', { lvl: t(EXP_K[lvl]), f: MIN_FREQ })}</div>`;
+  const adm = !!(S.session && S.session.admin), head = adm ? `<div class="vo-rng tiny muted">${t('vo_rangeLine', { lvl: t(EXP_K[lvl]), f: MIN_FREQ })}</div>` : '';
   const rows = VOL_GROUPS.filter((g) => plan[g.id] || (done && done[g.id])).map((g) => {
     const R = volRange(u, g.id), pl = r1(plan[g.id] || 0), dn = done ? r1(done[g.id] || 0) : null, st = volStatus(pl, R), top = Math.max(R.hi + 2, pl, dn || 0);
     const W = (x) => Math.min(100, x / top * 100).toFixed(1), fq = w.hits[g.id] || 0;
@@ -163,7 +163,7 @@ function volCard(u, ws) {
   const w = weekVol(u, ws);
   if (!Object.keys(w.plan).length && !Object.keys(w.done).length) return '';
   const open = UI.volOpen !== false;
-  return `<div class="card vo-card"><div class="row between vo-h tap" data-act="volToggle"><div><div class="label">${t('vo_label')}</div><h3 class="serif" style="margin-top:2px">${t('vo_title')}</h3></div><div class="row" style="gap:6px"><button class="icon-btn sm" data-act="volInfo" aria-label="${esc(t('vo_how'))}">${ic('info', 'sm')}</button>${ic(open ? 'chevUp' : 'chevDown', 'sm')}</div></div>
+  return `<div class="card vo-card"><div class="row between vo-h tap" data-act="volToggle"><div><div class="label">${t('vo_label')}</div><h3 class="serif" style="margin-top:2px">${t('vo_title')}</h3></div><div class="row" style="gap:6px">${ic(open ? 'chevUp' : 'chevDown', 'sm')}</div></div>
     ${open ? volRows(u, w, true) + volWarn(u, w) : ''}</div>`;
 }
 A.volToggle = () => { UI.volOpen = UI.volOpen === false; render(); };
@@ -171,7 +171,7 @@ A.volToggle = () => { UI.volOpen = UI.volOpen === false; render(); };
 function volSummary(p, u) {
   const w = progWeekVol(p);
   if (!Object.keys(w.plan).length) return '';
-  return `<div class="card vo-card"><div class="row between"><div><div class="label">${t('vo_label')}</div><h3 class="serif" style="margin-top:2px">${t('vo_titleProg')}</h3></div><button class="icon-btn sm" data-act="volInfo" aria-label="${esc(t('vo_how'))}">${ic('info', 'sm')}</button></div>
+  return `<div class="card vo-card"><div class="row between"><div><div class="label">${t('vo_label')}</div><h3 class="serif" style="margin-top:2px">${t('vo_titleProg')}</h3></div>${S.session && S.session.admin ? `<button class="icon-btn sm" data-act="volInfo" aria-label="${esc(t('vo_how'))}">${ic('info', 'sm')}</button>` : ''}</div>
     ${w.scheduled ? '' : `<p class="tiny muted">${t('vo_noSched')}</p>`}${volRows(u, w, false)}${volWarn(u, w)}</div>`;
 }
 A.volInfo = () => {

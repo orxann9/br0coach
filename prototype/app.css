@@ -1372,3 +1372,35 @@ html:not([data-theme="dark"]) {
 }
 .vo-tab td.num, .vo-tab th { white-space: nowrap; } .vo-tab td:first-child { line-height: 1.25; }
 .vo-adm { max-width: 560px; }
+/* 2026-12-11: home steps + water, estimated balance days, day summary muscles, atlas muscle list, plain + */
+.htiles.two { grid-template-columns: 1fr 1fr; }
+.ht.c-water { --tc: #2b9bd6; }
+.ht-bar { display: block; height: 6px; border-radius: 4px; background: rgba(16, 35, 26, .07); margin-top: 6px; overflow: hidden; }
+.ht-bar i { display: block; height: 100%; border-radius: 4px; background: var(--tc, #3b82c4); }
+.htiles.two .ht .label { min-height: 0; }
+.wt-now { text-align: center; font-size: 34px; }
+.balchart rect.est { opacity: .38; stroke-dasharray: 3 2; stroke-width: 1; stroke: currentColor; }
+.balchart rect.est.def { color: #3e8e5e; } .balchart rect.est.sur { color: #e0644f; }
+.glance-leg i.est-k { background: #3e8e5e; opacity: .38; }
+.bal-proj { font-size: 13px; font-weight: 650; margin-top: 4px; }
+.dm-line { margin-top: 12px; }
+.dm-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.dm-c { font-size: 12.5px; padding: 4px 9px; border-radius: 10px; background: rgba(42, 132, 82, .09); }
+.dm-c b { margin-left: 2px; }
+.at-ml { display: flex; flex-direction: column; gap: 2px; margin: 0 0 12px; padding: 4px; border-radius: 16px; background: rgba(255, 255, 255, .7); border: 1px solid var(--line-2); }
+.at-mr { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 4px 6px; border-radius: 12px; }
+.at-mr.on { background: rgba(42, 132, 82, .08); }
+.at-mn { flex: 1 1 140px; text-align: left; border: 0; background: none; font: inherit; font-weight: 650; font-size: 14px; color: var(--text); padding: 8px 4px; cursor: pointer; }
+.at-mr.on .at-mn { color: var(--g-700); }
+.at-rg { display: flex; gap: 4px; flex-wrap: wrap; }
+.at-rg button { border: 1px solid var(--line-2); background: #fff; font: inherit; font-size: 12px; padding: 4px 10px; border-radius: 999px; cursor: pointer; color: var(--text); }
+.at-rg button.on { background: var(--hm-sel, var(--g-700)); border-color: transparent; color: #fff; }
+.plus-row { display: flex; justify-content: center; margin-top: 14px; }
+.icon-btn.plus-only { width: 48px; height: 48px; }
+html:not([data-theme="dark"]) .today-card.rest { --text: var(--g-900); --muted: #5d6d65; --faint: #7a8b84; color: var(--g-900); }
+html:not([data-theme="dark"]) .card.wsum.all { background: linear-gradient(135deg, var(--g-900) 0%, var(--g-700) 55%, var(--g-500) 100%); color: #fff; border-color: transparent; --text: #fff; --muted: rgba(255, 255, 255, .8); }
+.wsum.all .wstats div { background: rgba(255, 255, 255, .14); }
+.wsum.all .wstats b { color: #fff; }
+.wsum.all .dm-c { background: rgba(255, 255, 255, .16); color: #fff; }
+.wsum.all .dm-line .label { color: rgba(255, 255, 255, .8); }
+.wsum.all .pill.good { color: #fff; background: rgba(255, 255, 255, .18); }

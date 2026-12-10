@@ -63,7 +63,7 @@ function atTag() {
 function atGroups() {
   const s = UI.at, g = s.grp || (s.sel && MUS_BY[s.sel] ? MUS_BY[s.sel].g : null);
   return `<div class="chips scroll at-g">${MUSCLE_GROUPS.map(([id]) => `<button class="chip${g === id ? ' on' : ''}" data-act="atGroup" data-v="${id}">${esc(grpName(id))}</button>`).join('')}</div>
-    ${g ? `<div class="chips at-m">${MUSCLES.filter((m) => m.g === g).reduce((acc, m) => { if (m.p && !acc.some((x) => x.id === m.p)) acc.push(MUS_BY[m.p]); acc.push(m); return acc; }, []).map((m) => `<button class="chip${s.sel === m.id ? ' on' : ''}${m.p ? ' sub' : ''}" data-act="atSel" data-v="${m.id}">${esc(m.p ? t(REG_K[m.id]) : musName(m.id))}</button>`).join('')}</div>` : ''}`;
+    ${g ? atMusList(g) : ''}`;
 }
 function atPanel() {
   const s = UI.at;
@@ -228,3 +228,17 @@ A.apNewA = (el) => {
   u.program = u.program || { days: [], schedule: [-1, -1, -1, -1, -1, -1, -1] }; u.program.days.push({ name: '', items: [newProgItem(e, recSets(u, u.program, u.program.days.length, e.id))] });
   save(); closeSheet(); toast(t('ap_aDone', { d: dayTitle(u.program.days[u.program.days.length - 1], u.program.days.length - 1), n: fullName(u) })); render();
 };
+
+/* the open group as a list: one row per muscle; a muscle with regions (chest, triceps, abs, traps) is one row whose
+   regions sit on the right as small pills — "all" selects the whole muscle */
+function atMusList(g) {
+  const s = UI.at, rows = [];
+  MUSCLES.filter((m) => m.g === g).forEach((m) => {
+    if (!m.p) return rows.push({ id: m.id, subs: [] });
+    let r = rows.find((x) => x.id === m.p); if (!r) rows.push((r = { id: m.p, subs: [] })); r.subs.push(m.id);
+  });
+  return `<div class="at-ml">${rows.map((r) => {
+    const on = s.sel === r.id || r.subs.includes(s.sel);
+    return `<div class="at-mr${on ? ' on' : ''}"><button class="at-mn" data-act="atSel" data-v="${r.id}">${esc(musName(r.id))}</button>${r.subs.length ? `<div class="at-rg"><button class="${s.sel === r.id ? 'on' : ''}" data-act="atSel" data-v="${r.id}">${t('all')}</button>${r.subs.map((id) => `<button class="${s.sel === id ? 'on' : ''}" data-act="atSel" data-v="${id}">${esc(t(REG_K[id]))}</button>`).join('')}</div>` : ''}</div>`;
+  }).join('')}</div>`;
+}

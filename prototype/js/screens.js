@@ -200,8 +200,7 @@ function progressPanel(u) {
     const cat = k === 'bmi' && b.bmiCat ? `<div class="tiny ${b.bmiCat === 'bmiNormal' ? 'good-t' : 'warn-t'}" style="font-weight:650">${t(b.bmiCat)}</div>` : k === 'bf' && b.bfCat ? `<div class="tiny muted" style="font-weight:650">${t(b.bfCat)}</div>` : k === 'whtr' && b.whtrCat ? `<div class="tiny ${b.whtrCat === 'whtrOk' ? 'good-t' : 'warn-t'}" style="font-weight:650">${t(b.whtrCat)}</div>` : '';
     return `<div class="metric"><div class="label">${t('pm_' + k)}</div><div class="v num">${show(vb)} ${delta}</div>${cat}<div class="from num">${t('week1')}: ${va == null ? '—' : (k === 'bf' ? '≈' + fmtS(va, 0) + '%' : fmtS(va, dec))}</div></div>`;
   }).join('');
-  const inner = `<div class="card-h"><div><div class="label">${t('progressTitle')}</div><h3 style="margin-top:4px">${t('week1Now')}</h3></div>${ic('chart')}</div><div class="metrics">${tiles}</div>
-    <p class="tiny muted" style="margin:12px 0 0">${b.bf == null ? t('bfNeedList', { list: b.bfMissing.map((k) => t('m_' + k)).join(', ') }) : t('bfMethodNote', { m: t('bfm_' + b.bfMethod) })}</p>`;
+  const inner = `<div class="card-h"><div><div class="label">${t('progressTitle')}</div><h3 style="margin-top:4px">${t('week1Now')}</h3></div>${ic('chart')}</div><div class="metrics">${tiles}</div>`;
   const tr = weightTrend(u, 0);
   if (student) return '<div class="card">' + inner + (tr.pts.length > 1 ? `<div class="sep"></div><div class="label" style="margin-bottom:6px">${t('pr_wChart')}</div>${weightChart(tr)}` : '') + '</div>';
   return simpleProgress(u, tr);
@@ -287,11 +286,10 @@ A.readAll = () => { const u = me(); feed(u).forEach((i) => { u.read[i.id] = true
 /* =================== WORKOUT =================== */
 function scrWorkout(u) {
   const student = isStudent(u);
-  const tabs = [['program', t('program')], ['progress', t('progress')], ['history', t('history')]];
+  const tabs = [['program', t('program')], ['history', t('history')]];
   if (!tabs.some((x) => x[0] === UI.workTab)) UI.workTab = tabs[0][0];
   let body = '';
   if (UI.workTab === 'program') body = programTab(u);
-  else if (UI.workTab === 'progress') body = progressTab(u);
   else body = historyTab(u);
   return `<div class="view">
     <div class="subtop"><h2 style="font-size:26px">${t('nav_workout')}</h2><button class="icon-btn dark" data-act="openCatalog" aria-label="${esc(t('addActivity'))}">${ic('plus')}</button></div>
@@ -401,18 +399,23 @@ function dayPanel(u, date) {
   const items = plan.day.items;
   const logs = items.map((it) => logFor(u, date, plan.idx, it.exId));
   const done = logs.filter(Boolean);
-  const nSets = sum(done.map((w) => (w.sets || []).length)), nReps = sum(done.map((w) => sum((w.sets || []).map((s) => Number(s.reps) || 0)))), vol = sum(done.map(logVolume));
+  const nSets = sum(done.map((w) => (w.sets || []).length)), planSets = sum(items.map((it) => Number(it.sets) || 0));
   const prevD = lastSessionDate(u, plan.idx, date);
   const lvl = expOf(u), prevVol = prevD ? sum(dayLogs(u, prevD, plan.idx).map((w) => stimVol(w, lvl))) : 0, curStim = sum(done.map((w) => stimVol(w, lvl)));
   const all = items.length && done.length === items.length;
   let vs = '';
   if (all && prevVol && curStim) { const pc = Math.round((curStim - prevVol) / prevVol * 100); vs = `<span class="pill ${pc >= 0 ? 'good' : 'bad'}">${ic(pc >= 0 ? 'arrowUp' : 'arrowDown', 'sm')}${Math.abs(pc)}% ${t('vsLastWorkout')}</span>`; }
-  const bars = done.length ? barsHtml(items.map((it, j) => ({ v: logs[j] ? (logVolume(logs[j]) || sum((logs[j].sets || []).map((s) => Number(s.reps) || 0)) || 1) : 0, label: String(j + 1), sel: !!logs[j] }))) : '';
+  const hist = (w) => exHistory(u, w.exId, date);
+  const better = done.filter((w) => { const d = progDelta(w, hist(w).slice(-1)[0], lvl); return d && (d.pc > 0 || d.kgD > 0 || d.e1Pc > 0); }).length;
+  const prs = done.filter((w) => { const e1 = bestE1(w), past = hist(w).map(bestE1).filter(Boolean); return e1 && past.length && e1 > Math.max.apply(null, past) + 0.01; }).length;
+  const dv = dayVol(plan.day), mus = VOL_GROUPS.filter((g) => (dv[g.id] || 0) >= 1).sort((a, b) => dv[b.id] - dv[a.id]);
+  const musLine = mus.length ? `<div class="dm-line"><span class="label">${t('ds_muscles')}</span><div class="dm-chips">${mus.map((g) => `<span class="dm-c">${esc(vgName(g.id))} <b class="num">${fmtS(r1(dv[g.id]))}</b></span>`).join('')}</div></div>` : '';
   const summary = `<div class="card wsum${all ? ' all' : ''}">
       <div class="row" style="gap:14px"><div class="ring-big">${ring(items.length ? done.length / items.length : 0, 64)}<b class="num">${done.length}/${items.length}</b></div>
         <div class="grow"><div class="label">${all ? t('workoutDone') : (future ? t('planned') : t('progressDay'))}</div>
           <div style="font-weight:700;margin-top:4px">${all ? t('workoutDoneSub') : future ? t('futureDay') : (done.length ? t('doneOf', { a: done.length, b: items.length }) : t('tapToLog'))}</div>${vs ? '<div style="margin-top:6px">' + vs + '</div>' : ''}</div>${all ? `<div class="ic-badge">${ic('flame')}</div>` : ''}</div>
-      ${done.length ? `<div class="wstats"><div><b class="num">${nSets}</b><span>${t('statSets')}</span></div><div><b class="num">${fmtNum(nReps)}</b><span>${t('statReps')}</span></div><div><b class="num">${fmtNum(vol)}</b><span>${t('statVol')}</span></div></div>${bars}` : ''}
+      ${done.length ? `<div class="wstats"><div><b class="num">${nSets}/${planSets}</b><span>${t('ds_sets')}</span></div><div><b class="num">${better}/${done.length}</b><span>${t('ds_better')}</span></div><div><b class="num">${prs}</b><span>${t('ds_prs')}</span></div></div>` : ''}
+      ${musLine}
     </div>`;
   const list = items.map((it, j) => {
     const e = ex(it.exId), w = logs[j], rec = recommend(u, it.exId, it, date);
@@ -428,7 +431,9 @@ function dayPanel(u, date) {
 function extraHtml(u, list, date) {
   const canAdd = date <= today();
   if (!list.length && !canAdd) return '';
-  return `<div class="card"><div class="row between" style="margin-bottom:4px;gap:8px"><div><div class="label">${t('ownExTitle')}</div>${isStudent(u) ? `<div class="tiny muted" style="margin-top:2px">${t('ownExSub')}</div>` : ''}</div>${canAdd ? `<button class="btn sm ghost" data-act="ownExAdd" data-d="${date}">${ic('plus', 'sm')} ${t('ownExAdd')}</button>` : ''}</div>${list.map((w) => { const e = ex(w.exId); return `<div class="ex-row" data-act="go" data-to="${logLink(u, w)}">${exImg(e)}<div class="grow"><div class="ex-name">${esc(exName(e))}</div><div class="set-chips">${setChips(w)}</div></div>${ic('chev')}</div>`; }).join('')}</div>`;
+  const btn = canAdd ? `<button class="btn ghost block" data-act="ownExAdd" data-d="${date}">${ic('plus', 'sm')} ${t('ownExAdd')}</button>` : '';
+  if (!list.length) return `<div style="margin:0 0 14px">${btn}</div>`;
+  return `<div class="card">${list.map((w) => { const e = ex(w.exId); return `<div class="ex-row" data-act="go" data-to="${logLink(u, w)}">${exImg(e)}<div class="grow"><div class="ex-name">${esc(exName(e))}</div><div class="set-chips">${setChips(w)}</div></div>${ic('chev')}</div>`; }).join('')}${btn ? `<div style="margin-top:10px">${btn}</div>` : ''}</div>`;
 }
 /* where tapping a saved entry leads: the plan's log screen for that date, or the free log */
 function logLink(u, w) {
@@ -549,9 +554,20 @@ function logScreen(u, e, L, o) {
     </div>
     ${future ? `<p class="small muted" style="text-align:center">${t('futureDay')}</p><button class="btn block" disabled>${t('save')}</button>`
       : `<button class="btn block" data-act="saveLog">${t('save')}</button>`}
+    ${exProgCard(u, e, o.presc)}
     ${L.existing && !future ? `<button class="btn block line" style="margin-top:10px" data-act="delLog">${ic('trash', 'sm')} ${t('deleteEntry')}</button>` : ''}
     ${o.nav && (o.nav.prev || o.nav.next) ? `<div class="row between" style="margin-top:14px">${o.nav.prev ? `<button class="btn sm ghost" data-act="go" data-to="${o.nav.prev}">${ic('chevL', 'sm')} ${t('prevEx')}</button>` : '<span></span>'}${o.nav.next ? `<button class="btn sm ghost" data-act="go" data-to="${o.nav.next}">${t('nextEx')} ${ic('chev', 'sm')}</button>` : ''}</div>` : ''}
   </div>`;
+}
+/* the exercise's own progress: top set per session (load / reps up), best set, change since the first session */
+function exProgCard(u, e, presc) {
+  if (!e || e.cat === 'cardio' || e.cat === 'time') return '';
+  const ss = liftSessions(u, e.id).filter((x) => x.date <= today()); if (!ss.some((x) => x.kg > 0) || ss.length < 2) return '';
+  const best = ss.slice().sort((a, b) => b.kg - a.kg || b.reps - a.reps)[0], f = ss[0], l = ss[ss.length - 1], d = l.kg - f.kg;
+  return `<div class="card ex-prog" style="margin-top:14px"><div class="row between" style="margin-bottom:8px"><span class="label">${t('progress')}</span><span class="tiny muted">${t('rv_liftSub', { n: ss.length })}</span></div>
+    ${liftChart(ss.slice(-12), '')}
+    <div class="row between small" style="margin-top:8px"><span class="muted">${t('rv_bestEver')}</span><b class="num">${fmtS(best.kg, 1)} ${t('kg')} × ${best.reps}</b></div>
+    <div class="row between small" style="margin-top:4px"><span class="muted">${t('rv_sinceFirst')}</span><b class="num ${d > 0 ? 'good-t' : d < 0 ? 'bad' : ''}">${d > 0 ? '+' : d < 0 ? '−' : ''}${fmtS(Math.abs(d), 1)} ${t('kg')}</b></div></div>`;
 }
 const fmtClock = (s) => Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
 IN.setField = (el) => { const s = UI.log.sets[Number(el.dataset.i)]; s[el.dataset.k] = el.value; };
@@ -673,7 +689,7 @@ function scrFood(u) {
           ${adv && adv.perMeal[m] ? adviceNote(u, adv, m) : ''}
           ${items.map((it, i) => { const f = food(it.fid); const c = checks[m + ':' + i]; const on = !!c; const ate = typeof c === 'number' ? c : null; return `<div class="food-row${on ? '' : ' off'}" style="padding-left:36px"><button class="check${on ? ' on' : ''}" data-act="menuItem" data-key="${m}:${i}">${ic('check', 'sm')}</button><span class="grow tap" data-act="menuAmt" data-key="${m}:${i}" style="cursor:pointer">${esc(f ? foodName(f) : it.fid)}${f && f.recipe ? ' <span class="pill">' + t('approx') + '</span>' : ''}</span><span class="small muted num tap" data-act="menuAmt" data-key="${m}:${i}">${ate != null ? '<b>' + fmtNum(ate) + '</b> / ' : ''}${it.unit === 'portion' && f && f.portion ? fmtS(it.n || it.g / f.portion.g) + ' × ' + esc(f.portion.n[lang()]) + ' · ' : ''}${fmtNum(it.g)} ${t('g')} ${ic('edit', 'sm')}</span></div>`; }).join('')}</div>`;
       }).join('') : `<p class="small muted">${t('noMenu')}</p>`}
-      <button class="btn block ghost" style="margin-top:14px" data-act="addFood" data-meal="">${ic('plus', 'sm')} ${t('ateOther')}</button></div>` : '';
+      <div class="plus-row"><button class="icon-btn plus-only" data-act="addFood" data-meal="" aria-label="${esc(t('ateOther'))}">${ic('plus')}</button></div></div>` : '';
   const microSrc = UI.microMode === 'meal' ? dayTotals(u, d, UI.microMeal) : tot;
   const needs = microNeeds(u);
   const view = UI.foodView || 'day', vSeg = `<div style="margin:0 0 12px">${seg('foodView', view, [['day', t('f_day')], ['week', t('f_week')], ['ins', t('f_ins')]])}</div>`;
@@ -990,7 +1006,6 @@ function scrProfile(u) {
     </div>
     <div class="card">
       <div class="set-row">${ic('globe')}<span class="grow">${t('language')}</span></div>${seg('setLang', lang(), [['az', 'Azərbaycan'], ['ru', 'Русский'], ['en', 'English']])}
-      <div class="set-row" style="margin-top:8px">${ic('moon')}<span class="grow">${t('theme')}</span></div>${seg('setTheme', theme, [['light', t('themeLight')], ['dark', t('themeDark')], ['system', t('themeSystem')]])}
       <div class="set-row" style="margin-top:8px">${ic('bell')}<span class="grow">${t('notifications')}</span><button class="toggle${u.notif !== false ? ' on' : ''}" data-act="toggleNotif" aria-label="${esc(t('notifications'))}"></button></div>
       ${u.notif !== false && 'Notification' in window && Notification.permission !== 'granted' ? `<div class="notif-hint"><p class="tiny muted" style="margin:0 0 8px">${t('notifPhoneHint')}</p>${Notification.permission === 'default' ? `<button class="btn sm ghost" data-act="notifAllow">${ic('bell', 'sm')} ${t('notifAllow')}</button>` : `<span class="tiny warn-t">${t('notifDenied')}</span>`}</div>` : ''}
     </div>
@@ -1184,7 +1199,6 @@ function bodyCard(u, opts) {
     ${row(t('whr'), b.whr == null ? '—' : fmtS(b.whr, 2), b.whr == null ? t('needHips') : (b.whr >= (u.profile.sex === 'm' ? 0.9 : 0.85) ? t('whrRisk') : t('whrOk')))}
     ${row('BMI Prime', fmtS(b.bmiPrime, 2), '')}
     ${row(t('bmrShort'), fmtNum(tg.bmr) + ' ' + t('kcal'), t('tdeeShort') + ' ' + fmtNum(tg.tdee))}
-    <p class="tiny muted" style="margin:10px 0 0">${b.bfMethod ? t('bfm_' + b.bfMethod) + '. ' + t('bodyNote') : t('bmiOnlyNote')}</p>
     ${o.admin || b.bf == null ? '' : `<button class="btn sm ghost" style="margin-top:10px" data-act="measEdit">${ic('edit', 'sm')} ${t('measEditBtn')}</button>`}
   </div>`;
 }

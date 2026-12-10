@@ -12,9 +12,9 @@ function go(h) {
 }
 const mq = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
 function applyTheme() {
-  if ((S.prefs.themeV || 0) < 3) { S.prefs.theme = 'light'; S.prefs.themeV = 3; } // white is the app's look; dark stays only when chosen
-  const p = S.prefs.theme;
-  const dark = p === 'dark' || (p === 'system' && mq && mq.matches);
+  // 2026-12-11: the app is light (white) for everyone; the dark palette stays in the CSS but is not offered
+  S.prefs.theme = 'light'; S.prefs.themeV = 4;
+  const dark = false;
   document.documentElement.dataset.theme = dark ? 'dark' : 'light';
   document.documentElement.lang = lang();
   const meta = $('meta[name="theme-color"]'); if (meta) meta.content = dark ? '#0c1a13' : '#ffffff';

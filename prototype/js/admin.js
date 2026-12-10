@@ -15,7 +15,6 @@ function admTop() {
   return `<div class="adm-top">${logoMark(34)}<span class="pill dark">${t('admin')}</span><span class="grow"></span>
     <label class="row small" style="gap:6px"><span class="label">${t('simToday')}</span><input class="input" type="date" style="min-height:38px;padding:6px 10px;width:auto" value="${today()}" data-ch="simDate">${S.simToday ? `<button class="btn sm ghost" data-act="simReset">${t('reset')}</button>` : ''}</label>
     <div class="chips">${['az', 'ru', 'en'].map((l) => `<button class="chip${lang() === l ? ' on' : ''}" data-act="setLang" data-v="${l}">${l.toUpperCase()}</button>`).join('')}</div>
-    <button class="icon-btn sm" data-act="admTheme" aria-label="${esc(t('theme'))}">${ic('moon', 'sm')}</button>
     <button class="btn sm ghost" data-act="logout">${ic('logout', 'sm')} ${t('logout')}</button></div>
     ${S.simToday ? `<div class="card solid" style="padding:10px 14px"><span class="small">${ic('calendar', 'sm')} ${t('simActive', { d: fmtDate(S.simToday, { wd: true, year: true }) })}</span></div>` : ''}`;
 }

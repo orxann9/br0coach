@@ -260,9 +260,15 @@ A.xpCat = (el) => { AD.xp.c = el.dataset.v; $$('#xp-cat .chip').forEach((c) => c
 A.exPicked = (el) => {
   const P = AD.xp, e = ex(el.dataset.id), day = progOf() && progOf().days[P.d]; if (!e || !day) return;
   const r = e.cat === 'strength' ? defaultRange(e.id) : null;
-  if (P.j < 0) day.items.push({ exId: e.id, sets: e.cat === 'cardio' ? 1 : 3, repMin: r ? r[0] : (e.cat === 'cardio' ? 20 : e.cat === 'time' ? 30 : 8), repMax: r ? r[1] : (e.cat === 'cardio' ? 30 : e.cat === 'time' ? 60 : 12), region: e.region, step: e.step });
+  let rc = null;
+  if (P.j < 0) {
+    const u = AD.progCtx === 'tpl' ? null : AD.progCtx === 'self' ? me() : curUser(), self = AD.progCtx === 'self';
+    const cl = self && isStudent(u) ? (u.program || EMPTY_PROG).days.length : 0;
+    rc = recSets(u, self ? prog(u) : progOf(), cl + P.d, e.id);
+  }
+  if (P.j < 0) day.items.push({ exId: e.id, sets: e.cat === 'cardio' ? 1 : rc ? rc.n : 3, repMin: r ? r[0] : (e.cat === 'cardio' ? 20 : e.cat === 'time' ? 30 : 8), repMax: r ? r[1] : (e.cat === 'cardio' ? 30 : e.cat === 'time' ? 60 : 12), region: e.region, step: e.step });
   else { const it = day.items[P.j]; it.exId = e.id; it.region = e.region; it.step = e.step; if (r) { it.repMin = r[0]; it.repMax = r[1]; } }
-  save(); closeSheet(); render();
+  save(); closeSheet(); recToast(e, rc); render();
 };
 A.addIt = (el) => { progOf().days[Number(el.dataset.d)].items.push({ exId: 'squat', sets: 3, repMin: 8, repMax: 10, region: 'lower', step: 2.5 }); save(); render(); };
 A.delIt = (el) => { progOf().days[Number(el.dataset.d)].items.splice(Number(el.dataset.j), 1); save(); render(); };

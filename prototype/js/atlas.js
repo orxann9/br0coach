@@ -156,9 +156,9 @@ function musStrip(e) {
 }
 
 /* ---------- "add to my program": any day — the coach's days (stored as the student's own additions) or own drafts ---------- */
-function newProgItem(e) {
+function newProgItem(e, rc) {
   const r = e.cat === 'strength' ? defaultRange(e.id) : null;
-  return { exId: e.id, sets: e.cat === 'cardio' ? 1 : 3, repMin: r ? r[0] : (e.cat === 'cardio' ? 20 : e.cat === 'time' ? 30 : 8), repMax: r ? r[1] : (e.cat === 'cardio' ? 30 : e.cat === 'time' ? 60 : 12), region: e.region, step: e.step };
+  return { exId: e.id, sets: e.cat === 'cardio' ? 1 : rc ? rc.n : 3, repMin: r ? r[0] : (e.cat === 'cardio' ? 20 : e.cat === 'time' ? 30 : 8), repMax: r ? r[1] : (e.cat === 'cardio' ? 30 : e.cat === 'time' ? 60 : 12), region: e.region, step: e.step };
 }
 function wdList(sched, i) { const w = tArr('wdShort'); return (sched || []).map((x, wd) => (x === i ? w[wd] : null)).filter(Boolean).join(', '); }
 function apDayRow(d, i, sched, exId, kind, act, extra) {
@@ -180,14 +180,15 @@ A.addToProg = (el) => {
 };
 A.apPick = (el) => {
   const u = me(), e = ex(el.dataset.id), i = Number(el.dataset.i), p = prog(u), d = p.days[i]; if (!e || !d) return;
-  const cl = isStudent(u) ? (u.program || EMPTY_PROG).days.length : 0;
-  if (isStudent(u) && i < cl) { u.dayAdds = u.dayAdds || {}; const a = u.dayAdds[i] || (u.dayAdds[i] = { n: d.name || '', items: [] }); a.items.push(newProgItem(e)); }
-  else ownProg(u).days[i - cl].items.push(newProgItem(e));
-  save(); closeSheet(); toast(t('ap_done', { d: dayTitle(d, i) })); render();
+  const cl = isStudent(u) ? (u.program || EMPTY_PROG).days.length : 0, rc = recSets(u, p, i, e.id);
+  if (isStudent(u) && i < cl) { u.dayAdds = u.dayAdds || {}; const a = u.dayAdds[i] || (u.dayAdds[i] = { n: d.name || '', items: [] }); a.items.push(newProgItem(e, rc)); }
+  else ownProg(u).days[i - cl].items.push(newProgItem(e, rc));
+  save(); closeSheet(); if (rc) recToast(e, rc); else toast(t('ap_done', { d: dayTitle(d, i) })); render();
 };
 A.apNew = (el) => {
   const u = me(), e = ex(el.dataset.id); if (!e) return;
-  const p = ownProg(u); p.days.push({ name: '', items: [newProgItem(e)] });
+  const all = prog(u), rc = recSets(u, all, all.days.length, e.id);
+  const p = ownProg(u); p.days.push({ name: '', items: [newProgItem(e, rc)] });
   const cd = coachDays(u), i = p.days.length - 1, wd = [0, 2, 4, 1, 3, 5, 6].find((x) => p.schedule[x] === -1 && !cd[x]);
   if (wd !== undefined) p.schedule[wd] = i;
   save(); closeSheet(); toast(t('ap_newDone')); setTimeout(() => go('#/workout/edit'), 60);
@@ -219,10 +220,11 @@ A.apStu = (el) => { UI.apA.u = el.dataset.u; apRedraw(); };
 A.apBack = () => { UI.apA.u = null; apRedraw(); };
 A.apPickA = (el) => {
   const u = getUser(el.dataset.u), e = ex(el.dataset.id), i = Number(el.dataset.i), d = u && u.program && u.program.days[i]; if (!d || !e) return;
-  d.items.push(newProgItem(e)); save(); closeSheet(); toast(t('ap_aDone', { d: dayTitle(d, i), n: fullName(u) })); render();
+  const rc = recSets(u, u.program, i, e.id);
+  d.items.push(newProgItem(e, rc)); save(); closeSheet(); toast(t('ap_aDone', { d: dayTitle(d, i), n: fullName(u) })); render();
 };
 A.apNewA = (el) => {
   const u = getUser(el.dataset.u), e = ex(UI.apA.exId); if (!u || !e) return;
-  u.program = u.program || { days: [], schedule: [-1, -1, -1, -1, -1, -1, -1] }; u.program.days.push({ name: '', items: [newProgItem(e)] });
+  u.program = u.program || { days: [], schedule: [-1, -1, -1, -1, -1, -1, -1] }; u.program.days.push({ name: '', items: [newProgItem(e, recSets(u, u.program, u.program.days.length, e.id))] });
   save(); closeSheet(); toast(t('ap_aDone', { d: dayTitle(u.program.days[u.program.days.length - 1], u.program.days.length - 1), n: fullName(u) })); render();
 };

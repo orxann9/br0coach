@@ -12,8 +12,22 @@
    little indirect work (chest, back, side delts, calves), 8 for the rest. Range at 3+ y = target ± 2; the coach's
    rule — beginners cannot take a set close to failure yet, so they get more sets — scales it: 1–3 y ×1.3 ± 3,
    0–1 y ×1.5 ± 3 (chest: 12–18 / 10–16 / 8–12). Above max×1.5 = not needed.
-   Sets are counted fractionally by the muscle's share in the move: the move's target group (and any group ≥ 80 %)
-   counts 1, a helper counts its % (triceps 60 % in a bench press = 0.6 set), under 20 % (stabilisers) 0.
+   Sets are counted fractionally. A helper muscle works in the set but is not what fails, so it does not get a full
+   set: Pelland et al. found counting indirect sets as 0.5 fits growth best; we keep 0.5 as the ceiling for helpers.
+     target group of the move (highest %) and a co-target (≥ 80 % and within 5 of it, e.g. glutes in a Bulgarian)  1
+     strong helper 70–84 % (glutes in a squat, biceps in a chin-up, triceps in dips)                               0.5
+     helper 45–69 % (triceps / front delts in a bench press, biceps in a pulldown)                                 0.3
+     under 45 % (stabilisers)                                                                                      0
+
+   SETS PER EXERCISE when an exercise is added (recSets): by level, the move's recovery cost and the week's plan.
+   Recovery classes stay internal (not shown): "slow" = heavy multi-joint lifts with axial load or big eccentric
+   damage (squat/deadlift/RDL families, lunges, barbell rows, Nordics) — performance after squats can stay down
+   48–72 h+ (Belcher 2019) and going to failure adds 24–48 h (Morán-Navarro 2017); "fast" = single-muscle isolation
+   of small muscles or on machines/cables (low systemic fatigue, quick recovery); "mid" = the rest.
+     base sets   0–1 y: 3 / 3 / 3   1–3 y: 3 / 3 / 3   3+ y: 2 / 2 / 2 (slow / mid / fast)
+     a slow lift drops to 2 when the week already has 2+ slow lifts for that muscle
+     then it is fitted to the plan: no more than the per-session share (weekly max / 2) minus what the day already
+     has, nor more than the weekly max allows; at 3+ y a fast isolation may get a 3rd set while the week is short.
    SET WEIGHTS for progress (SET_R): the first hard set of an exercise gives most of the stimulus, later sets less
    (Krieger 2010: 1 set ≈ 70 % of the growth of 2–3 sets; diminishing returns per set and per session). How much
    less depends on how hard the first set can be taken: set k (0-based) weighs r^k with r = 0.70 / 0.45 / 0.30.
@@ -47,16 +61,50 @@ const perSess = (R) => ({ a: r1(R.min / MIN_FREQ), b: r1(R.max / MIN_FREQ) });
 const sessHi = (R) => Math.min(SESSION_CAP, Math.ceil(R.max / MIN_FREQ) + 2);
 
 /* ---------- set credit per muscle group ---------- */
-const CREDIT_CACHE = {};
+const CREDIT_CACHE = {}, ACTS_CACHE = {};
+/* the move's groups by their share, highest first */
+function grpActs(exId) {
+  if (ACTS_CACHE[exId]) return ACTS_CACHE[exId];
+  const a = MUSCLE_ACT[exId] || {}, e = ex(exId);
+  const ps = e && e.cat !== 'cardio' ? VOL_GROUPS.map((g) => ({ g: g.id, p: Math.max(0, ...g.m.map((k) => a[k] || 0)) })).filter((x) => x.p).sort((x, y) => y.p - x.p) : [];
+  return (ACTS_CACHE[exId] = ps);
+}
 function grpCredit(exId) {
   if (CREDIT_CACHE[exId]) return CREDIT_CACHE[exId];
-  const a = MUSCLE_ACT[exId] || {}, e = ex(exId), o = {};
-  if (e && e.cat !== 'cardio') {
-    const ps = VOL_GROUPS.map((g) => ({ g: g.id, p: Math.max(0, ...g.m.map((k) => a[k] || 0)) })), top = Math.max(0, ...ps.map((x) => x.p));
-    ps.forEach((x) => { const c = x.p >= 80 || (x.p && x.p === top) ? 1 : x.p >= 20 ? Math.round(x.p / 5) / 20 : 0; if (c) o[x.g] = c; });
-  }
+  const ps = grpActs(exId), o = {}, top = ps.length ? ps[0].p : 0;
+  ps.forEach((x, i) => { const c = i === 0 || (x.p >= 80 && x.p >= top - 5) ? 1 : x.p >= 70 ? 0.5 : x.p >= 45 ? 0.3 : 0; if (c) o[x.g] = c; });
   return (CREDIT_CACHE[exId] = o);
 }
+
+/* ---------- sets for a newly added exercise ---------- */
+const SLOW_EX = new Set(['squat', 'front_squat', 'smith_squat', 'hack_squat', 'pendulum_squat', 'belt_squat', 'kb_front_squat', 'deadlift', 'sumo_dl', 'trap_bar_dl', 'rack_pull',
+  'rdl', 'db_rdl', 'smith_rdl', 'sl_rdl', 'good_morning', 'bb_lunge', 'db_lunge', 'bb_walking_lunge', 'bw_walking_lunge', 'bulgarian', 'step_up', 'power_clean', 'kb_swing',
+  'sled_push', 'nordic', 'glute_ham_raise', 'reverse_nordic', 'sissy_squat', 'row', 'pendlay_row', 'tbar_row', 'meadows_row']);
+const FAST_G = new Set(['delt_side', 'delt_rear', 'delt_front', 'biceps', 'triceps', 'calves', 'abs', 'traps']);
+const REC_BASE = [{ slow: 3, mid: 3, fast: 3 }, { slow: 3, mid: 3, fast: 3 }, { slow: 2, mid: 2, fast: 2 }];
+function recClass(exId) {
+  const e = ex(exId); if (!e || e.cat === 'cardio' || e.cat === 'time') return null;
+  if (SLOW_EX.has(exId)) return 'slow';
+  const ps = grpActs(exId); if (!ps.length) return 'mid';
+  return ps.filter((x) => x.p >= 70).length <= 1 && (FAST_G.has(ps[0].g) || e.eq === 'machine' || e.eq === 'cable') ? 'fast' : 'mid';
+}
+/* u: whose level (null = template, 1–3 y), p: the program, di: the day index in p (may not exist yet) */
+function recSets(u, p, di, exId) {
+  const cls = recClass(exId), ps = grpActs(exId); if (!cls || !ps.length) return null;
+  const lvl = expOf(u), g = ps[0].g, w = progWeekVol(p || EMPTY_PROG), day = p && p.days[di];
+  const k = Math.max(1, (w.days[di] && w.days[di].k) || 0), W = w.plan[g] || 0, D = (day ? dayVol(day)[g] : 0) || 0;
+  let n = REC_BASE[lvl][cls];
+  if (cls === 'slow') {
+    let heavy = 0;
+    ((p && p.days) || []).forEach((d, i) => { const kk = w.scheduled ? (w.days[i] && w.days[i].k) || 0 : 1; d.items.forEach((it) => { if (recClass(it.exId) === 'slow' && (grpActs(it.exId)[0] || {}).g === g) heavy += kk; }); });
+    if (heavy >= 2) n = 2;
+  }
+  const R = volRange(u, g), sp = perSess(R);
+  n = Math.max(1, Math.min(n, Math.floor(sp.b - D), Math.floor((R.max - W) / k)));
+  if (lvl === 2 && cls === 'fast' && n === 2 && W + 2 * k < R.min && W + 3 * k <= R.max && D + 3 <= sp.b) n = 3;
+  return { n, g, w: r1(W), w2: r1(W + n * k), R };
+}
+function recToast(e, rc) { if (rc) toast(t('rec_toast', { ex: exName(e), n: rc.n, g: vgName(rc.g), a: fmtS(rc.w), b: fmtS(rc.w2), lo: rc.R.min, hi: rc.R.max })); }
 function addSets(acc, exId, n) { const c = grpCredit(exId); for (const g in c) acc[g] = (acc[g] || 0) + c[g] * n; return acc; }
 function dayVol(day) { const o = {}; ((day && day.items) || []).forEach((it) => addSets(o, it.exId, Number(it.sets) || 0)); return o; }
 const r1 = (x) => Math.round(x * 2) / 2;
@@ -135,7 +183,7 @@ A.volInfo = () => {
       ${VOL_GROUPS.map((g) => { const R = volRange(u, g.id), ps = perSess(R); return `<tr><td>${esc(vgName(g.id))}</td>${[0, 1, 2].map((i) => { const d = i === e ? R : volDef(g.id, i); return `<td class="num${i === e ? ' on' : ''}">${d.min}–${d.max}</td>`; }).join('')}<td class="num">${fmtS(ps.a)}–${fmtS(ps.b)}</td></tr>`; }).join('')}
     </tbody></table>
     <p class="small">${t('vo_tiers', { a: tier(6), b: tier(8), c: tier(10) })}</p>
-    <p class="small">${t('vo_how2')}</p><p class="small">${t('vo_fqHow', { f: MIN_FREQ, cap: SESSION_CAP })}</p><p class="small">${t('vo_how4')}</p>
+    <p class="small">${t('vo_how2')}</p><p class="small">${t('vo_fqHow', { f: MIN_FREQ, cap: SESSION_CAP })}</p><p class="small">${t('vo_recHow')}</p><p class="small">${t('vo_how4')}</p>
     <p class="tiny muted">${t('vo_src')}</p>`, { wide: true });
 };
 

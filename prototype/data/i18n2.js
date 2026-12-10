@@ -455,3 +455,19 @@ Object.assign(I18N.en, {
   vo_admSub: 'The experience level sets each muscle\'s range. Set your own range for any muscle of this student if needed.',
   vo_admRec: 'Recommended', vo_admMin: 'Min', vo_admMax: 'Max', vo_admEmpty: 'Empty = the recommendation applies.'
 });
+/* round 5c — helper sets ≤ 0.5, recommended sets per added exercise */
+Object.assign(I18N.az, {
+  rec_toast: '{ex}: {n} set tövsiyə olunur · {g} həftədə {a} → {b} set (tövsiyə {lo}–{hi})',
+  vo_how1: 'Hər əzələ qrupu üçün həftəlik setləri sayırıq. Hərəkətin hədəf əzələsi tam 1 set alır. Köməkçi əzələ setdə işləyir, amma tükənişə (failure) getmir, ona görə tam sayılmır: güclü köməkçi (70%+, məsələn squat-da sağrı) 0,5 set, köməkçi (45–69%, məsələn bench press-də triseps) 0,3 set, daha az işləyən (stabilizator) sayılmır. 0,5 tədqiqatlarda ən dəqiq nəticə verən saymadır, köməkçi üçün bundan yuxarı vermirik.',
+  vo_recHow: 'Yeni hərəkət əlavə edəndə set sayını özümüz təklif edirik: 3+ il üçün əsasən 2 set, 0–1 və 1–3 il üçün 3 set. Ağır, gec bərpa olan hərəkətlərdə set sayı aşağı saxlanılır, tez bərpa olan kiçik hərəkətlərdə həftə çatmırsa bir set artırıla bilər. Təklif həmin günün və həftənin planına uyğunlaşdırılır: məsələn, 3+ il səviyyədə döşə gündə 2 hərəkət × 2 set, həftədə 2 dəfə = 8 set.'
+});
+Object.assign(I18N.ru, {
+  rec_toast: '{ex}: рекомендуем {n} подх. · {g} за неделю {a} → {b} (норма {lo}–{hi})',
+  vo_how1: 'Считаем подходы в неделю на каждую группу. Целевая мышца упражнения получает 1 подход. Помогающая мышца работает, но не доходит до отказа, поэтому засчитывается не полностью: сильный помощник (70%+, например ягодицы в приседе) — 0,5, помощник (45–69%, например трицепс в жиме лёжа) — 0,3, слабее (стабилизаторы) — 0. 0,5 — подсчёт, лучше всего совпавший с исследованиями; выше для помощников не даём.',
+  vo_recHow: 'При добавлении упражнения мы сами предлагаем число подходов: для 3+ лет в основном 2, для 0–1 и 1–3 лет — 3. В тяжёлых, долго восстанавливающихся упражнениях подходов меньше; в лёгких, быстро восстанавливающихся можно добавить один, если недели не хватает. Предложение подгоняется под день и неделю: например, на уровне 3+ лет грудь — 2 упражнения × 2 подхода за тренировку, 2 раза в неделю = 8.'
+});
+Object.assign(I18N.en, {
+  rec_toast: '{ex}: {n} sets recommended · {g} this week {a} → {b} (range {lo}–{hi})',
+  vo_how1: 'We count weekly sets per muscle group. The move\'s target muscle gets a full set. A helper muscle works in the set but doesn\'t reach failure, so it counts less: a strong helper (70%+, e.g. glutes in a squat) 0.5, a helper (45–69%, e.g. triceps in a bench press) 0.3, anything weaker (stabilisers) 0. 0.5 is the count that matched the research best; helpers never get more.',
+  vo_recHow: 'When you add an exercise we suggest the sets: mostly 2 at 3+ years, 3 at 0–1 and 1–3 years. Heavy, slow-recovering lifts stay lower; light, fast-recovering moves can get one more set if the week is short. The suggestion fits the day and the week: e.g. at 3+ years chest = 2 exercises × 2 sets per session, twice a week = 8.'
+});

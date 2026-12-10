@@ -2,6 +2,11 @@
    Data: data/muscles.js (MUSCLES, MUSCLE_ACT, MUSCLE_PARTS); 3D: js/body3d.js. */
 ICONS.body = '<circle cx="12" cy="4.3" r="2.1"/><path d="M6 8.2c2 .7 4 1 6 1s4-.3 6-1M12 9.2v5.3M9.6 21l1.1-6.5h2.6l1.1 6.5M8.3 13.6 9 9.4M15.7 13.6 15 9.4"/>';
 const MUS_BY = {}; MUSCLES.forEach((m) => { MUS_BY[m.id] = m; });
+/* split muscles (chest, triceps, abs, traps): the whole muscle is selectable too, under its parent id */
+Object.keys(MUSCLE_PARENTS).forEach((p) => { const subs = MUSCLES.filter((m) => m.p === p); MUS_BY[p] = { id: p, g: subs[0].g, v: subs[0].v, n: MUSCLE_PARENTS[p], subs: subs.map((m) => m.id) }; });
+const REG_K = { chest_up: 'mreg_up', chest: 'mreg_mid', chest_low: 'mreg_low', abs_up: 'mreg_up', abs_low: 'mreg_low', traps_up: 'mreg_up', traps_mid: 'mreg_mid', traps_low: 'mreg_low', triceps_long: 'mreg_long', triceps_lat: 'mreg_lat', triceps_med: 'mreg_med' };
+function musIds(id) { const m = MUS_BY[id]; return m && m.subs ? m.subs : id; } // what the 3D viewer selects
+function actOf(a, id) { const m = MUS_BY[id]; return m && m.subs ? Math.max(0, ...m.subs.map((k) => a[k] || 0)) : a[id] || 0; }
 function musName(id) { const m = MUS_BY[id]; return m ? m.n[lang()] || m.n.az : id; }
 function grpName(g) { const x = MUSCLE_GROUPS.find((a) => a[0] === g); return x ? x[1][lang()] || x[1].az : g; }
 function partName(n) {
@@ -12,14 +17,26 @@ function heatK(p) { return p >= 70 ? 'hi' : p >= 40 ? 'mid' : 'lo'; }
 /* exercises for a muscle: highest share first; ties → the more isolated lift (less load spread over other muscles) */
 function exForMuscle(id) {
   return EXERCISES.map((e) => {
-    const a = MUSCLE_ACT[e.id] || {}, p = a[id] || 0; if (!p) return null;
-    const vals = Object.values(a), sum = vals.reduce((s, x) => s + x, 0), top = Math.max(...vals);
+    const a = MUSCLE_ACT[e.id] || {}, p = actOf(a, id); if (!p) return null;
+    const vals = exMuscles(e.id).map((x) => x.p), sum = vals.reduce((s, x) => s + x, 0), top = Math.max(...vals);
     const second = vals.filter((x) => x !== p).reduce((m, x) => Math.max(m, x), 0);
     return { e, p, iso: p / sum, isoLift: p >= 90 && p === top && second <= p * 0.66 };
   }).filter(Boolean).sort((a, b) => (b.p + b.iso * 12) - (a.p + a.iso * 12));
 }
 function roleOf(r) { return r.isoLift ? 'role_iso' : r.p >= 80 ? 'role_main' : r.p >= 50 ? 'role_strong' : r.p >= 25 ? 'role_help' : 'role_stab'; }
-function exMuscles(exId) { const a = MUSCLE_ACT[exId] || {}; return Object.keys(a).map((id) => ({ id, p: a[id] })).sort((x, y) => y.p - x.p); }
+/* muscles of a lift, split muscles folded into one row (value = strongest region) with the regions' shares */
+function exMuscles(exId) {
+  const a = MUSCLE_ACT[exId] || {}, seen = {}, out = [];
+  Object.keys(a).forEach((id) => {
+    const p = MUS_BY[id] && MUS_BY[id].p;
+    if (!p) { out.push({ id, p: a[id] }); return; }
+    if (seen[p]) return; seen[p] = 1;
+    const subs = MUS_BY[p].subs.filter((k) => a[k]).map((k) => ({ id: k, p: a[k] })), tot = subs.reduce((x, y) => x + y.p, 0);
+    out.push({ id: p, p: Math.max(...subs.map((x) => x.p)), subs: subs.map((x) => Object.assign(x, { sh: Math.round(x.p / tot * 100) })) });
+  });
+  return out.sort((x, y) => y.p - x.p);
+}
+function splitTxt(m) { return m.subs && m.subs.length > 1 ? m.subs.map((x) => t(REG_K[x.id]) + ' ' + x.sh + '%').join(' · ') : ''; }
 
 /* ---------- atlas screen ---------- */
 const AT = { el: null, v: null };
@@ -46,7 +63,7 @@ function atTag() {
 function atGroups() {
   const s = UI.at, g = s.grp || (s.sel && MUS_BY[s.sel] ? MUS_BY[s.sel].g : null);
   return `<div class="chips scroll at-g">${MUSCLE_GROUPS.map(([id]) => `<button class="chip${g === id ? ' on' : ''}" data-act="atGroup" data-v="${id}">${esc(grpName(id))}</button>`).join('')}</div>
-    ${g ? `<div class="chips at-m">${MUSCLES.filter((m) => m.g === g).map((m) => `<button class="chip${s.sel === m.id ? ' on' : ''}" data-act="atSel" data-v="${m.id}">${esc(musName(m.id))}</button>`).join('')}</div>` : ''}`;
+    ${g ? `<div class="chips at-m">${MUSCLES.filter((m) => m.g === g).reduce((acc, m) => { if (m.p && !acc.some((x) => x.id === m.p)) acc.push(MUS_BY[m.p]); acc.push(m); return acc; }, []).map((m) => `<button class="chip${s.sel === m.id ? ' on' : ''}${m.p ? ' sub' : ''}" data-act="atSel" data-v="${m.id}">${esc(m.p ? t(REG_K[m.id]) : musName(m.id))}</button>`).join('')}</div>` : ''}`;
 }
 function atPanel() {
   const s = UI.at;
@@ -54,7 +71,7 @@ function atPanel() {
   if (!s.sel) return `<div class="card"><div class="at-h"><div class="grow"><h2>${esc(partName(s.part))}</h2></div><button class="icon-btn" data-act="atSel" data-v="" aria-label="${esc(t('close'))}">${ic('x', 'sm')}</button></div><p class="small muted" style="margin:8px 0 0">${t('at_none')}</p></div>`;
   const list = exForMuscle(s.sel), m = MUS_BY[s.sel], shown = s.all ? list : list.slice(0, 12);
   return `<div class="card at-card">
-    <div class="at-h"><div class="grow"><div class="label">${esc(grpName(m.g))}</div><h2>${esc(musName(s.sel))}</h2>${s.part ? `<div class="tiny muted">${esc(partName(s.part))}</div>` : ''}</div><button class="icon-btn" data-act="atSel" data-v="" aria-label="${esc(t('close'))}">${ic('x', 'sm')}</button></div>
+    <div class="at-h"><div class="grow"><div class="label">${esc(grpName(m.g))}</div><h2>${esc(musName(s.sel))}</h2>${m.p ? `<div class="tiny muted">${esc(musName(m.p))}</div>` : ''}${s.part ? `<div class="tiny muted">${esc(partName(s.part))}</div>` : ''}</div><button class="icon-btn" data-act="atSel" data-v="" aria-label="${esc(t('close'))}">${ic('x', 'sm')}</button></div>
     <p class="tiny muted at-note">${t('at_listNote')}</p>
     <div class="at-list">${shown.map((r, i) => exRow(r.e, r.p, t(roleOf(r)), i + 1)).join('')}</div>
     ${list.length > 12 ? `<button class="btn sm ghost block" style="margin-top:10px" data-act="atMore">${s.all ? t('at_less') : t('at_all', { n: list.length })}</button>` : ''}
@@ -67,11 +84,11 @@ function mountAtlas() {
   const slot = $('#at-slot'); if (!slot || !window.Body3D) return;
   if (!AT.el) {
     AT.el = document.createElement('div'); AT.el.className = 'at-3d';
-    AT.v = Body3D.create(AT.el, { selected: UI.at.sel, focus: UI.at.sel, errText: t('at_err'), onPick: atPick });
+    AT.v = Body3D.create(AT.el, { selected: UI.at.sel && musIds(UI.at.sel), focus: UI.at.sel && musIds(UI.at.sel), errText: t('at_err'), onPick: atPick });
   }
   slot.appendChild(AT.el);
-  AT.v.select(UI.at.sel, null);
-  if (UI.at.focusReq) { AT.v.focus(UI.at.focusReq); UI.at.focusReq = null; }
+  AT.v.select(UI.at.sel && musIds(UI.at.sel), null);
+  if (UI.at.focusReq) { AT.v.focus(musIds(UI.at.focusReq)); UI.at.focusReq = null; }
 }
 function atRefresh() {
   const tg = $('#at-tag'), gp = $('#at-groups'), pn = $('#at-panel');
@@ -87,7 +104,7 @@ function atPick(m) {
 A.atSel = (el) => {
   const s = UI.at, id = el.dataset.v || null; s.sel = id; s.part = null; s.all = false;
   if (id) s.grp = MUS_BY[id].g;
-  if (AT.v) { AT.v.select(id, null); if (id) AT.v.focus(id); else AT.v.view('reset'); }
+  if (AT.v) { AT.v.select(id && musIds(id), null); if (id) AT.v.focus(musIds(id)); else AT.v.view('reset'); }
   atRefresh();
 };
 A.atGroup = (el) => { const s = UI.at; s.grp = s.grp === el.dataset.v ? null : el.dataset.v; const gp = $('#at-groups'); if (gp) gp.innerHTML = atGroups(); };
@@ -111,7 +128,7 @@ A.exInfo = (el) => {
     </div>
     <div class="hm-leg"><span><i class="hi"></i>${t('hm_hi')}</span><span><i class="mid"></i>${t('hm_mid')}</span><span><i class="lo"></i>${t('hm_lo')}</span></div>
     <div class="label" style="margin:14px 0 6px">${t('hm_title')}</div>
-    ${list.length ? `<div class="hm-list">${list.map((m) => `<div class="hm-row tap" data-act="hmSel" data-v="${m.id}"><span class="hm-dot ${heatK(m.p)}"></span><span class="grow">${esc(musName(m.id))}</span><span class="at-pct ${heatK(m.p)}"><b class="num">${m.p}%</b><span><i style="width:${m.p}%"></i></span></span></div>`).join('')}</div>` : `<p class="small muted">${t('hm_none')}</p>`}
+    ${list.length ? `<div class="hm-list">${list.map((m) => `<div class="hm-row tap" data-act="hmSel" data-v="${m.id}"><span class="hm-dot ${heatK(m.p)}"></span><span class="grow">${esc(musName(m.id))}${m.subs && m.subs.length > 1 ? `<span class="hm-split">${esc(splitTxt(m))}</span>` : ''}</span><span class="at-pct ${heatK(m.p)}"><b class="num">${m.p}%</b><span><i style="width:${m.p}%"></i></span></span></div>`).join('')}</div>` : `<p class="small muted">${t('hm_none')}</p>`}
     <p class="tiny muted" style="margin:8px 0 0">${t('hm_note')}</p>
     <div class="row" style="gap:8px;margin-top:14px;flex-wrap:wrap"><button class="btn sm" data-act="addToProg" data-id="${e.id}">${ic('plus', 'sm')} ${t('ap_btn')}</button>${top ? `<button class="btn sm ghost" data-act="hmAtlas" data-v="${top.id}">${ic('body', 'sm')} ${t('hm_atlas')}</button>` : ''}</div>
     <p class="tiny muted at-credit">${t('at_credit')}</p>
@@ -127,7 +144,7 @@ function hmPick(m, heat) {
   const p = m.f ? heat[m.f] || 0 : 0; if (HM) HM.select(m.f || null, m.f ? null : m);
   tg.innerHTML = `<span class="at-tag-in"><b>${esc(m.f ? musName(m.f) : partName(m.n))}</b><span>${p ? p + '%' : t('hm_notUsed')}</span></span>`;
 }
-A.hmSel = (el) => { const id = el.dataset.v; if (HM) { HM.select(id, null); HM.focus(id); } const tg = $('#hm-tag'); if (tg) { const row = el.querySelector('.at-pct b'); tg.innerHTML = `<span class="at-tag-in"><b>${esc(musName(id))}</b><span>${row ? row.textContent : ''}</span></span>`; } };
+A.hmSel = (el) => { const id = el.dataset.v; if (HM) { HM.select(musIds(id), null); HM.focus(musIds(id)); } const tg = $('#hm-tag'); if (tg) { const row = el.querySelector('.at-pct b'); tg.innerHTML = `<span class="at-tag-in"><b>${esc(musName(id))}</b><span>${row ? row.textContent : ''}</span></span>`; } };
 A.hmView = (el) => { if (HM) HM.view(el.dataset.v); };
 A.hmZoom = (el) => { if (HM) HM.zoom(Number(el.dataset.v)); };
 A.hmAtlas = (el) => { const id = el.dataset.v; closeSheet(); UI.at = UI.at || {}; UI.at.sel = id; UI.at.part = null; UI.at.grp = MUS_BY[id] ? MUS_BY[id].g : null; UI.at.all = false; UI.at.focusReq = id; if (S.session && S.session.admin) { AD.tab = 'atlas'; setTimeout(() => { go('#/admin'); render(); }, 60); } else setTimeout(() => go('#/atlas'), 60); };

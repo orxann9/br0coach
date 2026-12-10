@@ -1,0 +1,202 @@
+/* br0coach — weekly set volume per muscle group, training experience, weighted-set progress, exercise swaps.
+
+   EXPERIENCE (profile.exp, the coach can override in volCfg.exp): 0 = under 1 year, 1 = 1–3 years, 3+ = 2.
+
+   WEEKLY SETS per muscle group (VOL_DEF). Research: more weekly sets → more growth with diminishing returns
+   (Schoenfeld 2017; Pelland et al. 2025 meta-regression), ~10+ sets/week clearly better than less, 12–20 a common
+   target for trained lifters (Baz-Valle 2022), per session the benefit flattens after ~11 sets for one muscle
+   (Remmert et al. 2025, preprint). Sets are counted "fractionally" (Pelland): 1 when the group is a prime mover,
+   0.5 when it helps. On top of that the coach's rule: beginners cannot take sets close to failure yet, so they get
+   more sets; experienced lifters train each set harder (closer to 0–1 RIR) and need fewer.
+     min–max = the recommended range; max–hi = a bit over (fine for a muscle being prioritised); > hi = not needed.
+
+   SET WEIGHTS for progress (SET_R): the first hard set of an exercise gives most of the stimulus, later sets less
+   (Krieger 2010: 1 set ≈ 70 % of the growth of 2–3 sets; diminishing returns per set and per session). How much
+   less depends on how hard the first set can be taken: set k (0-based) weighs r^k with r = 0.70 / 0.45 / 0.30.
+   So one set out of two is 59 % / 69 % / 77 % of the session's stimulus (beginner / 1–3 y / 3+ y): an experienced
+   lifter who drops the 2nd set loses ~23 %, not 50 %. */
+ICONS.info = ICONS.info || '<circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5M12 7.6v.4"/>';
+ICONS.chevUp = '<path d="m5.5 14.5 6.5-6.5 6.5 6.5"/>';
+ICONS.chevDown = '<path d="m5.5 9.5 6.5 6.5 6.5-6.5"/>';
+ICONS.swap = '<path d="M4 8h13.5M14 4.5 17.5 8 14 11.5M20 16H6.5M10 12.5 6.5 16l3.5 3.5"/>';
+const VOL_DEF = [
+  { min: 12, max: 18, hi: 24 }, // 0–1 year: more sets, effort per set is still low
+  { min: 10, max: 16, hi: 22 }, // 1–3 years
+  { min: 6, max: 12, hi: 18 } //    3+ years: 1–2 hard sets per exercise
+];
+const SET_R = [0.7, 0.45, 0.3];
+const SESSION_CAP = 11; // fractional sets per muscle group in one session
+const EXP_K = ['exp0', 'exp1', 'exp2'];
+
+function expRaw(u) {
+  if (!u) return null;
+  if (u.volCfg && u.volCfg.exp != null) return u.volCfg.exp;
+  return u.profile && u.profile.exp != null ? u.profile.exp : null;
+}
+function expOf(u) { const e = expRaw(u); return e == null ? 1 : e; }
+function volRange(u) {
+  const d = Object.assign({}, VOL_DEF[expOf(u)]), c = u && u.volCfg;
+  if (c && c.min > 0 && c.max >= c.min) { d.min = c.min; d.max = c.max; d.hi = Math.max(c.max + 4, Math.round(c.max * 1.35)); d.custom = true; }
+  return d;
+}
+
+/* ---------- set credit per muscle group ---------- */
+const CREDIT_CACHE = {};
+function grpCredit(exId) {
+  if (CREDIT_CACHE[exId]) return CREDIT_CACHE[exId];
+  const a = MUSCLE_ACT[exId] || {}, e = ex(exId), o = {};
+  if (e && e.cat !== 'cardio') VOL_GROUPS.forEach((g) => { const p = Math.max(0, ...g.m.map((k) => a[k] || 0)); const c = p >= 70 ? 1 : p >= 35 ? 0.5 : 0; if (c) o[g.id] = c; });
+  return (CREDIT_CACHE[exId] = o);
+}
+function addSets(acc, exId, n) { const c = grpCredit(exId); for (const g in c) acc[g] = (acc[g] || 0) + c[g] * n; return acc; }
+function dayVol(day) { const o = {}; ((day && day.items) || []).forEach((it) => addSets(o, it.exId, Number(it.sets) || 0)); return o; }
+const r1 = (x) => Math.round(x * 2) / 2;
+
+/* ---------- one week: planned (calendar with the student's moves) and done (logged sets) ---------- */
+function weekVol(u, ws) {
+  const plan = {}, done = {}, days = [], td = today();
+  for (let i = 0; i < 7; i++) {
+    const d = addDays(ws, i), tp = todaysPlan(u, d);
+    if (tp) { const v = dayVol(tp.day); for (const g in v) plan[g] = (plan[g] || 0) + v[g]; days.push({ d, name: dayTitle(tp.day, tp.idx), v }); }
+  }
+  (u.workouts || []).forEach((w) => { if (w.date >= ws && w.date <= addDays(ws, 6) && w.date <= td) addSets(done, w.exId, (w.sets || []).length); });
+  return { plan, done, days };
+}
+/* a program's normal week from its schedule (editors): each day counted once per weekday it is on */
+function progWeekVol(p) {
+  const plan = {}, days = [];
+  const times = (p.days || []).map((_, i) => (p.schedule || []).filter((x) => x === i).length);
+  const anyS = times.some(Boolean);
+  (p.days || []).forEach((d, i) => { const v = dayVol(d), k = anyS ? times[i] || 0 : 1; for (const g in v) plan[g] = (plan[g] || 0) + v[g] * k; days.push({ name: dayTitle(d, i), v, k }); });
+  return { plan, days, scheduled: anyS };
+}
+function volStatus(n, R) { return !n ? 'none' : n < R.min ? 'low' : n <= R.max ? 'ok' : n <= R.hi ? 'over' : 'much'; }
+const vgName = (g) => { const x = VOL_GROUPS.find((y) => y.id === g); return x ? x.n[lang()] || x.n.az : g; };
+
+/* rows for the volume card / editor summary */
+function volRows(plan, done, R) {
+  const head = `<div class="vo-rng tiny muted">${t('vo_rangeLine', { lvl: t(EXP_K[R.exp]), a: R.min, b: R.max })}${R.custom ? ' · ' + t('vo_custom') : ''}</div>`;
+  const rows = VOL_GROUPS.filter((g) => plan[g.id] || (done && done[g.id])).map((g) => {
+    const pl = r1(plan[g.id] || 0), dn = done ? r1(done[g.id] || 0) : null, st = volStatus(pl, R), top = Math.max(R.hi + 2, pl, dn || 0);
+    const W = (x) => Math.min(100, x / top * 100).toFixed(1);
+    const left = dn != null ? Math.max(0, r1(pl - dn)) : null;
+    const prog = dn == null ? '' : left > 0 ? `<span class="vo-left">${t('vo_left', { n: fmtS(left) })}</span>` : pl ? `<span class="vo-done">${ic('check', 'sm')} ${t('vo_doneW')}</span>` : '';
+    return `<div class="vo-row ${st}"><div class="row between vo-l1"><b>${esc(vgName(g.id))}</b><span class="num">${dn != null ? `<b>${fmtS(dn)}</b> / ` : ''}${fmtS(pl)} ${t('vo_sets')}</span></div>
+      <div class="vo-bar"><span class="vo-ok" style="left:${W(R.min)}%;width:${(W(R.max) - W(R.min)).toFixed(1)}%"></span><i class="pl" style="width:${W(pl)}%"></i>${dn != null ? `<i class="dn" style="width:${W(Math.min(dn, pl || dn))}%"></i>` : ''}</div>
+      <div class="row between vo-l2"><span class="vo-st">${t('vo_st_' + st, { min: R.min, max: R.max })}</span>${prog}</div></div>`;
+  }).join('');
+  const missing = VOL_GROUPS.filter((g) => !plan[g.id] && !(done && done[g.id])).map((g) => vgName(g.id));
+  return head + (rows || `<p class="small muted">${t('vo_empty')}</p>`) + (missing.length && rows ? `<p class="tiny muted vo-miss">${t('vo_missing', { list: missing.join(', ') })}</p>` : '');
+}
+function sessionWarn(days) {
+  const out = [];
+  days.forEach((d) => { for (const g in d.v) if (d.v[g] > SESSION_CAP) out.push(t('vo_sessWarn', { day: d.name, g: vgName(g), n: fmtS(r1(d.v[g])), cap: SESSION_CAP })); });
+  return out.length ? `<div class="vo-warn">${ic('info', 'sm')}<div>${out.map(esc).join('<br>')}</div></div>` : '';
+}
+/* workout tab: this week, planned vs done */
+function volCard(u, ws) {
+  const R = Object.assign(volRange(u), { exp: expOf(u) }), w = weekVol(u, ws);
+  if (!Object.keys(w.plan).length && !Object.keys(w.done).length) return '';
+  const open = UI.volOpen !== false;
+  return `<div class="card vo-card"><div class="row between vo-h tap" data-act="volToggle"><div><div class="label">${t('vo_label')}</div><h3 class="serif" style="margin-top:2px">${t('vo_title')}</h3></div><div class="row" style="gap:6px"><button class="icon-btn sm" data-act="volInfo" aria-label="${esc(t('vo_how'))}">${ic('info', 'sm')}</button>${ic(open ? 'chevUp' : 'chevDown', 'sm')}</div></div>
+    ${open ? volRows(w.plan, w.done, R) + sessionWarn(w.days) : ''}</div>`;
+}
+A.volToggle = () => { UI.volOpen = UI.volOpen === false; render(); };
+/* editors: the program's normal week */
+function volSummary(p, u) {
+  const R = Object.assign(volRange(u), { exp: expOf(u) }), w = progWeekVol(p);
+  if (!Object.keys(w.plan).length) return '';
+  return `<div class="card vo-card"><div class="row between"><div><div class="label">${t('vo_label')}</div><h3 class="serif" style="margin-top:2px">${t('vo_titleProg')}</h3></div><button class="icon-btn sm" data-act="volInfo" aria-label="${esc(t('vo_how'))}">${ic('info', 'sm')}</button></div>
+    ${w.scheduled ? '' : `<p class="tiny muted">${t('vo_noSched')}</p>`}${volRows(w.plan, null, R)}${sessionWarn(w.days.filter((d) => d.k))}</div>`;
+}
+A.volInfo = () => {
+  const u = curUser() || me(), e = expOf(u);
+  openSheet(`<h2 class="serif">${t('vo_how')}</h2>
+    <p class="small">${t('vo_how1')}</p>
+    <table class="vo-tab"><thead><tr><th>${t('vo_lvl')}</th><th>${t('vo_rec')}</th><th>${t('vo_tooMuch')}</th><th>${t('vo_firstSet')}</th></tr></thead><tbody>
+      ${VOL_DEF.map((d, i) => `<tr class="${i === e ? 'on' : ''}"><td>${t(EXP_K[i])}</td><td class="num">${d.min}–${d.max}</td><td class="num">&gt; ${d.hi}</td><td class="num">${Math.round(100 / (1 + SET_R[i]))}%</td></tr>`).join('')}
+    </tbody></table>
+    <p class="small">${t('vo_how2')}</p><p class="small">${t('vo_how3', { cap: SESSION_CAP })}</p><p class="small">${t('vo_how4')}</p>
+    <p class="tiny muted">${t('vo_src')}</p>`);
+};
+
+/* ---------- training experience: asked once ---------- */
+function expAsk(u) {
+  if (expRaw(u) != null) return '';
+  return `<div class="card exp-ask"><div class="label">${t('exp_label')}</div><h3 class="serif" style="margin:2px 0 4px">${t('exp_q')}</h3><p class="tiny muted" style="margin:0 0 10px">${t('exp_why')}</p>
+    <div class="exp-opts">${[0, 1, 2].map((i) => `<button class="btn sm ghost" data-act="expSet" data-v="${i}">${t(EXP_K[i])}</button>`).join('')}</div></div>`;
+}
+function expSeg(cur, act) { return `<div class="exp-opts">${[0, 1, 2].map((i) => `<button class="chip${cur === i ? ' on' : ''}" data-act="${act}" data-v="${i}">${t(EXP_K[i])}</button>`).join('')}</div>`; }
+A.expSet = (el) => { const u = me(); u.profile.exp = Number(el.dataset.v); save(); toast(t('exp_saved', { r: volRange(u).min + '–' + volRange(u).max })); render(); };
+
+/* ---------- progress with weighted sets ---------- */
+function setsOf(w) { return (w.sets || []).filter((s) => Number(s.reps) > 0); }
+function stimVol(w, lvl) {
+  const r = SET_R[lvl == null ? 1 : lvl], ss = setsOf(w), byKg = ss.some((s) => Number(s.kg) > 0);
+  return ss.reduce((a, s, k) => a + Math.pow(r, k) * (byKg ? (Number(s.kg) || 0) * Number(s.reps) : Number(s.reps)), 0);
+}
+function topSet(w) { return setsOf(w).reduce((b, s) => (!b || Number(s.kg) > Number(b.kg) || (Number(s.kg) === Number(b.kg) && Number(s.reps) > Number(b.reps)) ? s : b), null); }
+function bestE1(w) { const v = setsOf(w).filter((s) => Number(s.kg) > 0 && Number(s.reps) <= 15).map((s) => epley(Number(s.kg), Number(s.reps))); return v.length ? Math.max(...v) : 0; }
+/* compare with the previous session: weighted volume first, then what else went up (load, e1RM, reps) */
+function progDelta(w, prev, lvl) {
+  if (!prev || !setsOf(w).length || !setsOf(prev).length) return null;
+  const a = stimVol(w, lvl), b = stimVol(prev, lvl); if (!b) return null;
+  const ta = topSet(w), tb = topSet(prev), e1a = bestE1(w), e1b = bestE1(prev);
+  return { pc: Math.round((a - b) / b * 100), kgD: ta && tb ? Number(ta.kg) - Number(tb.kg) : 0, e1Pc: e1a && e1b ? Math.round((e1a - e1b) / e1b * 100) : 0,
+    repD: ta && tb && Number(ta.kg) === Number(tb.kg) ? Number(ta.reps) - Number(tb.reps) : 0, setD: setsOf(w).length - setsOf(prev).length };
+}
+function deltaPill(w, prev) {
+  const u = curUser() || me(), d = progDelta(w, prev, expOf(u)); if (!d) return '';
+  const plus = d.kgD > 0 ? t('pr_kg', { kg: fmtS(d.kgD, 2) }) : d.e1Pc > 0 ? t('pr_e1', { p: d.e1Pc }) : d.repD > 0 ? t('pr_reps', { n: d.repD }) : '';
+  if (d.pc === 0) return `<span class="pill">${t('sameAsLast')}</span>${plus ? ` <span class="pill good">${ic('arrowUp', 'sm')}${esc(plus)}</span>` : ''}`;
+  if (d.pc > 0) return `<span class="pill good">${ic('arrowUp', 'sm')}${d.pc}% ${t('vsLast')}</span>${d.kgD > 0 ? ` <span class="pill good">${esc(plus)}</span>` : ''}`;
+  return `<span class="pill bad">${ic('arrowDown', 'sm')}${Math.abs(d.pc)}% ${t('vsLast')}</span>${plus ? ` <span class="pill good pr-but">${t('pr_but')} ${esc(plus)}</span>` : ''}${d.setD < 0 && !plus ? ` <span class="tiny muted">${t('pr_fewerSets', { n: -d.setD })}</span>` : ''}`;
+}
+
+/* ---------- swap an exercise: same muscles first ---------- */
+function actVec(exId) { return MUSCLE_ACT[exId] || {}; }
+function exSim(a, b) {
+  const A_ = actVec(a), B = actVec(b); let dot = 0, na = 0, nb = 0;
+  for (const k in A_) { na += A_[k] * A_[k]; if (B[k]) dot += A_[k] * B[k]; }
+  for (const k in B) nb += B[k] * B[k];
+  return na && nb ? dot / Math.sqrt(na * nb) : 0;
+}
+function sameVolume(a, b) { const x = grpCredit(a), y = grpCredit(b), ks = new Set(Object.keys(x).concat(Object.keys(y))); return [...ks].every((k) => (x[k] || 0) === (y[k] || 0)); }
+function similarEx(exId, n) {
+  const e = ex(exId); if (!e) return [];
+  return EXERCISES.filter((x) => x.id !== exId && x.cat !== 'cardio' && (e.cat === 'cardio') === (x.cat === 'cardio'))
+    .map((x) => ({ e: x, s: exSim(exId, x.id) })).filter((x) => x.s > 0.55).sort((a, b) => b.s - a.s).slice(0, n || 10);
+}
+function swapRecoHtml(exId, act, extra) {
+  const list = similarEx(exId, 10); if (!list.length) return '';
+  return `<div class="label" style="margin:2px 0 6px">${t('sw_reco', { ex: exName(ex(exId)) })}</div><div class="sw-list">${list.map((x) => `<div class="list-item tap" data-act="${act}" data-id="${x.e.id}"${extra || ''}>${exImg(x.e)}<div class="grow" style="min-width:0"><div style="font-weight:650">${esc(exName(x.e))}</div><div class="tiny muted">${t('eq_' + (x.e.eq || 'none'))}${sameVolume(exId, x.e.id) ? ' · <span class="good-t">' + t('sw_sameVol') + '</span>' : ''}</div></div><span class="sw-m num">${Math.round(x.s * 100)}%</span></div>`).join('')}</div>
+    <div class="label" style="margin:14px 0 6px">${t('sw_all')}</div>`;
+}
+/* swap from the day view / log screen: own days are edited, the coach's days keep the coach's program and store the
+   student's swap in u.daySwaps = { dayIdx: { itemIdx: exId } } (applied in prog()) */
+A.daySwap = (el) => {
+  const u = me(), di = Number(el.dataset.d), j = Number(el.dataset.j), p = prog(u), it = p.days[di] && p.days[di].items[j]; if (!it) return;
+  UI.sw = { d: di, j, from: it.exId, q: '' };
+  openSheet(`<h2 style="margin-bottom:4px">${t('sw_title')}</h2><p class="small muted" style="margin:0 0 12px">${t('sw_sub', { ex: exName(ex(it.exId)) })}</p>
+    <div class="input-wrap" style="margin-bottom:10px"><input class="input" data-in="swQ" placeholder="${esc(t('searchEx'))}" autocomplete="off"><span class="suffix-btn">${ic('search')}</span></div>
+    <div id="sw-list">${swListHtml()}</div>`, { wide: true });
+};
+function swListHtml() {
+  const S_ = UI.sw, q = (S_.q || '').trim();
+  if (!q) return swapRecoHtml(S_.from, 'daySwapTo') + `<p class="tiny muted">${t('sw_typeHint')}</p>`;
+  const list = searchEx(q).filter((e) => e.id !== S_.from);
+  return list.length ? list.slice(0, 40).map((e) => `<div class="list-item tap" data-act="daySwapTo" data-id="${e.id}">${exImg(e)}<div class="grow"><div style="font-weight:650">${esc(exName(e))}</div><div class="tiny muted">${t('eq_' + (e.eq || 'none'))}</div></div>${ic('chev', 'sm')}</div>`).join('') : `<div class="empty small">${t('nothingFound')}</div>`;
+}
+IN.swQ = (el) => { UI.sw.q = el.value; const l = $('#sw-list'); if (l) l.innerHTML = swListHtml(); };
+A.daySwapTo = (el) => {
+  const u = me(), S_ = UI.sw, e = ex(el.dataset.id); if (!S_ || !e) return;
+  const p = prog(u), it = p.days[S_.d] && p.days[S_.d].items[S_.j]; if (!it) return;
+  const cl = isStudent(u) ? (u.program || EMPTY_PROG).days.length : 0;
+  if (isStudent(u) && S_.d < cl) {
+    if (it.addK != null) { const a = u.dayAdds[S_.d].items[it.addK]; Object.assign(a, swapItem(a, e)); }
+    else { u.daySwaps = u.daySwaps || {}; const m = u.daySwaps[S_.d] || (u.daySwaps[S_.d] = {}); const orig = u.program.days[S_.d].items[S_.j]; if (orig && orig.exId === e.id) delete m[S_.j]; else m[S_.j] = e.id; if (!Object.keys(m).length) delete u.daySwaps[S_.d]; }
+  } else { const own = ownProg(u).days[S_.d - cl]; if (own && own.items[S_.j]) Object.assign(own.items[S_.j], swapItem(own.items[S_.j], e)); }
+  save(); closeSheet(); toast(t('sw_done', { a: exName(ex(S_.from)), b: exName(e) }));
+  if (UI.log && UI.log.dayIdx === S_.d) { UI.log = null; setTimeout(() => go('#/log/' + S_.d + '/' + S_.j + '/' + (UI.wDate || today())), 60); } else render();
+};
+function swapItem(it, e) { const r = e.cat === 'strength' ? defaultRange(e.id) : null; const o = { exId: e.id, region: e.region, step: e.step }; if (r && (ex(it.exId) || {}).cat !== 'strength') { o.repMin = r[0]; o.repMax = r[1]; } return o; }

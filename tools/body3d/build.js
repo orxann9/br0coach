@@ -12,18 +12,18 @@ const BUDGET = { m: 185000, b: 46000 };
 /* ---------- which muscles, and what they count as in the app ---------- */
 const DROP = /intercostal|diaphragm|pharyn|palat|glossus|arytenoid|cricothyroid|vocalis|^(superior|inferior|medial|lateral) rectus$|^(superior|inferior) oblique$|levator palpebrae|uvular|sphincter|coccygeus|pubococcygeus|puborectalis|perineal|intertransversarius|rotator$|interspinalis|tensor veli|levator veli|longus capitis|rectus capitis|obliquus capitis|transversus thoracis|subclavius|gemellus|obturator|quadratus femoris|piriformis|tibialis posterior|hyoid$|digastric|platysma|serratus posterior|lumbrical|interosseous|abductor hallucis|flexor digitorum brevis|extensor digitorum brevis|extensor hallucis brevis|flexor accessorius|digiti minimi of .*foot|adductor hallucis|flexor hallucis brevis|abductor pollicis brevis|opponens|flexor pollicis brevis|adductor pollicis|digiti minimi of .*hand|^spinalis$|^thoracic rotator$|stylohyoid|mylohyoid|geniohyoid|aryepiglotticus|longus colli/;
 const FID = [
-  [/clavicular part of pectoralis major/, 'chest_up'], [/(sternocostal|abdominal) part of pectoralis major|pectoralis minor/, 'chest'], [/serratus anterior/, 'serratus'],
+  [/clavicular part of pectoralis major/, 'chest_up'], [/sternocostal part of pectoralis major|pectoralis minor/, 'chest'], [/abdominal part of pectoralis major/, 'chest_low'], [/serratus anterior/, 'serratus'],
   [/clavicular part of deltoid/, 'delt_front'], [/acromial part of deltoid/, 'delt_side'], [/spinal part of deltoid/, 'delt_rear'],
-  [/supraspinatus|infraspinatus|teres minor|subscapularis/, 'rotator'], [/biceps brachii/, 'biceps'], [/^brachialis/, 'brachialis'], [/triceps brachii|anconeus/, 'triceps'],
+  [/supraspinatus|infraspinatus|teres minor|subscapularis/, 'rotator'], [/biceps brachii/, 'biceps'], [/^brachialis/, 'brachialis'], [/long head of triceps brachii/, 'triceps_long'], [/lateral head of triceps brachii/, 'triceps_lat'], [/medial head of triceps brachii|anconeus/, 'triceps_med'],
   [/brachioradialis/, 'brachiorad'], [/flexor carpi|palmaris|flexor digitorum (superficialis|profundus)|flexor pollicis longus|pronator/, 'forearm_flex'],
   [/extensor carpi|extensor digitorum$|extensor digiti minimi$|extensor indicis|extensor pollicis|abductor pollicis longus|supinator/, 'forearm_ext'],
-  [/rectus abdominis/, 'abs'], [/external oblique/, 'obliques'], [/descending part of trapezius|levator scapulae/, 'traps_up'], [/(transverse|ascending) part of trapezius|rhomboid/, 'traps_mid'],
+  [/rectus abdominis/, 'abs_up'], [/external oblique/, 'obliques'], [/descending part of trapezius|levator scapulae/, 'traps_up'], [/transverse part of trapezius|rhomboid/, 'traps_mid'], [/ascending part of trapezius/, 'traps_low'],
   [/latissimus|teres major/, 'lats'], [/iliocostalis (lumborum|thoracis)|longissimus thoracis|spinalis thoracis|semispinalis thoracis/, 'lower_back'],
   [/gluteus maximus/, 'glutes'], [/gluteus (medius|minimus)|tensor fasciae latae/, 'glute_med'], [/iliacus|psoas|sartorius/, 'hip_flex'],
   [/rectus femoris|vastus/, 'quads'], [/adductor (longus|brevis|magnus|minimus)|gracilis|pectineus/, 'adductors'], [/biceps femoris|semitendinosus|semimembranosus/, 'hamstrings'],
-  [/gastrocnemius|plantaris/, 'calves'], [/soleus/, 'soleus'], [/tibialis anterior|extensor digitorum longus|extensor hallucis longus|fibularis tertius/, 'tibialis']
+  [/gastrocnemius|plantaris/, 'calves'], [/soleus/, 'soleus'], [/fibularis (longus|brevis)/, 'peroneals'], [/tibialis anterior|extensor digitorum longus|extensor hallucis longus|fibularis tertius/, 'tibialis']
 ];
-const BACKF = new Set(['delt_rear', 'rotator', 'triceps', 'forearm_ext', 'traps_up', 'traps_mid', 'lats', 'lower_back', 'glutes', 'glute_med', 'hamstrings', 'calves', 'soleus']);
+const BACKF = new Set(['delt_rear', 'rotator', 'triceps_long', 'triceps_lat', 'triceps_med', 'traps_low', 'forearm_ext', 'traps_up', 'traps_mid', 'lats', 'lower_back', 'glutes', 'glute_med', 'hamstrings', 'calves', 'soleus']);
 const base = (n) => n.toLowerCase().replace(/\b(right|left) /, '').replace(/ of (right|left) /, ' of ').replace(/ muscle$/, '').trim();
 const sideOf = (n) => (/\bright\b/i.test(n) ? 'R' : /\bleft\b/i.test(n) ? 'L' : '');
 const fidOf = (b) => { for (const [re, f] of FID) if (re.test(b)) return f; return ''; };
@@ -167,11 +167,16 @@ const gen = [];
 for (const s of [1, -1]) {
   const side = s > 0 ? 'left' : 'right', S = s > 0 ? 'L' : 'R';
   // rectus abdominis: pubis → 5th–7th costal cartilages, linea alba gap, 3 tendinous intersections above the navel
-  const abs = sheet('abs', s, 14, 40, (u, v) => {
+  const absRay = (u, v) => {
     const yb = L.yPub + 4, yt = L.yX + 14 + 40 * u, y = lerp(yb, yt, v), xw = lerp(30, 82, smooth(0, 0.75, v)), x = s * lerp(0.9, xw, u);
     return { o: [x, y, zc], d: [0, 0, 1] };
-  }, (u, v) => 3 + 8.5 * edgeT(u, v, 0.18), boneMeshes, 3, (u, v) => [0.42, 0.6, 0.78].reduce((a, c) => a + 2.6 * Math.exp(-Math.pow((v - c) / 0.022, 2)), 0) * smooth(0, 0.25, u));
-  gen.push({ n: side + ' rectus abdominis', b: 'rectus abdominis', s: S, f: 'abs', m: abs, ax: [0, 1, 0] });
+  }, absTh = (u, v) => 3 + 8.5 * edgeT(u, v, 0.18), absGr = (u, v) => [0.42, 0.6, 0.78].reduce((a, c) => a + 2.6 * Math.exp(-Math.pow((v - c) / 0.022, 2)), 0) * smooth(0, 0.25, u);
+  const ABS_CUT = 0.4; // the navel: below = lower abs, above = upper abs
+  [[0, ABS_CUT, 16, 'abs_low', 'lower'], [ABS_CUT, 1, 24, 'abs_up', 'upper']].forEach(([v0, v1, nv, f, nm]) => {
+    const V = (v) => v0 + (v1 - v0) * v;
+    const m = sheet('abs', s, 14, nv, (u, v) => absRay(u, V(v)), (u, v) => absTh(u, V(v)), boneMeshes, 3, (u, v) => absGr(u, V(v)));
+    gen.push({ n: side + ' rectus abdominis (' + nm + ')', b: 'rectus abdominis', s: S, f, m, ax: [0, 1, 0] });
+  });
   // latissimus dorsi: spine T7–iliac crest → posterior axillary fold
   const latUnder = [...rayOnly, ...byF(/serratus anterior|external oblique|iliocostalis|longissimus thoracis|spinalis thoracis|teres major|infraspinatus|semispinalis thoracis/), ...trunkBones];
   const lat = drape(s, 30, 34, (u, v) => {
@@ -195,7 +200,7 @@ for (const s of [1, -1]) {
     const y = lerp(L.yT12, L.scap.hi[1] - 48, v), xw = lerp(10, 88, Math.pow(v, 0.9)), x = s * lerp(2.5, xw, u);
     return { o: [x, y, -260], d: [0, 0, 1] };
   }, (u, v) => 1 + 3.4 * edgeT(u, v, 0.18), [...ltUnder.filter((m) => !boneMeshes.includes(m)), ...trunkBones]);
-  gen.push({ n: 'ascending part of ' + side + ' trapezius', b: 'ascending part of trapezius', s: S, f: 'traps_mid', m: lt, ax: [s * 0.5, 1, 0] });
+  gen.push({ n: 'ascending part of ' + side + ' trapezius', b: 'ascending part of trapezius', s: S, f: 'traps_low', m: lt, ax: [s * 0.5, 1, 0] });
 }
 
 /* ---------- skin: head, hands and feet as a plain mannequin (BodyParts3D has no face or hand muscles worth showing) ---------- */
@@ -222,7 +227,25 @@ for (let t = 0; t < skin.F.length; t += 3) {
 const sub = (mesh, tris) => { const map = new Map(), P = [], F = []; tris.forEach((t) => { for (let k = 0; k < 3; k++) { const v = mesh.F[t + k]; if (!map.has(v)) { map.set(v, P.length / 3); P.push(mesh.P[v * 3], mesh.P[v * 3 + 1], mesh.P[v * 3 + 2]); } F.push(map.get(v)); } }); return { P, F }; };
 
 /* ---------- simplify ---------- */
-const all = muscles.concat(gen);
+/* "lower chest" in training terms = the lowest sternocostal fibres (from the lower sternum and 5th–6th costal cartilages),
+   not only the thin abdominal part: split each sternocostal mesh along its fibre fan, seen from the humeral insertion
+   (its most lateral point) — the steepest-running ~40 % of the area goes to chest_low */
+const lowChest = [];
+muscles.filter((x) => /sternocostal part of pectoralis major/.test(x.b)).forEach((x) => {
+  const { P, F } = x.m; let ins = 0;
+  for (let i = 0; i < P.length; i += 3) if (Math.abs(P[i]) > Math.abs(P[ins])) ins = i;
+  const tri = [];
+  for (let t = 0; t < F.length; t += 3) {
+    const a = F[t] * 3, b = F[t + 1] * 3, c = F[t + 2] * 3, cx = (P[a] + P[b] + P[c]) / 3, cy = (P[a + 1] + P[b + 1] + P[c + 1]) / 3;
+    const u = [P[b] - P[a], P[b + 1] - P[a + 1], P[b + 2] - P[a + 2]], v = [P[c] - P[a], P[c + 1] - P[a + 1], P[c + 2] - P[a + 2]];
+    tri.push({ t, ang: Math.atan2(P[ins + 1] - cy, Math.abs(P[ins] - cx) + 1e-6), w: Math.hypot(u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]) });
+  }
+  const tot = tri.reduce((s, q) => s + q.w, 0); let acc = 0; const low = [], rest = [];
+  tri.slice().sort((p, q) => q.ang - p.ang).forEach((q) => { (acc < tot * 0.4 ? low : rest).push(q.t); acc += q.w; });
+  const orig = x.m; x.m = sub(orig, rest.sort((p, q) => p - q));
+  lowChest.push({ n: x.n.replace('sternocostal part', 'lower sternocostal part'), b: 'lower sternocostal part of pectoralis major', s: x.s, f: 'chest_low', m: sub(orig, low.sort((p, q) => p - q)) });
+});
+const all = muscles.concat(lowChest, gen);
 const totA = all.reduce((a, x) => a + (x.area = area(x.m)), 0);
 all.forEach((x) => { const tgt = Math.max(90, Math.round(BUDGET.m * x.area / totA)); x.out = simplify(x.m.P, x.m.F, tgt); });
 const keepB = bones.filter((b) => !HANDS.test(b.n) && !FEET.test(b.n) && !SKULL.test(b.n) && !/hyoid/.test(b.n));

@@ -112,13 +112,17 @@ A.exNote = () => {
   setTimeout(() => { const i = $('#exn-in'); if (i) i.focus(); }, 60);
 };
 A.exNoteSave = () => { const u = me(), id = UI.log.exId, v = $('#exn-in').value.trim(); u.exNotes = u.exNotes || {}; if (v) u.exNotes[id] = v; else delete u.exNotes[id]; save(); closeSheet(); toast(t('saved')); render(); };
-A.exSwap = () => { const d = UI.log && UI.log.date; A.openCatalog(); UI.catDate = d; };
+A.exSwap = () => {
+  const L = UI.log, m = L && /^p(d+)_(d+)$/.exec(L.key || '');
+  if (m) return A.daySwap({ dataset: { d: m[1], j: m[2] } }); // a program exercise: swap it in the program
+  const d = L && L.date; A.openCatalog(); UI.catDate = d;
+};
 A.exHist = () => { if (UI.log) A.rvLift({ dataset: { id: UI.log.exId } }); };
 
 /* =================== end of workout: today against last time =================== */
 function workoutSummary(u, date, dayIdx) {
   const logs = dayLogs(u, date, dayIdx), prevD = lastSessionDate(u, dayIdx, date), prev = prevD ? dayLogs(u, prevD, dayIdx) : [];
-  const vol = sum(logs.map(logVolume)), pvol = sum(prev.map(logVolume)), sets = sum(logs.map((w) => (w.sets || []).length));
+  const vol = sum(logs.map(logVolume)), lvl = expOf(u), svol = sum(logs.map((w) => stimVol(w, lvl))), spv = sum(prev.filter((p) => logs.some((w) => w.exId === p.exId)).map((w) => stimVol(w, lvl))), sets = sum(logs.map((w) => (w.sets || []).length));
   let prs = 0;
   const rows = logs.map((w) => {
     const b = bestSet(w), pw = prev.find((x) => x.exId === w.exId), pb = pw ? bestSet(pw) : null;
@@ -128,7 +132,7 @@ function workoutSummary(u, date, dayIdx) {
     const up = b && pb && (Number(b.kg) > Number(pb.kg) || (Number(b.kg) === Number(pb.kg) && Number(b.reps) > Number(pb.reps)));
     return `<div class="row between small" style="padding:7px 0;border-bottom:1px solid var(--line-2)"><span><b>${esc(exName(ex(w.exId)))}</b>${pr ? ' <span class="tagp load">PR</span>' : ''}</span><span class="num">${b ? fmtS(b.kg, 1) + '×' + b.reps : workSummary(w)}${pb ? ` <span class="${up ? 'good-t' : 'faint'}">${up ? '▲' : ''} ${t('pl_vs')} ${fmtS(pb.kg, 1)}×${pb.reps}</span>` : ''}</span></div>`;
   }).join('');
-  const d = pvol ? (vol - pvol) / pvol : null;
+  const d = spv ? (svol - spv) / spv : null;
   openSheet(`<div class="ws"><div class="label">${t('pl_wDone')}</div><h2 class="serif" style="margin:4px 0 12px">${esc(dayTitle(prog(u).days[dayIdx], dayIdx))}</h2>
     <div class="ins-grid"><div><div class="tiny muted">${t('volume')}</div><b class="num">${fmtNum(vol)} ${t('kg')}</b>${d != null ? `<div class="tiny ${d >= 0 ? 'good-t' : 'warn-t'}">${d >= 0 ? '+' : '−'}${Math.round(Math.abs(d) * 100)}% ${t('pl_vsLast')}</div>` : ''}</div><div><div class="tiny muted">${t('sets')}</div><b class="num">${sets}</b></div><div><div class="tiny muted">PR</div><b class="num">${prs}</b></div></div>
     <div style="margin-top:12px">${rows}</div><button class="btn block" style="margin-top:16px" data-act="closeSheet">${t('pl_great')}</button></div>`);

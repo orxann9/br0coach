@@ -184,12 +184,18 @@ function exOptions(sel) {
 }
 function auProgram(u) {
   AD.progCtx = 'user';
-  const p = u.program;
-  return `<div class="card row between" style="flex-wrap:wrap;gap:10px"><div><h3>${t('fromTemplate')}</h3><div class="small muted">${t('fromTemplateSub')}</div></div><div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn sm" data-act="tplPickFor">${ic('copy', 'sm')} ${t('useTemplate')}</button>${p.days.length ? `<button class="btn sm ghost" data-act="progToTpl">${ic('plus', 'sm')} ${t('progToTpl')}</button>` : ''}</div></div>
+  const p = u.program, vc = u.volCfg || {}, own = u.profile.exp;
+  const volCard = `<div class="card"><h3>${t('vo_admT')}</h3><p class="tiny muted" style="margin:2px 0 10px">${t('vo_admSub')}</p>
+    <div class="label" style="margin-bottom:6px">${t('exp_label')}${own != null ? ' · ' + t('vo_admOwn', { v: t(EXP_K[own]) }) : ' · ' + t('vo_admNone')}</div>${expSeg(expRaw(u), 'admExp')}
+    <div class="row" style="gap:8px;margin-top:12px;align-items:flex-end;flex-wrap:wrap"><label class="field" style="margin:0;width:110px"><span>${t('vo_admMin')}</span><input class="input" inputmode="numeric" data-ch="admVol" data-k="min" value="${vc.min || ''}" placeholder="${VOL_DEF[expOf(u)].min}"></label><label class="field" style="margin:0;width:110px"><span>${t('vo_admMax')}</span><input class="input" inputmode="numeric" data-ch="admVol" data-k="max" value="${vc.max || ''}" placeholder="${VOL_DEF[expOf(u)].max}"></label><span class="tiny muted" style="padding-bottom:10px">${t('vo_admEmpty')}</span></div></div>
+    ${volSummary(prog(u), u)}`;
+  return volCard + `<div class="card row between" style="flex-wrap:wrap;gap:10px"><div><h3>${t('fromTemplate')}</h3><div class="small muted">${t('fromTemplateSub')}</div></div><div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn sm" data-act="tplPickFor">${ic('copy', 'sm')} ${t('useTemplate')}</button>${p.days.length ? `<button class="btn sm ghost" data-act="progToTpl">${ic('plus', 'sm')} ${t('progToTpl')}</button>` : ''}</div></div>
     <div class="card"><h3 style="margin-bottom:10px">${t('weekSchedule')}</h3><div class="grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px">${tArr('weekdays').map((w, i) => `<label class="field" style="margin:0"><span>${esc(w)}</span><select class="input" data-ch="schedSet" data-i="${i}"><option value="-1">${t('restDay')}</option>${p.days.map((d, j) => `<option value="${j}"${p.schedule[i] === j ? ' selected' : ''}>${esc(dayTitle(d, j))}</option>`).join('')}</select></label>`).join('')}</div></div>
 ${daysEditor(p)}
     <p class="tiny muted" style="margin-top:12px">${t('progRule')}</p>`;
 }
+A.admExp = (el) => { const u = curUser(); u.volCfg = Object.assign({}, u.volCfg, { exp: Number(el.dataset.v) }); save(); render(); };
+IN.admVol = (el) => { const u = curUser(), v = Math.round(num(el.value) || 0); u.volCfg = Object.assign({}, u.volCfg); if (v > 0) u.volCfg[el.dataset.k] = v; else delete u.volCfg[el.dataset.k]; save(); render(); };
 /* days + exercises editor, shared by a student's program and the coach's templates */
 function daysEditor(p) {
   return `    ${p.days.map((d, i) => `<div class="card"><div class="row" style="margin-bottom:12px"><h3 style="white-space:nowrap">${t('dayN', { n: ordinal(i + 1) })}</h3><input class="input grow" data-ch="dayName" data-d="${i}" value="${esc(d.name || '')}" placeholder="${esc(t('dayNamePh'))}"><button class="icon-btn sm" data-act="dupDay" data-d="${i}" aria-label="${esc(t('duplicate'))}">${ic('copy', 'sm')}</button><button class="icon-btn sm" data-act="delDay" data-d="${i}" aria-label="${esc(t('delete'))}">${ic('trash', 'sm')}</button></div>
@@ -201,7 +207,7 @@ function daysEditor(p) {
         <select class="input" data-ch="itSet" data-d="${i}" data-j="${j}" data-k="region">${['upper', 'lower', 'core'].map((r) => `<option value="${r}"${it.region === r ? ' selected' : ''}>${t('reg_' + r)}</option>`).join('')}</select>
         <input class="input" inputmode="decimal" data-ch="itSet" data-d="${i}" data-j="${j}" data-k="step" value="${inNum(it.step)}" aria-label="${esc(t('step'))}">
         <button class="icon-btn sm" data-act="delIt" data-d="${i}" data-j="${j}" aria-label="${esc(t('delete'))}">${ic('x', 'sm')}</button></div>
-        <div class="prog-ex2"><label>${t('pl_rir')}<select class="input" data-ch="itSet2" data-d="${i}" data-j="${j}" data-k="rir"><option value="">—</option>${[0, 1, 2, 3, 4].map((r) => `<option value="${r}"${it.rir === r ? ' selected' : ''}>${r}</option>`).join('')}</select></label><label>${t('pl_rest')}<select class="input" data-ch="itSet2" data-d="${i}" data-j="${j}" data-k="rest"><option value="">—</option>${[45, 60, 90, 120, 150, 180, 240].map((r) => `<option value="${r}"${it.rest === r ? ' selected' : ''}>${r < 120 ? r + t('secShort') : fmtClock(r)}</option>`).join('')}</select></label><label>${t('pl_load')}<input class="input" inputmode="decimal" data-ch="itSet2" data-d="${i}" data-j="${j}" data-k="load" value="${inNum(it.load)}" placeholder="${esc(t('kg'))}"></label></div>`).join('')}
+        <div class="prog-ex2"><label>${t('pl_rir')}<select class="input" data-ch="itSet2" data-d="${i}" data-j="${j}" data-k="rir"><option value="">—</option>${[0, 1, 2, 3, 4].map((r) => `<option value="${r}"${it.rir === r ? ' selected' : ''}>${r}</option>`).join('')}</select></label><label>${t('pl_load')}<input class="input" inputmode="decimal" data-ch="itSet2" data-d="${i}" data-j="${j}" data-k="load" value="${inNum(it.load)}" placeholder="${esc(t('kg'))}"></label></div>`).join('')}
       <button class="btn sm ghost" data-act="exPick" data-d="${i}" data-j="-1">${ic('search', 'sm')} ${t('addExercise')}</button></div>`).join('')}
     <button class="btn" data-act="addDay">${ic('plus', 'sm')} ${t('addDay')}</button>`;
 }
@@ -226,7 +232,8 @@ A.delDay = (el) => { if (!confirm(t('confirmDelete'))) return; const p = progOf(
 function expListHtml() {
   const P = AD.xp; const list = searchEx(P.q, P.c).filter((e) => P.e === 'all' || (e.eq || 'none') === P.e).sort((a, b) => exName(a).localeCompare(exName(b)));
   if (!list.length) return `<div class="empty small">${t('nothingFound')}</div>`;
-  return list.map((e) => `<div class="list-item tap" data-act="exPicked" data-id="${e.id}">${exImg(e)}<div class="grow"><div style="font-weight:650">${esc(exName(e))}</div><div class="tiny muted">${t('eq_' + (e.eq || 'none'))} · ${t('reg_' + e.region)} · ${t('cat_' + e.cat)}</div></div>${ic(P.j < 0 ? 'plus' : 'check', 'sm')}</div>`).join('');
+  const cur = P.j >= 0 && progOf() && progOf().days[P.d] && progOf().days[P.d].items[P.j];
+  return (cur && !P.q && P.c === 'all' && P.e === 'all' ? swapRecoHtml(cur.exId, 'exPicked') : '') + list.map((e) => `<div class="list-item tap" data-act="exPicked" data-id="${e.id}">${exImg(e)}<div class="grow"><div style="font-weight:650">${esc(exName(e))}</div><div class="tiny muted">${t('eq_' + (e.eq || 'none'))} · ${t('reg_' + e.region)} · ${t('cat_' + e.cat)}</div></div>${ic(P.j < 0 ? 'plus' : 'check', 'sm')}</div>`).join('');
 }
 A.exPick = (el) => {
   AD.xp = { d: Number(el.dataset.d), j: Number(el.dataset.j), q: '', c: 'all', e: 'all' };
@@ -260,7 +267,7 @@ function admTemplates() {
     return `<div class="row" style="gap:10px;margin-bottom:12px;flex-wrap:wrap"><button class="icon-btn" data-act="tplClose" aria-label="${esc(t('back'))}">${ic('back')}</button><input class="input grow" data-ch="tplName" value="${esc(tp.name)}" placeholder="${esc(t('tplNamePh'))}" style="font-weight:700;font-size:17px;flex:1 1 200px;min-width:0"><button class="btn sm ghost" data-act="tplDup">${ic('copy', 'sm')} ${t('duplicate')}</button><button class="icon-btn sm" data-act="tplDel" aria-label="${esc(t('delete'))}">${ic('trash', 'sm')}</button></div>
       <p class="small muted" style="margin:-2px 0 12px">${t('tplEditNote')}</p>
       <div class="card row between" style="flex-wrap:wrap;gap:12px"><div class="consent" data-act="tplAuto" style="margin:0"><span class="check${tp.autoNew ? ' on' : ''}">${ic('check', 'sm')}</span><span><b>${t('tplAutoNew')}</b><br><span class="tiny muted">${t('tplAutoNewSub')}</span></span></div><button class="btn sm" data-act="tplToStudents">${ic('users', 'sm')} ${t('tplToStudents')}</button></div>
-      ${daysEditor(tp)}`;
+      ${daysEditor(tp)}${volSummary(tp, null)}`;
   }
   return `<div class="card"><div class="row between wrap" style="gap:10px;margin-bottom:6px"><div><h3>${t('a_templates')} · ${list.length}</h3><div class="small muted">${t('tplSub')}</div></div><button class="btn sm" data-act="tplNew">${ic('plus', 'sm')} ${t('tplNew')}</button></div>
     ${list.length ? list.map((x) => `<div class="list-item tap" data-act="tplOpen" data-id="${x.id}"><div class="ic-sq">${ic('clip', 'sm')}</div><div class="grow"><b>${esc(x.name || t('tplUntitled'))}</b>${x.autoNew ? ' <span class="pill good">' + t('tplAutoPill') + '</span>' : ''}<div class="tiny muted">${x.days.length} ${plural(x.days.length, 'dayPl')} · ${x.days.map((d, i) => esc(dayTitle(d, i))).join(', ')}</div></div>${ic('chev')}</div>`).join('')
@@ -738,7 +745,7 @@ A.seedDemo = async () => {
   bob.mealOut = {}; bob.mealOut[addDays(td, -2)] = { l: { k: 'swap', wd: (weekday(td) + 3) % 7, items: bob.menu[(weekday(td) + 3) % 7].l.map((x) => ({ fid: x.fid, g: x.g })) } }; bob.mealOut[addDays(td, -4)] = { s: { k: 'skip' } };
   bob.foodPrefs = { likes: 'toyuq, qarabaşaq, qatıq, alma, plov', dislikes: 'brokoli, ətli kotlet', allergy: '', meals: 4, cook: '30', budget: 'mid', note: 'Nahar işdə olur — konteynerdə aparıram', at: addDays(start, -1) };
   bob.exNotes = { bench: 'Tutuş: çiyindən bir ovuc geniş. Kürək sıxılı.' };
-  bob.program.days.forEach((dd) => dd.items.forEach((it, j) => { it.rir = j === 0 ? 1 : 2; it.rest = j === 0 ? 150 : 90; }));
+  bob.program.days.forEach((dd) => dd.items.forEach((it, j) => { it.rir = j === 0 ? 1 : 2; }));
   bob.recent = ['sugar', 'plov', 'qatiq', 'apple'];
   bob.favs = ['qatiq', 'buckwheat_cooked'];
   const ts = (d, h) => d + 'T' + String(h).padStart(2, '0') + ':15:00';

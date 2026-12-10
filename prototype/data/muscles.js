@@ -4,9 +4,10 @@
    10–25 = a stabiliser. Values are estimates from EMG studies and joint mechanics (moment arms, stretch position),
    rounded for a ranking — not lab measurements. Muscle ranking = by this value, ties broken by how isolated the lift is. */
 window.MUSCLES = [
-  // id, group (for lists), view: f front / b back, names
-  { id: 'chest_up', g: 'chest', v: 'f', n: { az: 'Döşün üst hissəsi', ru: 'Верх грудных', en: 'Upper chest' } },
-  { id: 'chest', g: 'chest', v: 'f', n: { az: 'Döş əzələsi (orta və alt)', ru: 'Грудные (середина и низ)', en: 'Chest (mid & lower)' } },
+  // id, group (for lists), view: f front / b back, p: parent muscle (sub-regions of one muscle), names
+  { id: 'chest_up', g: 'chest', p: 'pecs', v: 'f', n: { az: 'Döşün üst hissəsi', ru: 'Верх грудных', en: 'Upper chest' } },
+  { id: 'chest', g: 'chest', p: 'pecs', v: 'f', n: { az: 'Döşün orta hissəsi', ru: 'Середина грудных', en: 'Mid chest' } },
+  { id: 'chest_low', g: 'chest', p: 'pecs', v: 'f', n: { az: 'Döşün alt hissəsi', ru: 'Низ грудных', en: 'Lower chest' } },
   { id: 'serratus', g: 'chest', v: 'f', n: { az: 'Ön dişli əzələ', ru: 'Передняя зубчатая', en: 'Serratus anterior' } },
   { id: 'delt_front', g: 'shoulders', v: 'f', n: { az: 'Ön deltoid', ru: 'Передняя дельта', en: 'Front delts' } },
   { id: 'delt_side', g: 'shoulders', v: 'f', n: { az: 'Yan deltoid', ru: 'Средняя дельта', en: 'Side delts' } },
@@ -14,14 +15,18 @@ window.MUSCLES = [
   { id: 'rotator', g: 'shoulders', v: 'b', n: { az: 'Rotator manşet', ru: 'Вращательная манжета', en: 'Rotator cuff' } },
   { id: 'biceps', g: 'arms', v: 'f', n: { az: 'Biseps', ru: 'Бицепс', en: 'Biceps' } },
   { id: 'brachialis', g: 'arms', v: 'f', n: { az: 'Braxialis (çiyin əzələsi)', ru: 'Брахиалис', en: 'Brachialis' } },
-  { id: 'triceps', g: 'arms', v: 'b', n: { az: 'Triseps', ru: 'Трицепс', en: 'Triceps' } },
+  { id: 'triceps_long', g: 'arms', p: 'triceps', v: 'b', n: { az: 'Triseps — uzun baş', ru: 'Трицепс — длинная головка', en: 'Triceps — long head' } },
+  { id: 'triceps_lat', g: 'arms', p: 'triceps', v: 'b', n: { az: 'Triseps — yan baş', ru: 'Трицепс — латеральная головка', en: 'Triceps — lateral head' } },
+  { id: 'triceps_med', g: 'arms', p: 'triceps', v: 'b', n: { az: 'Triseps — daxili baş', ru: 'Трицепс — медиальная головка', en: 'Triceps — medial head' } },
   { id: 'brachiorad', g: 'forearms', v: 'f', n: { az: 'Bazu-mil əzələsi', ru: 'Плечелучевая', en: 'Brachioradialis' } },
   { id: 'forearm_flex', g: 'forearms', v: 'f', n: { az: 'Bilək bükücüləri', ru: 'Сгибатели предплечья', en: 'Forearm flexors' } },
   { id: 'forearm_ext', g: 'forearms', v: 'b', n: { az: 'Bilək açıcıları', ru: 'Разгибатели предплечья', en: 'Forearm extensors' } },
-  { id: 'abs', g: 'core', v: 'f', n: { az: 'Qarın düz əzələsi (press)', ru: 'Прямая мышца живота', en: 'Abs (rectus abdominis)' } },
+  { id: 'abs_up', g: 'core', p: 'abs', v: 'f', n: { az: 'Pressin üst hissəsi', ru: 'Верх пресса', en: 'Upper abs' } },
+  { id: 'abs_low', g: 'core', p: 'abs', v: 'f', n: { az: 'Pressin alt hissəsi', ru: 'Низ пресса', en: 'Lower abs' } },
   { id: 'obliques', g: 'core', v: 'f', n: { az: 'Çəp qarın əzələləri', ru: 'Косые мышцы живота', en: 'Obliques' } },
-  { id: 'traps_up', g: 'back', v: 'b', n: { az: 'Trapesiya (üst)', ru: 'Трапеция (верх)', en: 'Upper traps' } },
-  { id: 'traps_mid', g: 'back', v: 'b', n: { az: 'Trapesiya (orta-alt) və romboid', ru: 'Трапеция (середина) и ромбовидные', en: 'Mid traps & rhomboids' } },
+  { id: 'traps_up', g: 'back', p: 'traps', v: 'b', n: { az: 'Trapesiya — üst', ru: 'Трапеция — верх', en: 'Upper traps' } },
+  { id: 'traps_mid', g: 'back', p: 'traps', v: 'b', n: { az: 'Trapesiya — orta və romboid', ru: 'Трапеция — середина и ромбовидные', en: 'Mid traps & rhomboids' } },
+  { id: 'traps_low', g: 'back', p: 'traps', v: 'b', n: { az: 'Trapesiya — alt', ru: 'Трапеция — низ', en: 'Lower traps' } },
   { id: 'lats', g: 'back', v: 'b', n: { az: 'Enli kürək əzələsi (lat)', ru: 'Широчайшие', en: 'Lats' } },
   { id: 'lower_back', g: 'back', v: 'b', n: { az: 'Bel (onurğa düzəldənlər)', ru: 'Разгибатели спины', en: 'Lower back (erectors)' } },
   { id: 'glutes', g: 'glutes', v: 'b', n: { az: 'Böyük sağrı əzələsi', ru: 'Большая ягодичная', en: 'Glutes (maximus)' } },
@@ -32,12 +37,35 @@ window.MUSCLES = [
   { id: 'hamstrings', g: 'legs', v: 'b', n: { az: 'Arxa bud (hamstrinq)', ru: 'Задняя поверхность бедра', en: 'Hamstrings' } },
   { id: 'calves', g: 'calves', v: 'b', n: { az: 'Baldır (gastroknemius)', ru: 'Икроножная', en: 'Calves (gastrocnemius)' } },
   { id: 'soleus', g: 'calves', v: 'b', n: { az: 'Kambalavari əzələ (soleus)', ru: 'Камбаловидная', en: 'Soleus' } },
-  { id: 'tibialis', g: 'calves', v: 'f', n: { az: 'Ön qamış əzələsi', ru: 'Передняя большеберцовая', en: 'Tibialis anterior' } }
+  { id: 'tibialis', g: 'calves', v: 'f', n: { az: 'Ön qamış əzələsi', ru: 'Передняя большеберцовая', en: 'Tibialis anterior' } },
+  { id: 'peroneals', g: 'calves', v: 'f', n: { az: 'İncilik əzələləri (baldırın yanı)', ru: 'Малоберцовые', en: 'Peroneals (side of the calf)' } }
 ];
+/* one muscle split into regions: the parent's share in a lift = its strongest region; the regions are shown as a split */
+window.MUSCLE_PARENTS = {
+  pecs: { az: 'Döş əzələsi', ru: 'Грудные', en: 'Chest' }, triceps: { az: 'Triseps', ru: 'Трицепс', en: 'Triceps' },
+  abs: { az: 'Press (qarının düz əzələsi)', ru: 'Пресс', en: 'Abs' }, traps: { az: 'Trapesiya', ru: 'Трапеция', en: 'Traps' }
+};
 window.MUSCLE_GROUPS = [
   ['chest', { az: 'Döş', ru: 'Грудь', en: 'Chest' }], ['shoulders', { az: 'Çiyinlər', ru: 'Плечи', en: 'Shoulders' }], ['arms', { az: 'Qollar', ru: 'Руки', en: 'Arms' }],
   ['forearms', { az: 'Bilək və ön qol', ru: 'Предплечья', en: 'Forearms' }], ['core', { az: 'Qarın', ru: 'Пресс', en: 'Core' }], ['back', { az: 'Kürək', ru: 'Спина', en: 'Back' }],
   ['glutes', { az: 'Sağrı', ru: 'Ягодицы', en: 'Glutes' }], ['legs', { az: 'Budlar', ru: 'Бёдра', en: 'Thighs' }], ['calves', { az: 'Baldır və qamış', ru: 'Голени', en: 'Lower legs' }]
+];
+/* weekly volume is counted per training muscle group (how the studies count it): a set counts 1 for a group when the
+   group is a prime mover (≥70), 0.5 when it helps (35–69), 0 below — the "fractional" method of Pelland et al. */
+window.VOL_GROUPS = [
+  { id: 'chest', m: ['chest_up', 'chest', 'chest_low'], n: { az: 'Döş', ru: 'Грудь', en: 'Chest' } },
+  { id: 'back', m: ['lats', 'traps_mid', 'traps_low'], n: { az: 'Kürək (lat və orta kürək)', ru: 'Спина (широчайшие и середина)', en: 'Back (lats & mid back)' } },
+  { id: 'traps', m: ['traps_up'], n: { az: 'Üst trapesiya', ru: 'Верх трапеций', en: 'Upper traps' } },
+  { id: 'delt_front', m: ['delt_front'], n: { az: 'Ön deltoid', ru: 'Передняя дельта', en: 'Front delts' } },
+  { id: 'delt_side', m: ['delt_side'], n: { az: 'Yan deltoid', ru: 'Средняя дельта', en: 'Side delts' } },
+  { id: 'delt_rear', m: ['delt_rear'], n: { az: 'Arxa deltoid', ru: 'Задняя дельта', en: 'Rear delts' } },
+  { id: 'biceps', m: ['biceps', 'brachialis'], n: { az: 'Biseps', ru: 'Бицепс', en: 'Biceps' } },
+  { id: 'triceps', m: ['triceps_long', 'triceps_lat', 'triceps_med'], n: { az: 'Triseps', ru: 'Трицепс', en: 'Triceps' } },
+  { id: 'quads', m: ['quads'], n: { az: 'Kvadriseps', ru: 'Квадрицепс', en: 'Quads' } },
+  { id: 'hamstrings', m: ['hamstrings'], n: { az: 'Arxa bud', ru: 'Бицепс бедра', en: 'Hamstrings' } },
+  { id: 'glutes', m: ['glutes', 'glute_med'], n: { az: 'Sağrı', ru: 'Ягодицы', en: 'Glutes' } },
+  { id: 'calves', m: ['calves', 'soleus'], n: { az: 'Baldır', ru: 'Икры', en: 'Calves' } },
+  { id: 'abs', m: ['abs_up', 'abs_low', 'obliques'], n: { az: 'Qarın', ru: 'Пресс', en: 'Abs' } }
 ];
 (function () {
   var S = {
@@ -180,10 +208,112 @@ window.MUSCLE_GROUPS = [
     elliptical: 'quads 65 glutes 60 hamstrings 45 calves 40 delt_front 25 triceps 20 biceps 20',
     rope: 'calves 90 soleus 70 quads 40 delt_side 30 forearm_flex 30 tibialis 30 glutes 25',
     stairs: 'glutes 80 quads 80 calves 60 hamstrings 45 soleus 45',
+    // ---- round 5: machines, cables, calves / shins and more detail
+    machine_lateral: 'delt_side 100 traps_up 30 delt_front 20',
+    machine_tri_ext: 'triceps 100',
+    seated_dip_machine: 'triceps 95 chest 55 delt_front 40',
+    assisted_dip: 'triceps 80 chest 75 delt_front 50 chest_up 20',
+    assisted_pullup: 'lats 100 biceps 55 traps_mid 50 brachialis 45 delt_rear 35 forearm_flex 30 rotator 30',
+    machine_high_row: 'lats 92 traps_mid 75 delt_rear 50 biceps 45 brachialis 35',
+    machine_pullover: 'lats 100 serratus 40 chest 30 triceps 25',
+    machine_crunch: 'abs 100 obliques 40',
+    hip_thrust_machine: 'glutes 100 hamstrings 40 glute_med 40 quads 30 adductors 30',
+    machine_kickback: 'glutes 100 hamstrings 45 glute_med 45',
+    standing_leg_curl: 'hamstrings 100 calves 30',
+    leg_press_calf: 'calves 100 soleus 55 peroneals 25',
+    single_calf: 'calves 100 soleus 60 peroneals 40 glute_med 15',
+    tibialis_machine: 'tibialis 100',
+    wall_tibialis: 'tibialis 100 abs 15',
+    band_dorsiflex: 'tibialis 95',
+    band_eversion: 'peroneals 100 tibialis 20',
+    belt_squat: 'quads 95 glutes 70 adductors 60',
+    pendulum_squat: 'quads 100 glutes 60 adductors 50',
+    sissy_squat: 'quads 100 hip_flex 30 abs 20',
+    single_leg_press: 'quads 92 glutes 75 adductors 50 glute_med 35',
+    nordic: 'hamstrings 100 calves 30 glutes 25',
+    glute_ham_raise: 'hamstrings 98 glutes 55 calves 35 lower_back 30',
+    reverse_nordic: 'quads 95 hip_flex 40 abs 25',
+    cable_abduction: 'glute_med 100 glutes 45',
+    smith_hip_thrust: 'glutes 100 hamstrings 40 glute_med 35 quads 30',
+    db_hip_thrust: 'glutes 98 hamstrings 40 glute_med 35 quads 25',
+    trap_bar_dl: 'glutes 85 quads 75 lower_back 70 hamstrings 60 traps_up 60 forearm_flex 60 adductors 45 lats 35',
+    rack_pull: 'lower_back 85 traps_up 80 glutes 70 forearm_flex 65 hamstrings 50 traps_mid 50 lats 45',
+    sl_rdl: 'hamstrings 92 glutes 90 glute_med 60 lower_back 50 adductors 40 forearm_flex 35',
+    chest_sup_row: 'traps_mid 92 lats 75 delt_rear 65 biceps 45 brachialis 35',
+    seal_row: 'traps_mid 92 lats 80 delt_rear 60 biceps 45 brachialis 35',
+    meadows_row: 'lats 92 traps_mid 75 delt_rear 55 biceps 45 forearm_flex 40 brachialis 35',
+    pendlay_row: 'traps_mid 88 lats 80 delt_rear 60 lower_back 60 biceps 45 brachialis 35 hamstrings 25',
+    sa_cable_row: 'lats 95 traps_mid 65 delt_rear 45 biceps 45 brachialis 35 obliques 25',
+    cg_pulldown: 'lats 95 biceps 60 brachialis 45 traps_mid 45 delt_rear 30',
+    rev_pulldown: 'lats 90 biceps 75 brachialis 45 traps_mid 40',
+    neutral_pullup: 'lats 95 biceps 65 brachialis 60 brachiorad 50 traps_mid 45 forearm_flex 35 abs 25',
+    wide_pullup: 'lats 100 traps_mid 55 delt_rear 40 biceps 45 brachialis 40 forearm_flex 35 abs 25',
+    cable_shrug: 'traps_up 100 forearm_flex 40 traps_mid 30',
+    smith_shrug: 'traps_up 100 forearm_flex 40 traps_mid 30',
+    cable_y_raise: 'traps_low 95 delt_side 70 traps_mid 50 delt_rear 45 rotator 50',
+    prone_y_raise: 'traps_low 100 traps_mid 60 delt_rear 45 rotator 45 lower_back 25',
+    scaption: 'delt_front 85 delt_side 80 traps_up 45 serratus 40 traps_low 40',
+    cable_ext_rot: 'rotator 100 delt_rear 35',
+    band_pull_apart: 'delt_rear 90 traps_mid 80 rotator 60 traps_low 45',
+    wide_bench: 'chest 95 chest_up 55 delt_front 55 triceps 45 serratus 20',
+    db_squeeze_press: 'chest 92 triceps 60 chest_up 55 delt_front 45',
+    landmine_press: 'chest_up 85 delt_front 80 triceps 55 serratus 45 abs 20',
+    cable_press: 'chest 90 triceps 50 delt_front 50 chest_up 45 abs 25',
+    floor_press: 'chest 80 triceps 80 delt_front 40 chest_up 40',
+    hanging_knee_raise: 'abs 90 hip_flex 80 obliques 45 forearm_flex 40 lats 20',
+    captains_chair: 'abs 92 hip_flex 80 obliques 45',
+    decline_crunch: 'abs 100 obliques 45 hip_flex 30',
+    oblique_crunch: 'obliques 100 abs 45',
+    side_bend: 'obliques 100 lower_back 35 abs 25',
+    pallof: 'obliques 90 abs 60 glute_med 25 delt_front 20',
+    dead_bug: 'abs 85 obliques 45 hip_flex 40',
+    dragon_flag: 'abs 100 obliques 55 hip_flex 40 lats 35',
+    spider_curl: 'biceps 100 brachialis 60 brachiorad 30',
+    zottman_curl: 'brachiorad 90 biceps 80 brachialis 80 forearm_ext 50',
+    cross_hammer: 'brachialis 95 brachiorad 90 biceps 55 forearm_ext 25',
+    reverse_curl: 'brachiorad 95 brachialis 90 forearm_ext 70 biceps 45',
+    sa_cable_curl: 'biceps 100 brachialis 55 brachiorad 35',
+    seated_db_curl: 'biceps 96 brachialis 60 brachiorad 45 forearm_flex 30',
+    db_skull: 'triceps 100 forearm_ext 15',
+    cable_kickback_tri: 'triceps 98 delt_rear 25',
+    overhead_db_ext: 'triceps 100 abs 15',
+    wrist_curl: 'forearm_flex 100',
+    reverse_wrist_curl: 'forearm_ext 100 brachiorad 30',
+    wrist_roller: 'forearm_flex 85 forearm_ext 85 delt_front 25',
     battle_ropes: 'delt_front 80 delt_side 55 abs 50 forearm_flex 50 obliques 45 traps_up 40 biceps 35 triceps 35 quads 30 glutes 30'
   };
   var ACT = {};
   Object.keys(S).forEach(function (id) { var p = S[id].split(' '), o = {}; for (var i = 0; i < p.length; i += 2) o[p[i]] = Number(p[i + 1]); ACT[id] = o; });
+  /* split muscles: a lift's value for the whole muscle is spread over its regions by how the lift loads each one.
+     Triceps: the long head crosses the shoulder, so it works hardest with the arm overhead (stretched) and least in
+     presses; pushdowns load the lateral/medial heads. Chest: incline → upper (clavicular) fibres, decline / dips /
+     high-to-low flyes → lower (abdominal) fibres. Abs: trunk flexion (crunch) → upper, pelvis-to-ribs (leg/knee
+     raises) → lower. Lower traps: scapular depression/upward rotation (vertical pulls, Y raises). */
+  var set = function (list) { var o = {}; list.split(' ').forEach(function (k) { o[k] = 1; }); return o; };
+  var TRI = {
+    over: [set('overhead_ext overhead_db_ext skullcrusher db_skull machine_tri_ext'), 1, 0.8, 0.8],
+    push: [set('pushdown rope_pushdown bench_dips seated_dip_machine'), 0.75, 1, 0.95],
+    kick: [set('kickback cable_kickback_tri'), 0.9, 1, 0.9],
+    shExt: [set('db_pullover machine_pullover straight_pulldown pullup chinup lat_pulldown row cable_row rower kb_high_pull'), 1, 0.3, 0.3]
+  };
+  var LOW = { decline_bench: 98, decline_db: 98, dips: 95, assisted_dip: 92, crossover: 95, pec_deck: 85, wide_bench: 85, incline_pushup: 75, decline_pushup: 45, db_pullover: 50, machine_pullover: 30, chinup: 20 };
+  var ABUP = set('crunch cable_crunch machine_crunch decline_crunch'), ABLOW = set('reverse_crunch leg_raise hanging_knee_raise captains_chair mountain dead_bug dragon_flag');
+  var TLOW = { vert: [set('lat_pulldown pullup chinup wide_pullup neutral_pullup assisted_pullup cg_pulldown rev_pulldown straight_pulldown machine_high_row'), 1],
+    fly: [set('rear_fly rev_pec cable_rear_fly face_pull band_pull_apart'), 0.8], shrug: [set('bb_shrug db_shrug cable_shrug smith_shrug upright_row db_upright cable_upright'), 0.25] };
+  Object.keys(ACT).forEach(function (id) {
+    var o = ACT[id], k;
+    if (o.triceps) {
+      var f = [0.65, 1, 0.9]; for (k in TRI) if (TRI[k][0][id]) f = TRI[k].slice(1);
+      o.triceps_long = Math.round(o.triceps * f[0]); o.triceps_lat = Math.round(o.triceps * f[1]); o.triceps_med = Math.round(o.triceps * f[2]); delete o.triceps;
+    }
+    if (o.chest && o.chest_low == null) o.chest_low = LOW[id] != null ? LOW[id] : Math.round(o.chest * ((o.chest_up || 0) > o.chest ? 0.55 : 0.85));
+    if (o.abs) {
+      var up = ABUP[id] ? 1 : ABLOW[id] ? 0.7 : 0.9, lo = ABLOW[id] ? 1 : ABUP[id] ? 0.75 : 0.95;
+      o.abs_up = Math.round(o.abs * up); o.abs_low = Math.round(o.abs * lo); delete o.abs;
+    }
+    if (o.traps_mid && o.traps_low == null) { var tf = id.indexOf('row') >= 0 ? 0.7 : 0.6; for (k in TLOW) if (TLOW[k][0][id]) tf = TLOW[k][1]; o.traps_low = Math.round(o.traps_mid * tf); }
+    for (k in o) if (!o[k]) delete o[k];
+  });
   window.MUSCLE_ACT = ACT;
 })();
 /* names of the individual 3D parts (BodyParts3D English name without the side) */
@@ -191,6 +321,7 @@ window.MUSCLE_PARTS = (function () {
   var P = {}, add = function (k, az, ru, en) { P[k] = { az: az, ru: ru, en: en }; };
   add('clavicular part of pectoralis major', 'Böyük döş əzələsi — körpücük hissəsi', 'Большая грудная — ключичная часть', 'Pectoralis major — clavicular head');
   add('sternocostal part of pectoralis major', 'Böyük döş əzələsi — döş-qabırğa hissəsi', 'Большая грудная — грудинно-рёберная часть', 'Pectoralis major — sternocostal head');
+  add('lower sternocostal part of pectoralis major', 'Böyük döş əzələsi — aşağı döş-qabırğa lifləri', 'Большая грудная — нижние грудинно-рёберные волокна', 'Pectoralis major — lower sternocostal fibres');
   add('abdominal part of pectoralis major', 'Böyük döş əzələsi — qarın hissəsi', 'Большая грудная — брюшная часть', 'Pectoralis major — abdominal part');
   add('pectoralis minor', 'Kiçik döş əzələsi', 'Малая грудная', 'Pectoralis minor');
   add('serratus anterior', 'Ön dişli əzələ', 'Передняя зубчатая', 'Serratus anterior');

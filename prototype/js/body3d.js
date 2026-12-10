@@ -7,7 +7,7 @@
 (function () {
   'use strict';
   var MODEL = null, LOADING = null;
-  var VER = 'm2', BIN = 'data/body3d.bin?v=' + VER, GZ = 'data/body3d.bin.gz?v=' + VER;
+  var VER = 'm4', BIN = 'data/body3d.bin?v=' + VER, GZ = 'data/body3d.bin.gz?v=' + VER;
 
   function load() {
     if (MODEL) return Promise.resolve(MODEL);
@@ -143,15 +143,16 @@
       if (m.k === 's') return { c: COL.skin, fib: 0, glow: 0, dim: 0 };
       if (heat) {
         var p = m.f ? heat[m.f] || 0 : 0;
-        return p > 0 ? { c: heatCol(p), fib: 0.75, glow: sel && m.f === sel ? 0.25 : 0, dim: 0 } : { c: COL.neutral, fib: 0.55, glow: 0, dim: 0 };
+        return p > 0 ? { c: heatCol(p), fib: 0.75, glow: sel && selHas(m.f) ? 0.25 : 0, dim: 0 } : { c: COL.neutral, fib: 0.55, glow: 0, dim: 0 };
       }
       var on = isSel(m), alt = (m.idx * 2654435761 >>> 0) % 3 === 0;
       return { c: alt ? COL.musAlt : COL.mus, fib: 1, glow: on ? 0.9 : 0, dim: (sel || picked >= 0) && !on ? 0.5 : 0 };
     }
     function isSel(m) {
       if (picked >= 0 && !sel) return m.idx === picked || m.pair === picked;
-      return !!sel && m.f === sel;
+      return !!sel && selHas(m.f);
     }
+    function selHas(f) { return Array.isArray(sel) ? sel.indexOf(f) >= 0 : f === sel; } // one muscle id, or all regions of a muscle
     function draw() {
       if (!gl || dead) return;
       gl.viewport(0, 0, cv.width, cv.height); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
@@ -274,7 +275,7 @@
     }
     function facing(m) { return m.v === 'b' ? Math.PI : Math.abs(m.c[0]) > 120 && Math.abs(m.c[2]) < 30 ? (m.c[0] > 0 ? Math.PI / 2 : -Math.PI / 2) : 0; }
     function focusFid(fid, now) {
-      var list = M.meshes.filter(function (m) { return m.f === fid; }); if (!list.length) return;
+      var ids = [].concat(fid), list = M.meshes.filter(function (m) { return ids.indexOf(m.f) >= 0; }); if (!list.length) return;
       var c = centreOf(list), lo = 1e9, hi = -1e9;
       list.forEach(function (m) { lo = Math.min(lo, m.c[1] - m.len / 2); hi = Math.max(hi, m.c[1] + m.len / 2); });
       var back = list.filter(function (m) { return m.v === 'b'; }).length > list.length / 2;
@@ -282,7 +283,7 @@
       if (now) Object.keys(to).forEach(function (k) { cam[k] = to[k]; }); else tween(to, 650);
     }
     var api = {
-      select: function (fid, mesh) { sel = fid || null; picked = mesh && !fid ? mesh.idx : -1; draw(); },
+      select: function (fid, mesh) { sel = fid && !(Array.isArray(fid) && !fid.length) ? fid : null; picked = mesh && !fid ? mesh.idx : -1; draw(); },
       setHeat: function (map) { heat = map || null; draw(); },
       view: function (name) {
         var y = { front: 0, back: Math.PI, left: Math.PI / 2, right: -Math.PI / 2 }[name];

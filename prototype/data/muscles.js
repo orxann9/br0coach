@@ -13,42 +13,42 @@ window.MUSCLES = [
   { id: 'delt_side', g: 'shoulders', v: 'f', n: { az: 'Yan deltoid', ru: 'Средняя дельта', en: 'Side delts' } },
   { id: 'delt_rear', g: 'shoulders', v: 'b', n: { az: 'Arxa deltoid', ru: 'Задняя дельта', en: 'Rear delts' } },
   { id: 'rotator', g: 'shoulders', v: 'b', n: { az: 'Rotator manşet', ru: 'Вращательная манжета', en: 'Rotator cuff' } },
-  { id: 'biceps', g: 'arms', v: 'f', n: { az: 'Biseps', ru: 'Бицепс', en: 'Biceps' } },
-  { id: 'brachialis', g: 'arms', v: 'f', n: { az: 'Braxialis (çiyin əzələsi)', ru: 'Брахиалис', en: 'Brachialis' } },
-  { id: 'triceps_long', g: 'arms', p: 'triceps', v: 'b', n: { az: 'Triseps — uzun baş', ru: 'Трицепс — длинная головка', en: 'Triceps — long head' } },
-  { id: 'triceps_lat', g: 'arms', p: 'triceps', v: 'b', n: { az: 'Triseps — yan baş', ru: 'Трицепс — латеральная головка', en: 'Triceps — lateral head' } },
-  { id: 'triceps_med', g: 'arms', p: 'triceps', v: 'b', n: { az: 'Triseps — daxili baş', ru: 'Трицепс — медиальная головка', en: 'Triceps — medial head' } },
-  { id: 'brachiorad', g: 'forearms', v: 'f', n: { az: 'Bazu-mil əzələsi', ru: 'Плечелучевая', en: 'Brachioradialis' } },
-  { id: 'forearm_flex', g: 'forearms', v: 'f', n: { az: 'Bilək bükücüləri', ru: 'Сгибатели предплечья', en: 'Forearm flexors' } },
-  { id: 'forearm_ext', g: 'forearms', v: 'b', n: { az: 'Bilək açıcıları', ru: 'Разгибатели предплечья', en: 'Forearm extensors' } },
-  { id: 'abs_up', g: 'core', p: 'abs', v: 'f', n: { az: 'Pressin üst hissəsi', ru: 'Верх пресса', en: 'Upper abs' } },
-  { id: 'abs_low', g: 'core', p: 'abs', v: 'f', n: { az: 'Pressin alt hissəsi', ru: 'Низ пресса', en: 'Lower abs' } },
-  { id: 'obliques', g: 'core', v: 'f', n: { az: 'Çəp qarın əzələləri', ru: 'Косые мышцы живота', en: 'Obliques' } },
-  { id: 'traps_up', g: 'back', p: 'traps', v: 'b', n: { az: 'Trapesiya — üst', ru: 'Трапеция — верх', en: 'Upper traps' } },
-  { id: 'traps_mid', g: 'back', p: 'traps', v: 'b', n: { az: 'Trapesiya — orta və romboid', ru: 'Трапеция — середина и ромбовидные', en: 'Mid traps & rhomboids' } },
-  { id: 'traps_low', g: 'back', p: 'traps', v: 'b', n: { az: 'Trapesiya — alt', ru: 'Трапеция — низ', en: 'Lower traps' } },
-  { id: 'lats', g: 'back', v: 'b', n: { az: 'Enli kürək əzələsi (lat)', ru: 'Широчайшие', en: 'Lats' } },
-  { id: 'lower_back', g: 'back', v: 'b', n: { az: 'Bel (onurğa düzəldənlər)', ru: 'Разгибатели спины', en: 'Lower back (erectors)' } },
-  { id: 'glutes', g: 'glutes', v: 'b', n: { az: 'Böyük sağrı əzələsi', ru: 'Большая ягодичная', en: 'Glutes (maximus)' } },
-  { id: 'glute_med', g: 'glutes', v: 'b', n: { az: 'Orta sağrı əzələsi', ru: 'Средняя ягодичная', en: 'Glute medius' } },
-  { id: 'hip_flex', g: 'legs', v: 'f', n: { az: 'Bud bükücüləri', ru: 'Сгибатели бедра', en: 'Hip flexors' } },
-  { id: 'quads', g: 'legs', v: 'f', n: { az: 'Kvadriseps (ön bud)', ru: 'Квадрицепс', en: 'Quads' } },
-  { id: 'adductors', g: 'legs', v: 'f', n: { az: 'Bud yaxınlaşdırıcıları', ru: 'Приводящие бедра', en: 'Adductors' } },
-  { id: 'hamstrings', g: 'legs', v: 'b', n: { az: 'Arxa bud (hamstrinq)', ru: 'Задняя поверхность бедра', en: 'Hamstrings' } },
-  { id: 'calves', g: 'calves', v: 'b', n: { az: 'Baldır (gastroknemius)', ru: 'Икроножная', en: 'Calves (gastrocnemius)' } },
-  { id: 'soleus', g: 'calves', v: 'b', n: { az: 'Kambalavari əzələ (soleus)', ru: 'Камбаловидная', en: 'Soleus' } },
-  { id: 'tibialis', g: 'calves', v: 'f', n: { az: 'Ön qamış əzələsi', ru: 'Передняя большеберцовая', en: 'Tibialis anterior' } },
-  { id: 'peroneals', g: 'calves', v: 'f', n: { az: 'İncilik əzələləri (baldırın yanı)', ru: 'Малоберцовые', en: 'Peroneals (side of the calf)' } }
+  { id: 'biceps', g: 'arms', v: 'f', n: { az: 'Biseps (Biceps)', ru: 'Бицепс', en: 'Biceps' } },
+  { id: 'brachialis', g: 'arms', v: 'f', n: { az: 'Brachialis', ru: 'Брахиалис', en: 'Brachialis' } },
+  { id: 'triceps_long', g: 'arms', p: 'triceps', v: 'b', n: { az: 'Triseps — uzun baş (long head)', ru: 'Трицепс — длинная головка', en: 'Triceps — long head' } },
+  { id: 'triceps_lat', g: 'arms', p: 'triceps', v: 'b', n: { az: 'Triseps — yan baş (lateral head)', ru: 'Трицепс — латеральная головка', en: 'Triceps — lateral head' } },
+  { id: 'triceps_med', g: 'arms', p: 'triceps', v: 'b', n: { az: 'Triseps — daxili baş (medial head)', ru: 'Трицепс — медиальная головка', en: 'Triceps — medial head' } },
+  { id: 'brachiorad', g: 'forearms', v: 'f', n: { az: 'Brachioradialis (mil əzələsi)', ru: 'Плечелучевая', en: 'Brachioradialis' } },
+  { id: 'forearm_flex', g: 'forearms', v: 'f', n: { az: 'Wrist flexors (bilək bükücülər)', ru: 'Сгибатели предплечья', en: 'Forearm flexors' } },
+  { id: 'forearm_ext', g: 'forearms', v: 'b', n: { az: 'Wrist extensors (bilək açıcılar)', ru: 'Разгибатели предплечья', en: 'Forearm extensors' } },
+  { id: 'abs_up', g: 'core', p: 'abs', v: 'f', n: { az: 'Pressin üst hissəsi (Upper abs)', ru: 'Верх пресса', en: 'Upper abs' } },
+  { id: 'abs_low', g: 'core', p: 'abs', v: 'f', n: { az: 'Pressin alt hissəsi (Lower abs)', ru: 'Низ пресса', en: 'Lower abs' } },
+  { id: 'obliques', g: 'core', v: 'f', n: { az: 'Yan qarın əzələləri (Obliques)', ru: 'Косые мышцы живота', en: 'Obliques' } },
+  { id: 'traps_up', g: 'back', p: 'traps', v: 'b', n: { az: 'Trapesiya — üst (Upper traps)', ru: 'Трапеция — верх', en: 'Upper traps' } },
+  { id: 'traps_mid', g: 'back', p: 'traps', v: 'b', n: { az: 'Trapesiya — orta və romboid (Mid traps & rhomboids)', ru: 'Трапеция — середина и ромбовидные', en: 'Mid traps & rhomboids' } },
+  { id: 'traps_low', g: 'back', p: 'traps', v: 'b', n: { az: 'Trapesiya — alt (Lower traps)', ru: 'Трапеция — низ', en: 'Lower traps' } },
+  { id: 'lats', g: 'back', v: 'b', n: { az: 'Enli kürək əzələsi (Lats)', ru: 'Широчайшие', en: 'Lats' } },
+  { id: 'lower_back', g: 'back', v: 'b', n: { az: 'Bel', ru: 'Разгибатели спины', en: 'Lower back (erectors)' } },
+  { id: 'glutes', g: 'glutes', v: 'b', n: { az: 'Gluteus maximus', ru: 'Большая ягодичная', en: 'Glutes (maximus)' } },
+  { id: 'glute_med', g: 'glutes', v: 'b', n: { az: 'Gluteus medius', ru: 'Средняя ягодичная', en: 'Glute medius' } },
+  { id: 'hip_flex', g: 'legs', v: 'f', n: { az: 'Hip flexors', ru: 'Сгибатели бедра', en: 'Hip flexors' } },
+  { id: 'quads', g: 'legs', v: 'f', n: { az: 'Quadriceps', ru: 'Квадрицепс', en: 'Quads' } },
+  { id: 'adductors', g: 'legs', v: 'f', n: { az: 'Adductors', ru: 'Приводящие бедра', en: 'Adductors' } },
+  { id: 'hamstrings', g: 'legs', v: 'b', n: { az: 'Hamstrings', ru: 'Задняя поверхность бедра', en: 'Hamstrings' } },
+  { id: 'calves', g: 'calves', v: 'b', n: { az: 'Calf (gastrocnemius)', ru: 'Икроножная', en: 'Calves (gastrocnemius)' } },
+  { id: 'soleus', g: 'calves', v: 'b', n: { az: 'Soleus', ru: 'Камбаловидная', en: 'Soleus' } },
+  { id: 'tibialis', g: 'calves', v: 'f', n: { az: 'Tibialis anterior', ru: 'Передняя большеберцовая', en: 'Tibialis anterior' } },
+  { id: 'peroneals', g: 'calves', v: 'f', n: { az: 'Peroneals', ru: 'Малоберцовые', en: 'Peroneals (side of the calf)' } }
 ];
 /* one muscle split into regions: the parent's share in a lift = its strongest region; the regions are shown as a split */
 window.MUSCLE_PARENTS = {
-  pecs: { az: 'Döş əzələsi', ru: 'Грудные', en: 'Chest' }, triceps: { az: 'Triseps', ru: 'Трицепс', en: 'Triceps' },
-  abs: { az: 'Press (qarının düz əzələsi)', ru: 'Пресс', en: 'Abs' }, traps: { az: 'Trapesiya', ru: 'Трапеция', en: 'Traps' }
+  pecs: { az: 'Döş əzələsi', ru: 'Грудные', en: 'Chest' }, triceps: { az: 'Triseps (Triceps)', ru: 'Трицепс', en: 'Triceps' },
+  abs: { az: 'Press (Abs)', ru: 'Пресс', en: 'Abs' }, traps: { az: 'Trapesiya (Traps)', ru: 'Трапеция', en: 'Traps' }
 };
 window.MUSCLE_GROUPS = [
-  ['chest', { az: 'Döş', ru: 'Грудь', en: 'Chest' }], ['shoulders', { az: 'Çiyinlər', ru: 'Плечи', en: 'Shoulders' }], ['arms', { az: 'Qollar', ru: 'Руки', en: 'Arms' }],
-  ['forearms', { az: 'Bilək və ön qol', ru: 'Предплечья', en: 'Forearms' }], ['core', { az: 'Qarın', ru: 'Пресс', en: 'Core' }], ['back', { az: 'Kürək', ru: 'Спина', en: 'Back' }],
-  ['glutes', { az: 'Sağrı', ru: 'Ягодицы', en: 'Glutes' }], ['legs', { az: 'Budlar', ru: 'Бёдра', en: 'Thighs' }], ['calves', { az: 'Baldır və qamış', ru: 'Голени', en: 'Lower legs' }]
+  ['chest', { az: 'Döş', ru: 'Грудь', en: 'Chest' }], ['shoulders', { az: 'Çiyinlər', ru: 'Плечи', en: 'Shoulders' }], ['arms', { az: 'Qollar (Arms)', ru: 'Руки', en: 'Arms' }],
+  ['forearms', { az: 'Bilək və ön qol (Forearms)', ru: 'Предплечья', en: 'Forearms' }], ['core', { az: 'Qarın (Core)', ru: 'Пресс', en: 'Core' }], ['back', { az: 'Kürək (Back)', ru: 'Спина', en: 'Back' }],
+  ['glutes', { az: 'Qlut', ru: 'Ягодицы', en: 'Glutes' }], ['legs', { az: 'Budlar (Thighs)', ru: 'Бёдра', en: 'Thighs' }], ['calves', { az: 'Calf & shin', ru: 'Голени', en: 'Lower legs' }]
 ];
 /* weekly volume is counted per training muscle group (how the studies count it): a set counts 1 for a group when the
    group is a prime mover (≥70), 0.5 when it helps (35–69), 0 below — the "fractional" method of Pelland et al. */
@@ -63,8 +63,8 @@ window.VOL_GROUPS = [
   { id: 'triceps', m: ['triceps_long', 'triceps_lat', 'triceps_med'], n: { az: 'Triseps', ru: 'Трицепс', en: 'Triceps' } },
   { id: 'quads', m: ['quads'], n: { az: 'Kvadriseps', ru: 'Квадрицепс', en: 'Quads' } },
   { id: 'hamstrings', m: ['hamstrings'], n: { az: 'Arxa bud', ru: 'Бицепс бедра', en: 'Hamstrings' } },
-  { id: 'glutes', m: ['glutes', 'glute_med'], n: { az: 'Sağrı', ru: 'Ягодицы', en: 'Glutes' } },
-  { id: 'calves', m: ['calves', 'soleus'], n: { az: 'Baldır', ru: 'Икры', en: 'Calves' } },
+  { id: 'glutes', m: ['glutes', 'glute_med'], n: { az: 'Qlut', ru: 'Ягодицы', en: 'Glutes' } },
+  { id: 'calves', m: ['calves', 'soleus'], n: { az: 'Calf', ru: 'Икры', en: 'Calves' } },
   { id: 'abs', m: ['abs_up', 'abs_low', 'obliques'], n: { az: 'Qarın', ru: 'Пресс', en: 'Abs' } }
 ];
 (function () {

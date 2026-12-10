@@ -405,16 +405,11 @@ function dayPanel(u, date) {
   const all = items.length && done.length === items.length;
   let vs = '';
   if (all && prevVol && curStim) { const pc = Math.round((curStim - prevVol) / prevVol * 100); vs = `<span class="pill ${pc >= 0 ? 'good' : 'bad'}">${ic(pc >= 0 ? 'arrowUp' : 'arrowDown', 'sm')}${Math.abs(pc)}% ${t('vsLastWorkout')}</span>`; }
-  const hist = (w) => exHistory(u, w.exId, date);
-  const better = done.filter((w) => { const d = progDelta(w, hist(w).slice(-1)[0], lvl); return d && (d.pc > 0 || d.kgD > 0 || d.e1Pc > 0); }).length;
-  const prs = done.filter((w) => { const e1 = bestE1(w), past = hist(w).map(bestE1).filter(Boolean); return e1 && past.length && e1 > Math.max.apply(null, past) + 0.01; }).length;
-  const dv = dayVol(plan.day), mus = VOL_GROUPS.filter((g) => (dv[g.id] || 0) >= 1).sort((a, b) => dv[b.id] - dv[a.id]);
-  const musLine = mus.length ? `<div class="dm-line"><span class="label">${t('ds_muscles')}</span><div class="dm-chips">${mus.map((g) => `<span class="dm-c">${esc(vgName(g.id))} <b class="num">${fmtS(r1(dv[g.id]))}</b></span>`).join('')}</div></div>` : '';
+  const musLine = dayMuscles(u, plan, date, done);
   const summary = `<div class="card wsum${all ? ' all' : ''}">
       <div class="row" style="gap:14px"><div class="ring-big">${ring(items.length ? done.length / items.length : 0, 64)}<b class="num">${done.length}/${items.length}</b></div>
         <div class="grow"><div class="label">${all ? t('workoutDone') : (future ? t('planned') : t('progressDay'))}</div>
           <div style="font-weight:700;margin-top:4px">${all ? t('workoutDoneSub') : future ? t('futureDay') : (done.length ? t('doneOf', { a: done.length, b: items.length }) : t('tapToLog'))}</div>${vs ? '<div style="margin-top:6px">' + vs + '</div>' : ''}</div>${all ? `<div class="ic-badge">${ic('flame')}</div>` : ''}</div>
-      ${done.length ? `<div class="wstats"><div><b class="num">${nSets}/${planSets}</b><span>${t('ds_sets')}</span></div><div><b class="num">${better}/${done.length}</b><span>${t('ds_better')}</span></div><div><b class="num">${prs}</b><span>${t('ds_prs')}</span></div></div>` : ''}
       ${musLine}
     </div>`;
   const list = items.map((it, j) => {
@@ -426,6 +421,21 @@ function dayPanel(u, date) {
     return `<div class="ex-row${w ? ' done' : ''}" data-act="go" data-to="#/log/${plan.idx}/${j}/${date}"><div class="ex-num">${w ? ic('check', 'sm') : j + 1}</div>${exImg(e)}<div class="grow"><div class="ex-name">${esc(exName(e))}${it.own && it.addK != null ? ` <span class="pill od">${t('ap_mine')}</span>` : ''}</div><div class="small muted">${esc(target)}</div>${it.swapFrom ? `<div class="tiny muted">${ic('swap', 'sm')} ${esc(t('sw_from', { ex: exName(ex(it.swapFrom)) }))}</div>` : ''}${below}</div>${!w ? `<button class="icon-btn sm sw-btn" data-act="daySwap" data-d="${plan.idx}" data-j="${j}" aria-label="${esc(t('sw_title'))}">${ic('swap', 'sm')}</button>` : ''}${it.own && it.addK != null && !w ? `<button class="icon-btn sm" data-act="dayAddDel" data-d="${plan.idx}" data-k="${it.addK}" aria-label="${esc(t('delete'))}">${ic('trash', 'sm')}</button>` : ic('chev')}</div>`;
   }).join('');
   return head + summary + acts + `<div class="card ex-list">${list}</div>` + extraHtml(u, extra, date);
+}
+/* the day's muscles: sets today (done / planned), where the week stands for it (planned vs the recommended range)
+   and when it is trained next (recovery gap) */
+function dayMuscles(u, plan, date, done) {
+  const dv = dayVol(plan.day), dn = {}; done.forEach((w) => addSets(dn, w.exId, (w.sets || []).length));
+  const mus = VOL_GROUPS.filter((g) => (dv[g.id] || 0) >= 1).sort((a, b) => dv[b.id] - dv[a.id]); if (!mus.length) return '';
+  const wv = weekVol(u, weekMon(date)), wd = tArr('wdShort');
+  const rows = mus.map((g) => {
+    const R = volRange(u, g.id), wk = r1(wv.plan[g.id] || 0), st = volStatus(wk, R);
+    let nx = null; for (let i = 1; i <= 7 && !nx; i++) { const d = addDays(date, i), tp = todaysPlan(u, d); if (tp && (dayVol(tp.day)[g.id] || 0) >= 1) nx = { d, n: i }; }
+    const today_ = r1(dv[g.id]), got = r1(dn[g.id] || 0);
+    return `<div class="dm-r"><div class="row between"><b>${esc(vgName(g.id))}</b><span class="num">${done.length ? `<b>${fmtS(Math.min(got, today_))}</b>/` : ''}${fmtS(today_)} ${t('vo_sets')}</span></div>
+      <div class="dm-s"><span class="vo-fq ${st === 'ok' ? 'ok' : 'lo'}">${t('dm_week', { n: fmtS(wk), a: R.min, b: R.max })}</span><span>${nx ? t('dm_next', { d: wd[weekday(nx.d)], n: nx.n }) : t('dm_noNext')}</span></div></div>`;
+  }).join('');
+  return `<div class="dm-line"><span class="label">${t('ds_muscles')}</span><div class="dm-rows">${rows}</div></div>`;
 }
 /* the student's own exercises on this day: logged next to the coach's plan, never counted in the plan's % */
 function extraHtml(u, list, date) {

@@ -1404,3 +1404,17 @@ html:not([data-theme="dark"]) .card.wsum.all { background: linear-gradient(135de
 .wsum.all .dm-c { background: rgba(255, 255, 255, .16); color: #fff; }
 .wsum.all .dm-line .label { color: rgba(255, 255, 255, .8); }
 .wsum.all .pill.good { color: #fff; background: rgba(255, 255, 255, .18); }
+/* 2026-12-11b */
+.vo-missN { display: flex; gap: 10px; margin-top: 12px; padding: 12px 14px; border-radius: 14px; background: #fff4e0; border: 1.5px solid #f0c46a; color: #6b4a07; font-size: 13.5px; }
+.vo-missN .dm-c { border: 0; background: #fff; color: #6b4a07; font: inherit; font-size: 13px; font-weight: 650; display: inline-flex; align-items: center; gap: 4px; cursor: pointer; box-shadow: 0 1px 2px rgba(0, 0, 0, .06); }
+.dm-rows { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+.dm-r { padding: 8px 10px; border-radius: 12px; background: rgba(42, 132, 82, .06); font-size: 14px; }
+.dm-s { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-top: 4px; font-size: 12px; color: var(--muted); }
+.wsum.all .dm-r { background: rgba(255, 255, 255, .14); }
+.wsum.all .dm-s { color: rgba(255, 255, 255, .85); }
+.wsum.all .vo-fq.ok, .wsum.all .vo-fq.lo { background: rgba(255, 255, 255, .2); color: #fff; }
+.b3d-info { position: absolute; left: 10px; bottom: 10px; z-index: 3; width: 28px; height: 28px; border-radius: 50%; border: 0; background: rgba(255, 255, 255, .8); color: var(--muted); display: grid; place-items: center; cursor: pointer; padding: 0; }
+.b3d-cred { display: none; position: absolute; left: 10px; right: 10px; bottom: 44px; z-index: 3; padding: 8px 10px; border-radius: 10px; background: rgba(255, 255, 255, .95); font-size: 11px; line-height: 1.4; color: var(--muted); box-shadow: 0 4px 14px rgba(0, 0, 0, .12); }
+.cred-on .b3d-cred { display: block; }
+.at-stage, .hm-stage { position: relative; }
+.b3d-info { bottom: auto; top: 58px; } .b3d-cred { bottom: auto; top: 92px; }

@@ -48,12 +48,11 @@ function atlasBody() {
       <div id="at-slot" class="at-slot"></div>
       <div class="b3d-ctl">${[['front', 'at_front'], ['back', 'at_back'], ['left', 'at_side']].map(([v, k]) => `<button class="chip" data-act="atView" data-v="${v}">${t(k)}</button>`).join('')}<button class="chip" data-act="atView" data-v="reset" aria-label="${esc(t('at_reset'))}">${ic('refresh', 'sm')}</button></div>
       <div class="b3d-zoom"><button class="icon-btn" data-act="atZoom" data-v="0.7" aria-label="+">${ic('plus', 'sm')}</button><button class="icon-btn" data-act="atZoom" data-v="1.4" aria-label="−">${ic('minus', 'sm')}</button></div>
-      <div id="at-tag" class="at-tag">${atTag()}</div>
+      <div id="at-tag" class="at-tag">${atTag()}</div>${credBtn()}
     </div>
     <p class="tiny muted at-hint">${t('at_hint')}</p></div>
     <div class="at-side"><div id="at-groups">${atGroups()}</div>
-    <div id="at-panel">${atPanel()}</div>
-    <p class="tiny muted at-credit">${t('at_credit')}</p></div>`;
+    <div id="at-panel">${atPanel()}</div></div>`;
 }
 function atTag() {
   const s = UI.at; if (!s || (!s.sel && !s.part)) return `<span class="at-tag-in idle">${ic('body', 'sm')} ${t('at_pickT')}</span>`;
@@ -72,7 +71,6 @@ function atPanel() {
   const list = exForMuscle(s.sel), m = MUS_BY[s.sel], shown = s.all ? list : list.slice(0, 12);
   return `<div class="card at-card">
     <div class="at-h"><div class="grow"><div class="label">${esc(grpName(m.g))}</div><h2>${esc(musName(s.sel))}</h2>${m.p ? `<div class="tiny muted">${esc(musName(m.p))}</div>` : ''}${s.part ? `<div class="tiny muted">${esc(partName(s.part))}</div>` : ''}</div><button class="icon-btn" data-act="atSel" data-v="" aria-label="${esc(t('close'))}">${ic('x', 'sm')}</button></div>
-    <p class="tiny muted at-note">${t('at_listNote')}</p>
     <div class="at-list">${shown.map((r, i) => exRow(r.e, r.p, t(roleOf(r)), i + 1)).join('')}</div>
     ${list.length > 12 ? `<button class="btn sm ghost block" style="margin-top:10px" data-act="atMore">${s.all ? t('at_less') : t('at_all', { n: list.length })}</button>` : ''}
   </div>`;
@@ -124,14 +122,12 @@ A.exInfo = (el) => {
     <div class="hm-stage"><div id="hm-slot" class="at-slot"></div>
       <div class="b3d-ctl">${[['front', 'at_front'], ['back', 'at_back'], ['left', 'at_side']].map(([v, k]) => `<button class="chip" data-act="hmView" data-v="${v}">${t(k)}</button>`).join('')}</div>
       <div class="b3d-zoom"><button class="icon-btn" data-act="hmZoom" data-v="0.7" aria-label="+">${ic('plus', 'sm')}</button><button class="icon-btn" data-act="hmZoom" data-v="1.4" aria-label="−">${ic('minus', 'sm')}</button></div>
-      <div id="hm-tag" class="at-tag"></div>
+      <div id="hm-tag" class="at-tag"></div>${credBtn()}
     </div>
     <div class="hm-leg"><span><i class="hi"></i>${t('hm_hi')}</span><span><i class="mid"></i>${t('hm_mid')}</span><span><i class="lo"></i>${t('hm_lo')}</span></div>
     <div class="label" style="margin:14px 0 6px">${t('hm_title')}</div>
     ${list.length ? `<div class="hm-list">${list.map((m) => `<div class="hm-row tap" data-act="hmSel" data-v="${m.id}"><span class="hm-dot ${heatK(m.p)}"></span><span class="grow">${esc(musName(m.id))}${m.subs && m.subs.length > 1 ? `<span class="hm-split">${esc(splitTxt(m))}</span>` : ''}</span><span class="at-pct ${heatK(m.p)}"><b class="num">${m.p}%</b><span><i style="width:${m.p}%"></i></span></span></div>`).join('')}</div>` : `<p class="small muted">${t('hm_none')}</p>`}
-    <p class="tiny muted" style="margin:8px 0 0">${t('hm_note')}</p>
     <div class="row" style="gap:8px;margin-top:14px;flex-wrap:wrap"><button class="btn sm" data-act="addToProg" data-id="${e.id}">${ic('plus', 'sm')} ${t('ap_btn')}</button>${top ? `<button class="btn sm ghost" data-act="hmAtlas" data-v="${top.id}">${ic('body', 'sm')} ${t('hm_atlas')}</button>` : ''}</div>
-    <p class="tiny muted at-credit">${t('at_credit')}</p>
   </div>`, { wide: true, onClose: () => { if (HM) { HM.destroy(); HM = null; } } });
   const slot = sh.querySelector('#hm-slot'), heat = MUSCLE_ACT[e.id] || {};
   const box = document.createElement('div'); box.className = 'at-3d'; slot.appendChild(box);
@@ -242,3 +238,6 @@ function atMusList(g) {
     return `<div class="at-mr${on ? ' on' : ''}"><button class="at-mn" data-act="atSel" data-v="${r.id}">${esc(musName(r.id))}</button>${r.subs.length ? `<div class="at-rg"><button class="${s.sel === r.id ? 'on' : ''}" data-act="atSel" data-v="${r.id}">${t('all')}</button>${r.subs.map((id) => `<button class="${s.sel === id ? 'on' : ''}" data-act="atSel" data-v="${id}">${esc(t(REG_K[id]))}</button>`).join('')}</div>` : ''}</div>`;
   }).join('')}</div>`;
 }
+/* 3D model licence (CC BY 4.0 needs the credit): a small ⓘ on the stage, the text only when tapped */
+function credBtn() { return `<button class="b3d-info" data-act="credT" aria-label="Info">${ic('info', 'sm')}</button><div class="b3d-cred">${esc(t('at_credit'))}</div>`; }
+A.credT = (el) => { const p = el.parentElement; if (p) p.classList.toggle('cred-on'); };

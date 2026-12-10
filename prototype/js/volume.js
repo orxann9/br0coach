@@ -143,10 +143,11 @@ function volRows(u, w, withDone) {
     const chip = pl ? `<span class="vo-fq ${fq >= MIN_FREQ ? 'ok' : 'lo'}" title="${esc(t('vo_fqT'))}">${fq}×</span>` : '';
     return `<div class="vo-row ${st}"><div class="row between vo-l1"><span class="row" style="gap:6px"><b>${esc(vgName(g.id))}</b>${chip}</span><span class="num">${dn != null ? `<b>${fmtS(dn)}</b> / ` : ''}${fmtS(pl)} ${t('vo_sets')}</span></div>
       <div class="vo-bar"><span class="vo-ok" style="left:${W(R.min)}%;width:${(W(R.max) - W(R.min)).toFixed(1)}%"></span><i class="pl" style="width:${W(pl)}%"></i>${dn != null ? `<i class="dn" style="width:${W(Math.min(dn, pl || dn))}%"></i>` : ''}</div>
-      <div class="row between vo-l2"><span class="vo-st">${t('vo_st_' + st, { min: R.min, max: R.max })}${R.custom ? ' · ' + t('vo_custom') : ''}</span>${prog}</div></div>`;
+      <div class="row between vo-l2"><span class="vo-st">${adm ? t('vo_st_' + st, { min: R.min, max: R.max }) + (R.custom ? ' · ' + t('vo_custom') : '') : t('vo_s_' + st) + ' · ' + R.min + '–' + R.max}</span>${prog}</div></div>`;
   }).join('');
-  const missing = VOL_GROUPS.filter((g) => !plan[g.id] && !(done && done[g.id])).map((g) => vgName(g.id));
-  return head + (rows || `<p class="small muted">${t('vo_empty')}</p>`) + (missing.length && rows ? `<p class="tiny muted vo-miss">${t('vo_missing', { list: missing.join(', ') })}</p>` : '');
+  const missing = VOL_GROUPS.filter((g) => !plan[g.id] && !(done && done[g.id]));
+  const miss = missing.length && rows ? `<div class="vo-missN">${ic('info', 'sm')}<div class="grow"><b>${t('vo_missT')}</b><div class="dm-chips">${missing.map((g) => `<button class="dm-c tap" data-act="voAdd" data-g="${g.id}">${esc(vgName(g.id))} ${ic('plus', 'sm')}</button>`).join('')}</div><div class="tiny" style="margin-top:6px">${t('vo_missS')}</div></div></div>` : '';
+  return head + (rows || `<p class="small muted">${t('vo_empty')}</p>`) + miss;
 }
 /* frequency + per-session advice: every group ≥ 2 sessions a week, each session about half the weekly range */
 function volWarn(u, w) {
@@ -164,15 +165,17 @@ function volCard(u, ws) {
   if (!Object.keys(w.plan).length && !Object.keys(w.done).length) return '';
   const open = UI.volOpen !== false;
   return `<div class="card vo-card"><div class="row between vo-h tap" data-act="volToggle"><div><div class="label">${t('vo_label')}</div><h3 class="serif" style="margin-top:2px">${t('vo_title')}</h3></div><div class="row" style="gap:6px">${ic(open ? 'chevUp' : 'chevDown', 'sm')}</div></div>
-    ${open ? volRows(u, w, true) + volWarn(u, w) : ''}</div>`;
+    ${open ? volRows(u, w, true) : ''}</div>`;
 }
+/* missing muscle → the atlas on that muscle: its exercises, each with "add to program" */
+A.voAdd = (el) => { const g = VOL_GROUPS.find((x) => x.id === el.dataset.g); if (!g) return; const m = g.m[0]; UI.at = Object.assign(UI.at || {}, { sel: m, grp: null, part: null, all: false, focusReq: m }); go('#/atlas'); };
 A.volToggle = () => { UI.volOpen = UI.volOpen === false; render(); };
 /* editors: the program's normal week */
 function volSummary(p, u) {
   const w = progWeekVol(p);
   if (!Object.keys(w.plan).length) return '';
   return `<div class="card vo-card"><div class="row between"><div><div class="label">${t('vo_label')}</div><h3 class="serif" style="margin-top:2px">${t('vo_titleProg')}</h3></div>${S.session && S.session.admin ? `<button class="icon-btn sm" data-act="volInfo" aria-label="${esc(t('vo_how'))}">${ic('info', 'sm')}</button>` : ''}</div>
-    ${w.scheduled ? '' : `<p class="tiny muted">${t('vo_noSched')}</p>`}${volRows(u, w, false)}${volWarn(u, w)}</div>`;
+    ${w.scheduled ? '' : `<p class="tiny muted">${t('vo_noSched')}</p>`}${volRows(u, w, false)}${S.session && S.session.admin ? volWarn(u, w) : ''}</div>`;
 }
 A.volInfo = () => {
   const u = curUser() || me(), e = expOf(u);

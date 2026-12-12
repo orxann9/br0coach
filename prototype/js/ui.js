@@ -53,7 +53,8 @@ const ICONS = {
   stop: '<rect x="6.5" y="6.5" width="11" height="11" rx="2.5" fill="currentColor" stroke="none"/>',
   eyeView: '<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="3"/>'
 };
-function logoMark(size) { return '<span class="mark" style="width:' + size + 'px;height:' + size + 'px"><img class="mk-l" src="assets/mark-forest.svg" alt="br0coach"><img class="mk-d" src="assets/mark-ivory.svg" alt="br0coach"></span>'; }
+/* brand mark: the brocoach app icon (moss rounded square, bone barbell crossed with a volt fork), same in both themes */
+function logoMark(size) { return '<span class="mark" style="width:' + size + 'px;height:' + size + 'px"><img src="assets/brocoach-mark.svg?v=2" alt="brocoach"></span>'; }
 function ic(name, cls) { return '<svg class="i ' + (cls || '') + '" viewBox="0 0 24 24" aria-hidden="true">' + (ICONS[name] || '') + '</svg>'; }
 window.PH_EX = '<svg class="i lg" viewBox="0 0 24 24" aria-hidden="true">' + ICONS.dumbbell + '</svg>';
 function exImg(e, cls) {

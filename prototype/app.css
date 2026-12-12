@@ -1449,3 +1449,6 @@ body.srt-on, body.srt-on * { user-select: none !important; -webkit-user-select: 
 .pd-bar s { position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; background: #1d2b24; border-radius: 2px; opacity: .55; }
 .pd-s { margin-top: 5px; }
 .ex-row .pd { max-width: 260px; }
+
+/* invite link card (coach home) */
+.inv-url { display: flex; align-items: center; gap: 8px; padding: 11px 14px; border-radius: 12px; background: rgba(47, 93, 71, .08); border: 1.5px dashed rgba(47, 93, 71, .35); color: #2F5D47; font-weight: 700; font-size: 15px; cursor: pointer; word-break: break-all; }

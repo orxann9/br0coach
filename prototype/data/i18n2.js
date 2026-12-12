@@ -492,3 +492,11 @@ Object.assign(I18N.en, { pk_type: 'By type', pk_mus: 'By muscle' });
 Object.assign(I18N.az, { pd_label: 'Keçən dəfəyə görə (çəkili həcm)', pd_beat: 'Keçən dəfəni keçdin 💪', pd_need: 'Keçən dəfəyə çatmaq üçün daha {p}%' });
 Object.assign(I18N.ru, { pd_label: 'К прошлому разу (взвеш. объём)', pd_beat: 'Прошлый раз превзойдён 💪', pd_need: 'До прошлого раза ещё {p}%' });
 Object.assign(I18N.en, { pd_label: 'Vs last time (weighted volume)', pd_beat: 'You beat last time 💪', pd_need: '{p}% more to match last time' });
+
+/* 2026-12-13 — invite link card on the coach's home */
+Object.assign(I18N.az, { inv_title: 'Tələbələr üçün link', inv_sub: 'Kopyala və tələbələrə göndər: qeydiyyatdan keçirlər, sən təsdiqləyirsən.', inv_copyLink: 'Linki kopyala', inv_copyMsg: 'Dəvət mətnini kopyala', inv_share: 'Paylaş',
+  inv_msg: 'Salam! brocoach tətbiqinə qoşul: {url}\n"Qeydiyyat"dan keç, təsdiqləyəndən sonra məşq və qida proqramın görünəcək. Rahat istifadə üçün səhifəni telefonun ana ekranına əlavə et.' });
+Object.assign(I18N.ru, { inv_title: 'Ссылка для учеников', inv_sub: 'Скопируйте и отправьте ученикам: они регистрируются, вы подтверждаете.', inv_copyLink: 'Скопировать ссылку', inv_copyMsg: 'Скопировать приглашение', inv_share: 'Поделиться',
+  inv_msg: 'Привет! Подключайся к brocoach: {url}\nПройди «Регистрацию» — после подтверждения откроются тренировки и питание. Добавь страницу на экран «Домой» для удобства.' });
+Object.assign(I18N.en, { inv_title: 'Link for students', inv_sub: 'Copy it and send it to students: they sign up, you approve.', inv_copyLink: 'Copy link', inv_copyMsg: 'Copy invite text', inv_share: 'Share',
+  inv_msg: 'Hi! Join brocoach: {url}\nSign up under "Register"; once I approve you, your training and nutrition plan will appear. Add the page to your Home Screen for easy access.' });

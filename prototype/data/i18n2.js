@@ -487,3 +487,8 @@ Object.assign(I18N.en, { vo_s_none: '—', vo_s_low: 'Low', vo_s_ok: 'On target'
 Object.assign(I18N.az, { pk_type: 'Növə görə', pk_mus: 'Əzələ bölgəsinə görə' });
 Object.assign(I18N.ru, { pk_type: 'По типу', pk_mus: 'По мышцам' });
 Object.assign(I18N.en, { pk_type: 'By type', pk_mus: 'By muscle' });
+
+/* 2026-12-12b — progress bar vs last session */
+Object.assign(I18N.az, { pd_label: 'Keçən dəfəyə görə (çəkili həcm)', pd_beat: 'Keçən dəfəni keçdin 💪', pd_need: 'Keçən dəfəyə çatmaq üçün daha {p}%' });
+Object.assign(I18N.ru, { pd_label: 'К прошлому разу (взвеш. объём)', pd_beat: 'Прошлый раз превзойдён 💪', pd_need: 'До прошлого раза ещё {p}%' });
+Object.assign(I18N.en, { pd_label: 'Vs last time (weighted volume)', pd_beat: 'You beat last time 💪', pd_need: '{p}% more to match last time' });

@@ -416,7 +416,7 @@ function dayPanel(u, date) {
     const e = ex(it.exId), w = logs[j], rec = recommend(u, it.exId, it, date);
     const prev = exHistory(u, it.exId, date).slice(-1)[0];
     const target = it.sets + ' × ' + it.repMin + '–' + it.repMax + (rec.kg ? ' · ' + fmtS(rec.kg) + ' ' + t('kg') : (rec.bodyweight ? ' · ' + t('bodyweight') : ''));
-    const below = w ? `<div class="set-chips">${setChips(w)}</div>${deltaPill(w, prev) ? '<div style="margin-top:6px">' + deltaPill(w, prev) + '</div>' : ''}`
+    const below = w ? `<div class="set-chips">${setChips(w)}</div>${pdBar(w, prev)}${deltaPill(w, prev) ? '<div style="margin-top:6px">' + deltaPill(w, prev) + '</div>' : ''}`
       : `<div class="tiny faint" style="margin-top:3px">${esc(prev ? lastText(prev) : t('lastNone'))}</div>`;
     return `<div class="ex-row srt-it${w ? ' done' : ''}" data-k="${j}" data-act="go" data-to="#/log/${plan.idx}/${j}/${date}">${srtH()}<div class="ex-num">${w ? ic('check', 'sm') : pos + 1}</div>${exImg(e)}<div class="grow"><div class="ex-name">${esc(exName(e))}${it.own && it.addK != null ? ` <span class="pill od">${t('ap_mine')}</span>` : ''}</div><div class="small muted">${esc(target)}</div>${it.swapFrom ? `<div class="tiny muted">${ic('swap', 'sm')} ${esc(t('sw_from', { ex: exName(ex(it.swapFrom)) }))}</div>` : ''}${below}</div>${!w ? `<button class="icon-btn sm sw-btn" data-act="daySwap" data-d="${plan.idx}" data-j="${j}" aria-label="${esc(t('sw_title'))}">${ic('swap', 'sm')}</button>` : ''}${it.own && it.addK != null && !w ? `<button class="icon-btn sm" data-act="dayAddDel" data-d="${plan.idx}" data-k="${it.addK}" aria-label="${esc(t('delete'))}">${ic('trash', 'sm')}</button>` : ic('chev')}</div>`;
   }).join('');
@@ -572,7 +572,7 @@ function logScreen(u, e, L, o) {
     ${u.exNotes && u.exNotes[L.exId] ? `<div class="exnote tap" data-act="exNote">${ic('edit', 'sm')} ${esc(u.exNotes[L.exId])}</div>` : ''}
     <div class="row between" style="margin:14px 2px 12px;gap:8px;flex-wrap:wrap"><span class="label">${esc(o.presc)}</span><span class="row" style="gap:6px">${!isToday ? '<span class="pill">' + ic('calendar', 'sm') + esc(fmtDate(L.date, { short: true })) + '</span>' : ''}${L.existing ? '<span class="pill good">' + t(isToday ? 'savedToday' : 'saved') + '</span>' : ''}</span></div>
     ${o.rec ? `<div class="reco" style="margin-bottom:14px"><div class="l1">${esc(recoText(o.rec))}</div><div class="l2">${esc(last ? t('lastTime') + ' · ' + fmtDate(last.date, { short: true }) : t('lastNone'))}</div>${lastChips ? lastChips.replace('set-chips', 'set-chips inv') : ''}<div class="l2" style="margin-top:6px">${esc(t('why_' + o.rec.reason, { min: o.rec.repMin, max: o.rec.repMax }))}</div></div>` : (!cardio ? `<div class="card solid" style="padding:12px 14px"><div class="small">${esc(last ? t('lastTime') + ' · ' + fmtDate(last.date, { short: true }) : t('lastNone'))}</div>${lastChips}</div>` : '')}
-    <div class="card">${table}</div>
+    <div class="card">${table}${!cardio && last ? pdBar({ sets: L.sets.filter((s) => s.done).map((s) => ({ kg: num(s.kg) || 0, reps: num(s.reps) || 0 })) }, last, true) : ''}</div>
     <div class="card">
       <div class="label" style="margin-bottom:10px">${t('howFelt')}</div>
       ${seg('logFeel', L.feel, [['easy', t('easy')], ['normal', t('normal')], ['hard', t('hard')]])}

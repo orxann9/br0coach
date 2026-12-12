@@ -215,6 +215,15 @@ function progDelta(w, prev, lvl) {
   return { pc: Math.round((a - b) / b * 100), kgD: ta && tb ? Number(ta.kg) - Number(tb.kg) : 0, e1Pc: e1a && e1b ? Math.round((e1a - e1b) / e1b * 100) : 0,
     repD: ta && tb && Number(ta.kg) === Number(tb.kg) ? Number(ta.reps) - Number(tb.reps) : 0, setD: setsOf(w).length - setsOf(prev).length };
 }
+/* session vs last session as a bar: weighted volume (each next set counts less — SET_R by experience),
+   the tick = last time; the fill passes it when this session did more. Live in the log screen, done rows in the day list. */
+function pdBar(w, prev, live) {
+  const u = curUser() || me(), lvl = expOf(u), b = prev ? stimVol(prev, lvl) : 0; if (!b) return '';
+  const a = stimVol(w, lvl), r = a / b, pc = Math.round((r - 1) * 100), M = 1.5, fill = Math.min(r, M) / M * 100;
+  const st = !a ? '' : pc >= 0 ? 'up' : 'dn';
+  return `<div class="pd ${st}"><div class="row between pd-h"><span>${t('pd_label')}</span><b class="num">${!a ? '—' : (pc > 0 ? '+' : pc < 0 ? '−' : '') + Math.abs(pc) + '%'}</b></div>
+    <div class="pd-bar"><i style="width:${fill.toFixed(1)}%"></i><s style="left:${(100 / M).toFixed(1)}%"></s></div>${live ? `<div class="tiny muted pd-s">${t(a >= b ? 'pd_beat' : 'pd_need', { p: Math.max(0, Math.round((1 - r) * 100)) })}</div>` : ''}</div>`;
+}
 function deltaPill(w, prev) {
   const u = curUser() || me(), d = progDelta(w, prev, expOf(u)); if (!d) return '';
   const plus = d.kgD > 0 ? t('pr_kg', { kg: fmtS(d.kgD, 2) }) : d.e1Pc > 0 ? t('pr_e1', { p: d.e1Pc }) : d.repD > 0 ? t('pr_reps', { n: d.repD }) : '';

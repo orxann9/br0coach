@@ -1418,3 +1418,22 @@ html:not([data-theme="dark"]) .card.wsum.all { background: linear-gradient(135de
 .cred-on .b3d-cred { display: block; }
 .at-stage, .hm-stage { position: relative; }
 .b3d-info { bottom: auto; top: 58px; } .b3d-cred { bottom: auto; top: 92px; }
+
+/* drag-to-reorder */
+.srt-h { flex: none; width: 24px; height: 36px; margin-left: -4px; display: grid; place-items: center; color: var(--faint, #9aa3a0); cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
+.srt-h svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; }
+.srt-drag { position: relative; z-index: 20; background: #fff; border-radius: 14px; box-shadow: 0 10px 28px rgba(0, 0, 0, .16); }
+.srt-drag .srt-h { cursor: grabbing; color: var(--good, #2a8452); }
+body.srt-on, body.srt-on * { user-select: none !important; -webkit-user-select: none !important; cursor: grabbing; }
+.ex-row.srt-it { gap: 8px; }
+.adm-it { display: flex; gap: 4px; align-items: flex-start; }
+.adm-it > .srt-h { margin-top: 1px; height: 38px; }
+.prog-headrow { padding-left: 24px; }
+/* exercise picker */
+.pk-seg { margin-bottom: 10px; }
+.pk-row { margin: 0 -18px 6px; padding: 0 18px 2px; }
+.pk-div { flex: none; width: 1px; align-self: stretch; margin: 4px 4px; background: var(--line); }
+.pk-p { flex: none; font-size: 12px; font-weight: 700; padding: 3px 8px; border-radius: 999px; margin-right: 4px; }
+.pk-p.hi { background: rgba(214, 64, 52, .12); color: #b8322a; }
+.pk-p.mid { background: rgba(232, 150, 40, .14); color: #9a5c08; }
+.pk-p.lo { background: rgba(42, 132, 82, .12); color: #2a8452; }

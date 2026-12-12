@@ -241,3 +241,44 @@ function atMusList(g) {
 /* 3D model licence (CC BY 4.0 needs the credit): a small ⓘ on the stage, the text only when tapped */
 function credBtn() { return `<button class="b3d-info" data-act="credT" aria-label="Info">${ic('info', 'sm')}</button><div class="b3d-cred">${esc(t('at_credit'))}</div>`; }
 A.credT = (el) => { const p = el.parentElement; if (p) p.classList.toggle('cred-on'); };
+
+/* exercise picker, shared by the coach's program editor, the student's own program and the catalog:
+   one header, two tabs — "by type" (category and equipment chips in one row) and "by muscle" (group → muscle,
+   the list ranked by how much each lift works it, with the %) */
+const PK = {};
+function pkInit(ns, row, top) { PK[ns] = { st: { q: '', m: 'type', c: 'all', e: 'all', g: 'chest', mu: '' }, row, top }; return pkHead(ns); }
+function pkHead(ns) {
+  const s = PK[ns].st;
+  return `<div class="input-wrap" style="margin-bottom:10px"><input class="input" id="${ns}-q" data-in="pkQ" data-ns="${ns}" placeholder="${esc(t('searchEx'))}" autocomplete="off"><span class="suffix-btn">${ic('search')}</span></div>
+    <div class="seg pk-seg">${['type', 'mus'].map((m) => `<button type="button" class="${s.m === m ? 'on' : ''}" data-act="pkMode" data-ns="${ns}" data-v="${m}">${t('pk_' + m)}</button>`).join('')}</div>
+    <div id="${ns}-f" class="pk-f">${pkFilters(ns)}</div><div id="${ns}-list">${pkListHtml(ns)}</div>`;
+}
+const pkChip = (ns, act, v, on, label) => `<button class="chip${on ? ' on' : ''}" data-act="${act}" data-ns="${ns}" data-v="${v}">${esc(label)}</button>`;
+function pkFilters(ns) {
+  const s = PK[ns].st, row = (h) => `<div class="chips scroll pk-row">${h}</div>`;
+  if (s.m === 'type') return row(['all', 'strength', 'bodyweight', 'time', 'cardio'].map((c) => pkChip(ns, 'pkCat', c, s.c === c, t('cat_' + c))).join('')
+    + '<span class="pk-div"></span>' + EQ_ORDER.filter((q) => EXERCISES.some((e) => (e.eq || 'none') === q)).map((q) => pkChip(ns, 'pkEq', q, s.e === q, t('eq_' + q))).join(''));
+  return row(MUSCLE_GROUPS.map(([g]) => pkChip(ns, 'pkGrp', g, s.g === g, grpName(g))).join(''))
+    + row(pkChip(ns, 'pkMus', '', !s.mu, t('all')) + MUSCLES.filter((m) => m.g === s.g).map((m) => pkChip(ns, 'pkMus', m.id, s.mu === m.id, musName(m.id))).join(''));
+}
+function pkItems(ns) {
+  const s = PK[ns].st;
+  if (s.m === 'type') return searchEx(s.q, s.c).filter((e) => s.e === 'all' || (e.eq || 'none') === s.e).sort((a, b) => exName(a).localeCompare(exName(b))).map((e) => ({ e, p: null }));
+  const ids = s.mu ? [s.mu] : MUSCLES.filter((m) => m.g === s.g).map((m) => m.id);
+  return searchEx(s.q, 'all').map((e) => { const a = MUSCLE_ACT[e.id] || {}; return { e, p: Math.max(0, ...ids.map((id) => actOf(a, id))) }; })
+    .filter((r) => r.p >= 30).sort((a, b) => b.p - a.p || exName(a.e).localeCompare(exName(b.e)));
+}
+function pkListHtml(ns) {
+  const P = PK[ns], s = P.st, list = pkItems(ns);
+  const top = P.top && s.m === 'type' && !s.q && s.c === 'all' && s.e === 'all' ? P.top() : '';
+  return list.length ? top + list.map((r) => P.row(r.e, r.p)).join('') : `<div class="empty small">${t('nothingFound')}</div>`;
+}
+const pkPct = (p) => (p == null ? '' : `<span class="pk-p ${heatK(p)}">${p}%</span>`);
+const pkList = (ns) => { const l = $('#' + ns + '-list'); if (l) l.innerHTML = pkListHtml(ns); };
+const pkOn = (el) => el.parentElement.querySelectorAll('[data-act="' + el.dataset.act + '"]').forEach((c) => c.classList.toggle('on', c === el));
+IN.pkQ = (el) => { PK[el.dataset.ns].st.q = el.value; pkList(el.dataset.ns); };
+A.pkMode = (el) => { const ns = el.dataset.ns; PK[ns].st.m = el.dataset.v; pkOn(el); $('#' + ns + '-f').innerHTML = pkFilters(ns); pkList(ns); };
+A.pkCat = (el) => { PK[el.dataset.ns].st.c = el.dataset.v; pkOn(el); pkList(el.dataset.ns); };
+A.pkEq = (el) => { const s = PK[el.dataset.ns].st; s.e = s.e === el.dataset.v ? 'all' : el.dataset.v; el.parentElement.querySelectorAll('[data-act="pkEq"]').forEach((c) => c.classList.toggle('on', c.dataset.v === s.e)); pkList(el.dataset.ns); };
+A.pkGrp = (el) => { const ns = el.dataset.ns, s = PK[ns].st; s.g = el.dataset.v; s.mu = ''; const x = el.parentElement.scrollLeft; $('#' + ns + '-f').innerHTML = pkFilters(ns); const r = $('#' + ns + '-f .pk-row'); if (r) r.scrollLeft = x; pkList(ns); };
+A.pkMus = (el) => { PK[el.dataset.ns].st.mu = el.dataset.v; pkOn(el); pkList(el.dataset.ns); };

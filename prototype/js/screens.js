@@ -354,9 +354,9 @@ function scrMyProg(u) {
   const p = ownProg(u), student = isStudent(u), cd = coachDays(u);
   const sched = `<div class="card"><h3>${t('weekSchedule')}</h3><p class="tiny muted" style="margin:2px 0 10px">${t('myProgSchedSub')}</p><div class="myprog-week">${tArr('weekdays').map((w, i) => cd[i] ? `<label class="field" style="margin:0"><span>${esc(w)}</span><div class="input coach-slot">${ic('users', 'sm')} ${esc(cd[i].name || t('coachProg'))}</div></label>` : `<label class="field" style="margin:0"><span>${esc(w)}</span><select class="input" data-ch="schedSet" data-i="${i}"><option value="-1">${t('restDay')}</option>${p.days.map((d, j) => `<option value="${j}"${p.schedule[i] === j ? ' selected' : ''}>${esc(dayTitle(d, j))}</option>`).join('')}</select></label>`).join('')}</div></div>`;
   const days = p.days.map((d, i) => `<div class="card myprog-day"><div class="row" style="gap:8px;margin-bottom:10px"><span class="pill dark">${i + 1}</span><input class="input grow" data-ch="dayName" data-d="${i}" value="${esc(d.name || '')}" placeholder="${esc(t('dayN', { n: ordinal(i + 1) }))}"><button class="icon-btn sm" data-act="dupDay" data-d="${i}" aria-label="${esc(t('duplicate'))}">${ic('copy', 'sm')}</button><button class="icon-btn sm" data-act="delDay" data-d="${i}" aria-label="${esc(t('delete'))}">${ic('trash', 'sm')}</button></div>
-      ${d.items.length ? d.items.map((it, j) => { const e = ex(it.exId) || {}; const unit = e.cat === 'cardio' ? t('minShort') : e.cat === 'time' ? t('secShort') : ''; return `<div class="myprog-it">${exImg(e)}<div class="grow" style="min-width:0"><button class="link-plain ex-name" data-act="exPick" data-d="${i}" data-j="${j}">${esc(exName(e))}</button>
+      ${d.items.length ? `<div data-sort="prog" data-d="${i}">` + d.items.map((it, j) => { const e = ex(it.exId) || {}; const unit = e.cat === 'cardio' ? t('minShort') : e.cat === 'time' ? t('secShort') : ''; return `<div class="myprog-it srt-it" data-k="${j}">${srtH()}${exImg(e)}<div class="grow" style="min-width:0"><button class="link-plain ex-name" data-act="exPick" data-d="${i}" data-j="${j}">${esc(exName(e))}</button>
         <div class="myprog-nums"><input class="input" inputmode="numeric" data-ch="itSet" data-d="${i}" data-j="${j}" data-k="sets" value="${it.sets}" aria-label="${esc(t('sets'))}"><span>×</span><input class="input" inputmode="numeric" data-ch="itSet" data-d="${i}" data-j="${j}" data-k="repMin" value="${it.repMin}" aria-label="${esc(t('repMin'))}"><span>–</span><input class="input" inputmode="numeric" data-ch="itSet" data-d="${i}" data-j="${j}" data-k="repMax" value="${it.repMax}" aria-label="${esc(t('repMax'))}">${unit ? '<span class="tiny muted">' + unit + '</span>' : ''}</div></div>
-        <button class="icon-btn sm" data-act="delIt" data-d="${i}" data-j="${j}" aria-label="${esc(t('delete'))}">${ic('x', 'sm')}</button></div>`; }).join('') : `<p class="small muted" style="margin:0 0 8px">${t('myProgNoEx')}</p>`}
+        <button class="icon-btn sm" data-act="delIt" data-d="${i}" data-j="${j}" aria-label="${esc(t('delete'))}">${ic('x', 'sm')}</button></div>`; }).join('') + '</div>' : `<p class="small muted" style="margin:0 0 8px">${t('myProgNoEx')}</p>`}
       <button class="btn sm ghost" data-act="exPick" data-d="${i}" data-j="-1">${ic('plus', 'sm')} ${t('addExercise')}</button></div>`).join('');
   return `<div class="view">
     <div class="subtop"><button class="icon-btn" data-act="go" data-to="#/workout" aria-label="${esc(t('back'))}">${ic('back')}</button><h2 style="font-size:22px;flex:1;margin-left:10px">${t(student ? 'od_title' : 'myProgSet')}</h2></div>
@@ -412,16 +412,32 @@ function dayPanel(u, date) {
           <div style="font-weight:700;margin-top:4px">${all ? t('workoutDoneSub') : future ? t('futureDay') : (done.length ? t('doneOf', { a: done.length, b: items.length }) : t('tapToLog'))}</div>${vs ? '<div style="margin-top:6px">' + vs + '</div>' : ''}</div>${all ? `<div class="ic-badge">${ic('flame')}</div>` : ''}</div>
       ${musLine}
     </div>`;
-  const list = items.map((it, j) => {
+  const list = dayOrder(u, plan).map((j, pos) => { const it = items[j];
     const e = ex(it.exId), w = logs[j], rec = recommend(u, it.exId, it, date);
     const prev = exHistory(u, it.exId, date).slice(-1)[0];
     const target = it.sets + ' × ' + it.repMin + '–' + it.repMax + (rec.kg ? ' · ' + fmtS(rec.kg) + ' ' + t('kg') : (rec.bodyweight ? ' · ' + t('bodyweight') : ''));
     const below = w ? `<div class="set-chips">${setChips(w)}</div>${deltaPill(w, prev) ? '<div style="margin-top:6px">' + deltaPill(w, prev) + '</div>' : ''}`
       : `<div class="tiny faint" style="margin-top:3px">${esc(prev ? lastText(prev) : t('lastNone'))}</div>`;
-    return `<div class="ex-row${w ? ' done' : ''}" data-act="go" data-to="#/log/${plan.idx}/${j}/${date}"><div class="ex-num">${w ? ic('check', 'sm') : j + 1}</div>${exImg(e)}<div class="grow"><div class="ex-name">${esc(exName(e))}${it.own && it.addK != null ? ` <span class="pill od">${t('ap_mine')}</span>` : ''}</div><div class="small muted">${esc(target)}</div>${it.swapFrom ? `<div class="tiny muted">${ic('swap', 'sm')} ${esc(t('sw_from', { ex: exName(ex(it.swapFrom)) }))}</div>` : ''}${below}</div>${!w ? `<button class="icon-btn sm sw-btn" data-act="daySwap" data-d="${plan.idx}" data-j="${j}" aria-label="${esc(t('sw_title'))}">${ic('swap', 'sm')}</button>` : ''}${it.own && it.addK != null && !w ? `<button class="icon-btn sm" data-act="dayAddDel" data-d="${plan.idx}" data-k="${it.addK}" aria-label="${esc(t('delete'))}">${ic('trash', 'sm')}</button>` : ic('chev')}</div>`;
+    return `<div class="ex-row srt-it${w ? ' done' : ''}" data-k="${j}" data-act="go" data-to="#/log/${plan.idx}/${j}/${date}">${srtH()}<div class="ex-num">${w ? ic('check', 'sm') : pos + 1}</div>${exImg(e)}<div class="grow"><div class="ex-name">${esc(exName(e))}${it.own && it.addK != null ? ` <span class="pill od">${t('ap_mine')}</span>` : ''}</div><div class="small muted">${esc(target)}</div>${it.swapFrom ? `<div class="tiny muted">${ic('swap', 'sm')} ${esc(t('sw_from', { ex: exName(ex(it.swapFrom)) }))}</div>` : ''}${below}</div>${!w ? `<button class="icon-btn sm sw-btn" data-act="daySwap" data-d="${plan.idx}" data-j="${j}" aria-label="${esc(t('sw_title'))}">${ic('swap', 'sm')}</button>` : ''}${it.own && it.addK != null && !w ? `<button class="icon-btn sm" data-act="dayAddDel" data-d="${plan.idx}" data-k="${it.addK}" aria-label="${esc(t('delete'))}">${ic('trash', 'sm')}</button>` : ic('chev')}</div>`;
   }).join('');
-  return head + summary + acts + `<div class="card ex-list">${list}</div>` + extraHtml(u, extra, date);
+  return head + summary + acts + `<div class="card ex-list" data-sort="day" data-d="${plan.idx}">${list}</div>` + extraHtml(u, extra, date);
 }
+/* the order a day's exercises are shown in (item indexes). Own days (non-students, a student's own drafts):
+   the items themselves move. The coach's days are the coach's: a student's order is kept in u.dayOrder = { dayIdx: [exId…] } */
+function dayOrder(u, plan) {
+  const items = plan.day.items, idx = items.map((_, j) => j), o = u.dayOrder && u.dayOrder[plan.idx];
+  if (!o || plan.day.own || !isStudent(u)) return idx;
+  const pos = (j) => { const k = o.indexOf(items[j].exId); return k < 0 ? 1e3 + j : k; };
+  return idx.sort((a, b) => pos(a) - pos(b));
+}
+SORT.day = (list, order) => {
+  const u = me(), i = Number(list.dataset.d), p = prog(u), day = p.days[i]; if (!day) return;
+  if (day.own || !isStudent(u)) {
+    const own = ownProg(u), od = own.days[i - (isStudent(u) ? p.ownBase || 0 : 0)]; if (!od) return;
+    od.items = order.map((k) => od.items[k]).filter(Boolean);
+  } else { u.dayOrder = u.dayOrder || {}; u.dayOrder[i] = order.map((k) => day.items[k] && day.items[k].exId).filter(Boolean); }
+  save(); render();
+};
 /* the day's muscles: sets today (done / planned), where the week stands for it (planned vs the recommended range)
    and when it is trained next (recovery gap) */
 function dayMuscles(u, plan, date, done) {
@@ -663,21 +679,11 @@ function progressTab(u) {
 A.progEx = (el) => { UI.progEx = el.dataset.v; render(); };
 
 /* exercise catalog sheet */
-function catalogHtml() {
-  const list = searchEx(UI.cat.q, UI.cat.c).filter((e) => !UI.cat.e || UI.cat.e === 'all' || (e.eq || 'none') === UI.cat.e).sort((a, b) => exName(a).localeCompare(exName(b)));
-  return list.length ? list.map((e) => `<div class="list-item tap" data-act="pickEx" data-id="${e.id}">${exImg(e)}<div class="grow"><div style="font-weight:650">${esc(exName(e))}</div><div class="small muted">${t('eq_' + (e.eq || 'none'))} · ${t('reg_' + e.region)}</div></div><button class="icon-btn cat-3d" data-act="exInfo" data-id="${e.id}" aria-label="${esc(t('at_3d'))}">${ic('body', 'sm')}</button>${ic('plus')}</div>`).join('') : `<div class="empty">${t('nothingFound')}</div>`;
-}
 A.openCatalog = () => {
   UI.cat = { q: '', c: 'all', e: 'all' }; UI.catDate = null;
-  openSheet(`<h2 style="margin-bottom:12px">${t('catalog')}</h2>
-    <div class="input-wrap" style="margin-bottom:10px"><input class="input" id="cat-q" data-in="catSearch" placeholder="${esc(t('searchEx'))}" autocomplete="off"><span class="suffix-btn">${ic('search')}</span></div>
-    <div class="chips scroll" id="cat-chips" style="margin:0 -18px 6px;padding:0 18px 2px">${['all', 'strength', 'bodyweight', 'time', 'cardio'].map((c) => `<button class="chip${c === 'all' ? ' on' : ''}" data-act="catFilter" data-v="${c}">${t('cat_' + c)}</button>`).join('')}</div>
-    <div class="chips scroll" id="cat-eq" style="margin:0 -18px 6px;padding:0 18px 2px">${['all'].concat(EQ_ORDER.filter((q) => EXERCISES.some((e) => (e.eq || 'none') === q))).map((q) => `<button class="chip${q === 'all' ? ' on' : ''}" data-act="catEq" data-v="${q}">${t(q === 'all' ? 'all' : 'eq_' + q)}</button>`).join('')}</div>
-    <div id="cat-list">${catalogHtml()}</div>`);
+  const head = pkInit('cat', (e, p) => `<div class="list-item tap" data-act="pickEx" data-id="${e.id}">${exImg(e)}<div class="grow"><div style="font-weight:650">${esc(exName(e))}</div><div class="small muted">${t('eq_' + (e.eq || 'none'))} · ${t('cat_' + e.cat)}</div></div>${pkPct(p)}<button class="icon-btn cat-3d" data-act="exInfo" data-id="${e.id}" aria-label="${esc(t('at_3d'))}">${ic('body', 'sm')}</button>${ic('plus')}</div>`);
+  openSheet(`<h2 style="margin-bottom:12px">${t('catalog')}</h2>${head}`);
 };
-A.catEq = (el) => { UI.cat.e = el.dataset.v; $$('#cat-eq .chip').forEach((c) => c.classList.toggle('on', c === el)); $('#cat-list').innerHTML = catalogHtml(); };
-IN.catSearch = (el) => { UI.cat.q = el.value; $('#cat-list').innerHTML = catalogHtml(); };
-A.catFilter = (el) => { UI.cat.c = el.dataset.v; $$('#cat-chips .chip').forEach((c) => c.classList.toggle('on', c === el)); $('#cat-list').innerHTML = catalogHtml(); };
 A.pickEx = (el) => { closeSheet(); UI.log = null; const d = UI.catDate && isIsoDate(UI.catDate) ? UI.catDate : today(); UI.catDate = null; go('#/flog/' + el.dataset.id + '/' + d); };
 A.ownExAdd = (el) => { A.openCatalog(); UI.catDate = el.dataset.d; };
 

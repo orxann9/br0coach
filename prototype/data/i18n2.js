@@ -482,3 +482,8 @@ Object.assign(I18N.ru, { vo_s_none: '—', vo_s_low: 'Мало', vo_s_ok: 'Но�
   ds_muscles: 'Мышцы сегодня', dm_week: 'Неделя: {n} подх. · норма {a}–{b}', dm_next: 'Следующая: {d} (через {n} дн.)', dm_noNext: 'На этой неделе больше нет' });
 Object.assign(I18N.en, { vo_s_none: '—', vo_s_low: 'Low', vo_s_ok: 'On target', vo_s_over: 'A bit over', vo_s_much: 'Too much', vo_missT: 'Important: not in your program', vo_missS: 'Tap a muscle and add an exercise to your program.',
   ds_muscles: 'Muscles today', dm_week: 'Week: {n} sets · target {a}–{b}', dm_next: 'Next: {d} (in {n} days)', dm_noNext: 'Not again this week' });
+
+/* 2026-12-12 — exercise picker tabs */
+Object.assign(I18N.az, { pk_type: 'Növə görə', pk_mus: 'Əzələ bölgəsinə görə' });
+Object.assign(I18N.ru, { pk_type: 'По типу', pk_mus: 'По мышцам' });
+Object.assign(I18N.en, { pk_type: 'By type', pk_mus: 'By muscle' });

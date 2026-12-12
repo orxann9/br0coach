@@ -250,3 +250,37 @@ function dobRead(id) {
   return y + '-' + String(m).padStart(2, '0') + '-' + String(d).padStart(2, '0');
 }
 function dobAnswer(iso) { return 'dob' + String(iso).replace(/-/g, ''); }
+
+/* drag to reorder: a list [data-sort="name"] of .srt-it rows, each with a ≡ handle (.srt-h) on the left.
+   The row follows the finger and swaps with its neighbours as it passes their middle; on drop
+   SORT[name](list, order) gets the rows' data-k values in the new order. The handle never opens its row. */
+const SORT = {};
+const srtH = () => '<span class="srt-h" role="button" aria-label="↕"><svg viewBox="0 0 24 24"><path d="M5 7h14M5 12h14M5 17h14"/></svg></span>';
+(function () {
+  let D = null;
+  const sib = (el, k) => { const x = el[k]; return x && x.classList.contains('srt-it') ? x : null; };
+  window.addEventListener('pointerdown', (ev) => {
+    const h = ev.target.closest('.srt-h'), it = h && h.closest('.srt-it'), list = it && it.closest('[data-sort]'); if (!list) return;
+    ev.preventDefault();
+    D = { it, list, y0: ev.clientY, t0: it.offsetTop, id: ev.pointerId, moved: false };
+    try { h.setPointerCapture(ev.pointerId); } catch (e) {}
+    it.classList.add('srt-drag'); document.body.classList.add('srt-on');
+  }, { passive: false });
+  window.addEventListener('pointermove', (ev) => {
+    if (!D || ev.pointerId !== D.id) return; ev.preventDefault();
+    const it = D.it, dy = () => ev.clientY - D.y0 - (it.offsetTop - D.t0);
+    let n;
+    while ((n = sib(it, 'nextElementSibling')) && dy() > n.offsetHeight / 2) { D.list.insertBefore(n, it); D.moved = true; }
+    while ((n = sib(it, 'previousElementSibling')) && -dy() > n.offsetHeight / 2) { D.list.insertBefore(it, n); D.moved = true; }
+    it.style.transform = 'translateY(' + dy() + 'px)';
+  }, { passive: false });
+  const end = (ev) => {
+    if (!D || ev.pointerId !== D.id) return;
+    const { it, list, moved } = D; D = null;
+    it.classList.remove('srt-drag'); it.style.transform = ''; document.body.classList.remove('srt-on');
+    const fn = SORT[list.dataset.sort]; if (!moved || !fn) return;
+    fn(list, Array.from(list.children).filter((c) => c.classList.contains('srt-it')).map((c) => Number(c.dataset.k)));
+  };
+  window.addEventListener('pointerup', end); window.addEventListener('pointercancel', end);
+  window.addEventListener('click', (ev) => { if (ev.target.closest && ev.target.closest('.srt-h')) { ev.stopPropagation(); ev.preventDefault(); } }, true);
+})();

@@ -21,7 +21,7 @@ self.addEventListener('push', (e) => {
   let d = {};
   try { d = e.data ? e.data.json() : {}; } catch (err) { d = { body: e.data ? e.data.text() : '' }; }
   e.waitUntil(Promise.all([
-    self.registration.showNotification(d.title || 'br0coach', { body: d.body || '', icon: 'assets/app-icon-192.png', badge: 'assets/app-icon-192.png', data: { route: d.route || '#/bell' } }),
+    self.registration.showNotification(d.title || 'brocoach', { body: d.body || '', icon: 'assets/app-icon-192.png', badge: 'assets/app-icon-192.png', data: { route: d.route || '#/bell' } }),
     self.navigator && self.navigator.setAppBadge ? self.navigator.setAppBadge().catch(() => {}) : null
   ]));
 });

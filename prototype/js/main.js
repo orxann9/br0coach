@@ -42,8 +42,8 @@ function sysNotify(item) {
     if (!('Notification' in window) || Notification.permission !== 'granted') return;
     const opts = { body: item.text || '', icon: 'assets/app-icon-192.png', badge: 'assets/app-icon-192.png', tag: item.id, data: { route: item.route || '#/bell' } };
     if (navigator.serviceWorker && navigator.serviceWorker.getRegistration) {
-      navigator.serviceWorker.getRegistration().then((r) => { if (r) r.showNotification('br0coach', opts); else new Notification('br0coach', opts); }).catch(() => {});
-    } else new Notification('br0coach', opts);
+      navigator.serviceWorker.getRegistration().then((r) => { if (r) r.showNotification('brocoach', opts); else new Notification('brocoach', opts); }).catch(() => {});
+    } else new Notification('brocoach', opts);
   } catch (e) { /* notifications unavailable */ }
 }
 function checkNotes() {
@@ -116,7 +116,7 @@ let lastRoute = null;
 function render() {
   applyTheme();
   const r = parseHash(), view = $('#view'), app = $('#app'), nav = $('#nav');
-  document.title = 'br0coach';
+  document.title = 'brocoach';
   if (BACKEND && (BE.booting || BE.bootError)) {
     app.classList.remove('wide'); nav.classList.add('hidden'); nav.innerHTML = '';
     view.innerHTML = scrLoading();

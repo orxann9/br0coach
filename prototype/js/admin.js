@@ -508,7 +508,7 @@ A.wtCsv = () => {
   });
   const csv = '﻿' + out.map((l) => l.map(q).join(';')).join('\r\n');
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
-  a.download = 'br0coach_' + u.id + '_workouts_' + today() + '.csv'; document.body.appendChild(a); a.click();
+  a.download = 'brocoach_' + u.id + '_workouts_' + today() + '.csv'; document.body.appendChild(a); a.click();
   setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
 };
 function auLog(u) {
@@ -607,7 +607,7 @@ A.dtCsv = () => {
     .concat(r.meals.map((l) => l.map((x) => { const fd = food(x.fid); return (fd ? foodName(fd) : x.fid) + ' ' + Math.round(x.g) + t('g'); }).join(', '))));
   const csv = '﻿' + [head].concat(lines).map((l) => l.map(q).join(';')).join('\r\n');
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
-  a.download = 'br0coach_' + u.id + '_' + today() + '.csv'; document.body.appendChild(a); a.click();
+  a.download = 'brocoach_' + u.id + '_' + today() + '.csv'; document.body.appendChild(a); a.click();
   setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
 };
 function auDiary(u) {

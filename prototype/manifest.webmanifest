@@ -1,7 +1,7 @@
 {
   "id": "./",
-  "name": "br0coach",
-  "short_name": "br0coach",
+  "name": "brocoach",
+  "short_name": "brocoach",
   "description": "Məşqçi və tələbə: məşq, qidalanma, check-in",
   "lang": "az",
   "start_url": "./index.html",

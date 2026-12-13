@@ -571,3 +571,8 @@ Object.assign(I18N.en, { hb_glasses: 'glasses', hb_hist: 'Last 14 days (tap to e
 Object.assign(I18N.az, { pd_tot: 'ümumi həcm' });
 Object.assign(I18N.ru, { pd_tot: 'общий объём' });
 Object.assign(I18N.en, { pd_tot: 'total volume' });
+
+/* 2026-12-13f — change the day's plan */
+Object.assign(I18N.az, { pp_btn: 'Planı dəyiş', pp_auto: 'Avtomatik (tövsiyə)', pp_autoSub: 'buraxılan məşq varsa, o gəlir', pp_mine: 'Yalnız öz hərəkətlərim', pp_mineSub: 'Bu gün plan göstərilmir, yalnız əlavə etdiklərin' });
+Object.assign(I18N.ru, { pp_btn: 'Сменить план', pp_auto: 'Автоматически (рекомендация)', pp_autoSub: 'если есть пропущенная, придёт она', pp_mine: 'Только мои упражнения', pp_mineSub: 'План на сегодня не показывается, только добавленное' });
+Object.assign(I18N.en, { pp_btn: 'Change plan', pp_auto: 'Automatic (suggested)', pp_autoSub: 'a missed session comes here first', pp_mine: 'Only my own exercises', pp_mineSub: 'No plan today, only what you added' });

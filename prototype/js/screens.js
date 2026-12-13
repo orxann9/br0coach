@@ -379,15 +379,16 @@ function dayPanel(u, date) {
   const changed = u.planOv && u.planOv[date] !== undefined;
   const extra = dayLogs(u, date).filter((w) => !plan || w.dayIdx !== plan.idx);
   const head = `<div class="row between" style="margin:6px 2px 10px;align-items:flex-end"><div><div class="label">${esc(fmtDate(date, { wd: true }))}${date === td ? ' · ' + t('today') : ''}</div><h2 style="margin-top:4px;font-size:22px">${plan ? esc(dayTitle(plan.day, plan.idx)) : t('restDay')}</h2></div><div class="row" style="gap:6px">${plan && plan.day.own && isStudent(u) ? '<span class="pill od">' + t('od_pill') + '</span>' : ''}${changed ? '<span class="pill">' + t('planChanged') + '</span>' : ''}${plan && plan.shifted ? '<span class="pill warn">' + t('wk_moved') + '</span>' : ''}</div></div>`;
-  const acts = changed ? `<div class="day-acts"><button class="btn sm line" data-act="wReset">${t('resetPlan')}</button></div>` : '';
+  const acts = prog(u).days.length ? `<div class="day-acts"><button class="btn sm line" data-act="wPickPlan">${ic('swap', 'sm')} ${t('pp_btn')}</button></div>` : '';
   if (!plan) return (extra.length ? head.replace(t('restDay'), t('wk_extra')) : head.replace('<h2 style="margin-top:4px;font-size:22px">', '<h2 style="margin-top:4px;font-size:18px">'))
-    + (extra.length ? '' : `<div class="card rest-row">${ic('moon', 'sm')}<span class="small muted grow">${t('restDaySub')}</span></div>`) + acts + extraHtml(u, extra, date);
+    + (extra.length ? '' : `<div class="card rest-row">${ic('moon', 'sm')}<span class="small muted grow">${t('restDaySub')}</span></div>`) + acts
+    + (extra.length ? mixList(u, date, null, [], extra, null) : '') + extraHtml(u, [], date);
   const items = plan.day.items;
   const logs = items.map((it) => logFor(u, date, plan.idx, it.exId));
   const done = logs.filter(Boolean);
   const nSets = sum(done.map((w) => (w.sets || []).length)), planSets = sum(items.map((it) => Number(it.sets) || 0));
   const prevD = lastSessionDate(u, plan.idx, date);
-  const lvl = expOf(u), prevVol = prevD ? sum(dayLogs(u, prevD, plan.idx).map((w) => stimVol(w, lvl))) : 0, curStim = sum(done.map((w) => stimVol(w, lvl)));
+  const lvl = expOf(u), prevVol = prevD ? sum(dayLogs(u, prevD, plan.idx).map((w) => totVol(w))) : 0, curStim = sum(done.map((w) => totVol(w)));
   const all = items.length && done.length === items.length;
   let vs = '';
   if (all && prevVol && curStim) { const pc = Math.round((curStim - prevVol) / prevVol * 100); vs = `<span class="pill ${pc >= 0 ? 'good' : 'bad'}">${ic(pc >= 0 ? 'arrowUp' : 'arrowDown', 'sm')}${Math.abs(pc)}% ${t('vsLastWorkout')}</span>`; }
@@ -398,16 +399,39 @@ function dayPanel(u, date) {
           <div style="font-weight:700;margin-top:4px">${all ? t('workoutDoneSub') : future ? t('futureDay') : (done.length ? t('doneOf', { a: done.length, b: items.length }) : t('tapToLog'))}</div>${vs ? '<div style="margin-top:6px">' + vs + '</div>' : ''}</div>${all ? `<div class="ic-badge">${ic('flame')}</div>` : ''}</div>
       ${musLine}
     </div>`;
-  const list = dayOrder(u, plan).map((j, pos) => { const it = items[j];
+  const planRow = (j, pos) => { const it = items[j];
     const e = ex(it.exId), w = logs[j], rec = recommend(u, it.exId, it, date);
     const prev = exHistory(u, it.exId, date).slice(-1)[0];
     const target = it.sets + ' × ' + it.repMin + '–' + it.repMax + (rec.kg ? ' · ' + fmtS(rec.kg) + ' ' + t('kg') : (rec.bodyweight ? ' · ' + t('bodyweight') : ''));
     const below = w ? `<div class="set-chips">${setChips(w)}</div>${progBits(u, w)}`
       : `<div class="tiny faint" style="margin-top:3px">${esc(prev ? lastText(prev) : t('lastNone'))}</div>`;
-    return `<div class="ex-row srt-it${w ? ' done' : ''}" data-k="${j}" data-act="go" data-to="#/log/${plan.idx}/${j}/${date}">${srtH()}<div class="ex-num">${w ? ic('check', 'sm') : pos + 1}</div>${exImg(e)}<div class="grow"><div class="ex-name">${esc(exName(e))}${it.own && it.addK != null ? ` <span class="pill od">${t('ap_mine')}</span>` : ''}</div><div class="small muted">${esc(target)}</div>${it.swapFrom ? `<div class="tiny muted">${ic('swap', 'sm')} ${esc(t('sw_from', { ex: exName(ex(it.swapFrom)) }))}</div>` : ''}${below}</div>${!w ? `<button class="icon-btn sm sw-btn" data-act="daySwap" data-d="${plan.idx}" data-j="${j}" aria-label="${esc(t('sw_title'))}">${ic('swap', 'sm')}</button>` : ''}${it.own && it.addK != null && !w ? `<button class="icon-btn sm" data-act="dayAddDel" data-d="${plan.idx}" data-k="${it.addK}" aria-label="${esc(t('delete'))}">${ic('trash', 'sm')}</button>` : ic('chev')}</div>`;
-  }).join('');
-  return head + summary + acts + `<div class="card ex-list" data-sort="day" data-d="${plan.idx}">${list}</div>` + extraHtml(u, extra, date);
+    return `<div class="ex-row srt-it${w ? ' done' : ''}" data-k="${pos}" data-act="go" data-to="#/log/${plan.idx}/${j}/${date}">${srtH()}<div class="ex-num">${w ? ic('check', 'sm') : pos + 1}</div>${exImg(e)}<div class="grow"><div class="ex-name">${esc(exName(e))}${it.own && it.addK != null ? ` <span class="pill od">${t('ap_mine')}</span>` : ''}</div><div class="small muted">${esc(target)}</div>${it.swapFrom ? `<div class="tiny muted">${ic('swap', 'sm')} ${esc(t('sw_from', { ex: exName(ex(it.swapFrom)) }))}</div>` : ''}${below}</div>${!w ? `<button class="icon-btn sm sw-btn" data-act="daySwap" data-d="${plan.idx}" data-j="${j}" aria-label="${esc(t('sw_title'))}">${ic('swap', 'sm')}</button>` : ''}${it.own && it.addK != null && !w ? `<button class="icon-btn sm" data-act="dayAddDel" data-d="${plan.idx}" data-k="${it.addK}" aria-label="${esc(t('delete'))}">${ic('trash', 'sm')}</button>` : ic('chev')}</div>`;
+  };
+  return head + summary + acts + mixList(u, date, plan, dayOrder(u, plan), extra, planRow) + extraHtml(u, [], date);
 }
+/* one list for the day: the plan's exercises and the ones added by hand, in the order the user dragged them
+   (u.dayMix = { date: ['p:exId' | 'x:workoutId', …] }; rows not in it keep their default place) */
+function mixList(u, date, plan, planOrder, extra, planRow) {
+  const rows = planOrder.map((j) => ({ key: 'p:' + plan.day.items[j].exId, j })).concat(extra.map((w) => ({ key: 'x:' + w.id, w })));
+  const mix = (u.dayMix && u.dayMix[date]) || [];
+  const at = (r, i) => { const k = mix.indexOf(r.key); return k < 0 ? 1e3 + i : k; };
+  const ord = rows.map((r, i) => ({ r, s: at(r, i), i })).sort((a, b) => a.s - b.s || a.i - b.i).map((x) => x.r);
+  const html = ord.map((r, pos) => (r.w ? extraRow(u, r.w, pos) : planRow(r.j, pos))).join('');
+  return `<div class="card ex-list" data-sort="mix" data-date="${date}" data-pd="${plan ? plan.idx : -1}" data-keys="${esc(ord.map((r) => r.key).join('|'))}" data-js="${ord.map((r) => (r.w ? '-' : r.j)).join('|')}">${html}</div>`;
+}
+function extraRow(u, w, pos) {
+  const e = ex(w.exId);
+  return `<div class="ex-row srt-it done" data-k="${pos}" data-act="go" data-to="${logLink(u, w)}">${srtH()}<div class="ex-num">${ic('check', 'sm')}</div>${exImg(e)}<div class="grow"><div class="ex-name">${esc(exName(e))} <span class="pill od">${t('ap_mine')}</span></div><div class="set-chips">${setChips(w)}</div>${progBits(u, w)}</div>${ic('chev')}</div>`;
+}
+SORT.mix = (list, order) => {
+  const u = me(), date = list.dataset.date, keys = list.dataset.keys.split('|'), js = list.dataset.js.split('|');
+  u.dayMix = u.dayMix || {};
+  u.dayMix[date] = order.map((k) => keys[k]).filter(Boolean);
+  Object.keys(u.dayMix).forEach((d) => { if (d < addDays(today(), -60)) delete u.dayMix[d]; });
+  const pd = Number(list.dataset.pd), pj = order.map((k) => js[k]).filter((j) => j !== '-' && j != null).map(Number);
+  if (pd >= 0 && pj.length) planReorder(u, pd, pj);
+  save(); render();
+};
 /* the order a day's exercises are shown in (item indexes). Own days (non-students, a student's own drafts):
    the items themselves move. The coach's days are the coach's: a student's order is kept in u.dayOrder = { dayIdx: [exId…] } */
 function dayOrder(u, plan) {
@@ -416,14 +440,14 @@ function dayOrder(u, plan) {
   const pos = (j) => { const k = o.indexOf(items[j].exId); return k < 0 ? 1e3 + j : k; };
   return idx.sort((a, b) => pos(a) - pos(b));
 }
-SORT.day = (list, order) => {
-  const u = me(), i = Number(list.dataset.d), p = prog(u), day = p.days[i]; if (!day) return;
+SORT.day = (list, order) => { planReorder(me(), Number(list.dataset.d), order); save(); render(); };
+function planReorder(u, i, order) {
+  const p = prog(u), day = p.days[i]; if (!day) return;
   if (day.own || !isStudent(u)) {
     const own = ownProg(u), od = own.days[i - (isStudent(u) ? p.ownBase || 0 : 0)]; if (!od) return;
     od.items = order.map((k) => od.items[k]).filter(Boolean);
   } else { u.dayOrder = u.dayOrder || {}; u.dayOrder[i] = order.map((k) => day.items[k] && day.items[k].exId).filter(Boolean); }
-  save(); render();
-};
+}
 /* the day's muscles: sets today (done / planned), where the week stands for it (planned vs the recommended range)
    and when it is trained next (recovery gap) */
 function dayMuscles(u, plan, date, done) {
@@ -479,13 +503,15 @@ A.wMoveTo = (el) => {
   UI.wDate = to; toast(t('movedTo', { d: fmtDate(to, { wd: true }) })); render();
 };
 A.wPickPlan = () => {
-  const u = me(), d = wDate(), cur = planIdx(u, d), p = prog(u);
+  const u = me(), d = wDate(), cur = planIdx(u, d), p = prog(u), ov = u.planOv && u.planOv[d] !== undefined, has = dayLogs(u, d).length;
+  let auto = -1; if (ov) { const keep = u.planOv[d]; delete u.planOv[d]; auto = planIdx(u, d); u.planOv[d] = keep; } else auto = cur;
   openSheet(`<h2 style="margin-bottom:4px">${t('pickPlanTitle')}</h2><p class="small muted" style="margin:0 0 12px">${esc(fmtDate(d, { wd: true }))}</p>
-    ${p.days.map((day, i) => `<div class="list-item tap" data-act="wSetPlan" data-i="${i}"><div class="grow"><div style="font-weight:650">${esc(dayTitle(day, i))}</div><div class="tiny muted">${day.items.length} ${plural(day.items.length, 'exPl')}${day.items.length ? ' · ' + esc(day.items.slice(0, 3).map((it) => exName(ex(it.exId))).join(', ')) + (day.items.length > 3 ? '…' : '') : ''}</div></div>${i === cur ? '<span class="check on">' + ic('check', 'sm') + '</span>' : ic('chev', 'sm')}</div>`).join('')}
-    <div class="list-item tap" data-act="wSetPlan" data-i="-1"><div class="grow"><div style="font-weight:650">${t('restDay')}</div><div class="tiny muted">${t('makeRest')}</div></div>${cur < 0 ? '<span class="check on">' + ic('check', 'sm') + '</span>' : ic('moon', 'sm')}</div>`);
+    <div class="list-item tap" data-act="wReset"><div class="grow"><div style="font-weight:650">${t('pp_auto')}</div><div class="tiny muted">${auto >= 0 ? esc(dayTitle(p.days[auto], auto)) : (has ? t('pp_mine') : t('restDay'))} · ${t('pp_autoSub')}</div></div>${!ov ? '<span class="check on">' + ic('check', 'sm') + '</span>' : ic('chev', 'sm')}</div>
+    ${p.days.map((day, i) => `<div class="list-item tap" data-act="wSetPlan" data-i="${i}"><div class="grow"><div style="font-weight:650">${esc(dayTitle(day, i))}</div><div class="tiny muted">${day.items.length} ${plural(day.items.length, 'exPl')}${day.items.length ? ' · ' + esc(day.items.slice(0, 3).map((it) => exName(ex(it.exId))).join(', ')) + (day.items.length > 3 ? '…' : '') : ''}</div></div>${ov && i === cur ? '<span class="check on">' + ic('check', 'sm') + '</span>' : ic('chev', 'sm')}</div>`).join('')}
+    <div class="list-item tap" data-act="wSetPlan" data-i="-1"><div class="grow"><div style="font-weight:650">${has ? t('pp_mine') : t('restDay')}</div><div class="tiny muted">${has ? t('pp_mineSub') : t('makeRest')}</div></div>${ov && cur < 0 ? '<span class="check on">' + ic('check', 'sm') + '</span>' : ic('moon', 'sm')}</div>`);
 };
-A.wSetPlan = (el) => { const u = me(); setPlanOv(u, wDate(), Number(el.dataset.i)); save(); closeSheet(); toast(t('planSet')); render(); };
-A.wReset = () => { const u = me(); if (u.planOv) delete u.planOv[wDate()]; save(); render(); };
+A.wSetPlan = (el) => { const u = me(); u.planOv = u.planOv || {}; u.planOv[wDate()] = Number(el.dataset.i); save(); closeSheet(); toast(t('planSet')); render(); };
+A.wReset = () => { const u = me(); if (u.planOv) delete u.planOv[wDate()]; save(); closeSheet(); render(); };
 /* today's target, set by set: '60 kq × 10 · 9 · 9' (or '60×10, 57,5×9' when weights differ) */
 function recoText(rec) {
   const plan = rec.plan || [{ kg: rec.kg, reps: rec.reps }];

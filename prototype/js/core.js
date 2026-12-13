@@ -676,6 +676,8 @@ function shiftWeek(u, mon) {
     if (ov !== undefined && ov !== null) { const k = q.indexOf(ov); if (k >= 0 && d <= td) q.splice(k, 1); out.push(ov); continue; }
     const done = d <= td ? ws.filter((w) => w.date === d && w.dayIdx != null && p.days[w.dayIdx]).map((w) => w.dayIdx) : [];
     if (done.length) { const k = q.indexOf(done[0]); if (k >= 0) q.splice(k, 1); out.push(done[0]); continue; }
+    // trained by hand (no plan session logged): only this day's own session shows; missed ones wait for the next day
+    if (d <= td && ws.some((w) => w.date === d)) { if (d === td && si >= 0) { const k = q.lastIndexOf(si); if (k >= 0) q.splice(k, 1); } out.push(si); continue; }
     if (d < td) { out.push(q.length ? q[0] : -1); continue; } // missed: shown here, moves on to the next day
     out.push(q.length ? q.shift() : -1);
   }

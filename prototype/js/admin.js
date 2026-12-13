@@ -102,7 +102,7 @@ function auProfile(u) {
     <button class="btn block ghost" data-act="impersonate" data-id="${u.id}">${ic('eyeView', 'sm')} ${t('viewAsUser')}</button>
     <button class="btn block line" style="margin-top:10px" data-act="toggleHide">${ic(u.hidden ? 'eye' : 'eyeOff', 'sm')} ${t(u.hidden ? 'unhideStudent' : 'hideStudent')}</button>
     ${pwResetCard(u)}
-  </div><div>${p.healthNote ? `<div class="card hn-card"><h3 style="margin-bottom:6px">${ic('clip', 'sm')} ${t('hnStudent')}</h3><p class="health-note">${esc(p.healthNote)}</p></div>` : ''}<div class="card"><h3 style="margin-bottom:10px">${t('measurements')}</h3>${['neck', 'waist', 'hips', 'chest', 'arm', 'thigh'].map((k) => kv(t('m_' + k), m[k] ? fmtS(m[k]) + ' ' + t('cm') : '—')).join('')}
+  </div><div>${p.healthNote ? `<div class="card hn-card"><h3 style="margin-bottom:6px">${ic('clip', 'sm')} ${t('hnStudent')}</h3><p class="health-note">${esc(p.healthNote)}</p></div>` : ''}<div class="card"><h3 style="margin-bottom:10px">${t('measurements')}</h3>${MEAS_KEYS.map((k) => kv(t('m_' + k), m[k] ? fmtS(m[k]) + ' ' + t('cm') : '—')).join('')}
     <div class="sep"></div>${(() => { const b = bodySnapshot(u, currentWeight(u), m); return kv(t('pm_bmi'), fmtS(b.bmi)) + kv(t('pm_bf'), b.bf != null ? '≈' + fmtS(b.bf, 0) + '% ±' + b.bfErr : '—') + kv(t('pm_ffm'), b.ffm ? fmtS(b.ffm) + ' ' + t('kg') : '—') + kv(t('pm_whtr'), b.whtr ? fmtS(b.whtr, 2) : '—'); })()}</div>${bodyCard(u, { admin: true })}</div></div>`;
 }
 /* password help: original passwords are stored only as hashes and can't be shown — the coach sets a temporary one,
@@ -437,8 +437,8 @@ function auCheckins(u) {
       <div class="adm-grid two" style="margin-top:12px"><div>
         <table class="tbl small"><thead><tr><th></th><th>${cmp ? esc(fmtDate(cmp.date, { short: true })) : t('prev')}</th><th>${esc(fmtDate(c.date, { short: true }))}</th><th>Δ</th></tr></thead><tbody>
         <tr><td class="muted">${t('weightKg')}</td><td>${cmp ? fmtS(cmp.weight) : '—'}</td><td><b>${fmtS(c.weight)}</b></td><td class="${cmp ? (c.weight < cmp.weight ? 'good' : c.weight > cmp.weight ? 'bad' : '') : ''}">${cmp ? (c.weight - cmp.weight > 0 ? '+' : '') + fmtS(c.weight - cmp.weight) : ''}</td></tr>
-        ${['neck', 'waist', 'hips', 'chest', 'arm', 'thigh'].map(mrow).join('')}</tbody></table>
-        <div class="small muted" style="margin-top:8px">${['sleep', 'hunger', 'energy'].map((k) => t('sc_' + k) + ': ' + (c[k] || '—')).join(' · ')}</div>
+        ${MEAS_KEYS.map(mrow).join('')}</tbody></table>
+        <div class="small muted" style="margin-top:8px">${CI_BIO.filter((k) => c[k]).map((k) => t('sc_' + k) + ': ' + c[k]).join(' · ') || '—'}</div>
         ${c.comment ? `<div class="card solid" style="margin:10px 0 0;padding:12px"><div class="label">${t('studentComment')}</div><div class="small" style="margin-top:4px">${esc(c.comment)}</div></div>` : ''}
       </div><div>
         <div class="label" style="margin-bottom:6px">${t('photosCompare')} · ${first && first !== c ? esc(fmtDate(first.date, { short: true })) + ' → ' : ''}${esc(fmtDate(c.date, { short: true }))}</div>

@@ -303,6 +303,10 @@ function weightAvg(u, endDate, days) {
 }
 /* private body log (self check-ins): oldest first */
 function bodyLogs(u) { return (u.bodyLog || []).filter((x) => x.date <= today()).slice().sort((a, b) => (a.date < b.date ? -1 : 1)); }
+/* every tape measurement, in form order (the first six are the original set) */
+/* the check-in's 1-5 scales: how the week went (adherence) and how the body feels */
+const CI_BIO = ['adhT', 'adhF', 'sleep', 'energy', 'hunger', 'stress', 'pain', 'digest', 'motiv'];
+const MEAS_KEYS = ['neck', 'shoulders', 'chest', 'waist', 'hips', 'arm', 'forearm', 'thigh', 'calf'];
 function measHistory(u) { // [{date, meas}] oldest first
   const out = [];
   if (u.profile.meas && Object.keys(u.profile.meas).some((k) => u.profile.meas[k])) out.push({ date: u.createdAt, meas: u.profile.meas });
@@ -389,7 +393,7 @@ function targets(u) {
   const tdee = bmr * ACTIVITY[p.activity == null ? 1 : p.activity];
   let kcal = tdee;
   if (p.goal === 'lose') kcal = Math.max(tdee - (p.pace || 0.5) * 7700 / 7, p.sex === 'm' ? 1500 : 1200);
-  else if (p.goal === 'gain') kcal = tdee + 300;
+  else if (p.goal === 'gain') kcal = tdee + Math.max(250, (p.pace || 0.25) * 1100); // ≈ pace × 7700 kcal / 7 days
   kcal = Math.round(kcal / 10) * 10;
   const prot = Math.round(1.6 * w);
   const fat = Math.round(kcal * 0.27 / 9);

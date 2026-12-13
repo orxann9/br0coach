@@ -15,6 +15,10 @@ function openApp(route) {
 }
 self.addEventListener('notificationclick', (e) => {
   e.notification.close();
+  if (e.action === 'rest-add' || e.action === 'rest-stop') { // rest timer buttons: tell the open app
+    e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((cs) => cs.forEach((c) => c.postMessage({ rest: e.action }))));
+    return;
+  }
   e.waitUntil(openApp(e.notification.data && e.notification.data.route));
 });
 self.addEventListener('push', (e) => {

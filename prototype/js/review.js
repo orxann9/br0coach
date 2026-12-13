@@ -46,7 +46,7 @@ function auReview(u) {
   const wCard = card(t('rv_weight'), big(fmtS(wNow, 1), null, t('kg')) + `<div class="tiny ${wDelta == null ? 'muted' : (u.profile.goal === 'gain' ? wDelta >= 0 : wDelta <= 0) ? 'good-t' : 'warn-t'}">${wDelta == null ? '—' : (wDelta > 0 ? '+' : '') + fmtS(wDelta, 1) + ' ' + t('kg') + ' ' + t('rv_since', { d: fmtDate(wFrom.date, { short: true }) })}</div>${spark(wt.pts.slice(-21).map((p) => p.y), 160, 36)}`, '', 'rvWeight');
 
   /* ---- biofeedback: latest answers + the trend over the last check-ins ---- */
-  const bioKeys = ['sleep', 'energy', 'hunger', 'stress', 'pain'];
+  const bioKeys = CI_BIO;
   const recent = cis.filter((x) => !c || x.date <= c.date).slice(-7);
   const bio = bioKeys.filter((k) => recent.some((x) => x[k])).map((k) => `<div class="bio"><span>${t('sc_' + k)}</span>${spark(recent.map((x) => x[k] || null), 70, 20, 'sm')}<b class="num">${c && c[k] ? c[k] + '/5' : '—'}</b></div>`).join('');
 

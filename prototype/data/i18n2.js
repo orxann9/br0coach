@@ -500,3 +500,56 @@ Object.assign(I18N.ru, { inv_title: 'Ссылка для учеников', inv_
   inv_msg: 'Привет! Подключайся к brocoach: {url}\nПройди «Регистрацию» — после подтверждения откроются тренировки и питание. Добавь страницу на экран «Домой» для удобства.' });
 Object.assign(I18N.en, { inv_title: 'Link for students', inv_sub: 'Copy it and send it to students: they sign up, you approve.', inv_copyLink: 'Copy link', inv_copyMsg: 'Copy invite text', inv_share: 'Share',
   inv_msg: 'Hi! Join brocoach: {url}\nSign up under "Register"; once I approve you, your training and nutrition plan will appear. Add the page to your Home Screen for easy access.' });
+
+/* 2026-12-13b — coach section (locked), body & weight screen, my data / goal, rest timer */
+Object.assign(I18N.az, { nav_checkin: 'Məşqçi',
+  co_title: 'Məşqçi bölməsi', co_lockT: 'Məşqçi abunəliyi ilə açılır', co_lockS: 'Bu bölmə yalnız məşqçinin təsdiqlədiyi tələbələr üçündür. İçində:',
+  co_f1: 'Həftəlik check-in: çəki, detallı ölçülər və şəkillər', co_f2: 'Məşqçidən fərdi rəy və cavablar', co_f3: 'Texnika videoları: məşqçi baxır, düzəliş yazır', co_f4: 'Şəkillərlə əvvəl / indi müqayisəsi', co_f5: 'Qida seçimləri anketi: menyu sənə görə qurulur', co_f6: 'Məşqçi ilə birbaşa yazışma',
+  co_pending: 'Sorğun göndərilib. Məşqçi təsdiqləyəndə bölmə açılacaq.', co_chat: 'Məşqçiyə yaz', co_chatSub: 'Sual, rəy və ya problem: birbaşa məşqçiyə',
+  co_photosT: 'Şəkillərlə irəliləyiş', co_first: 'Birinci', co_last: 'Son', co_analysis: 'Bədən analizi', co_analysisSub: 'Son ölçülərinə görə',
+  m_shoulders: 'Çiyin', m_forearm: 'Ön qol', m_calf: 'Baldır',
+  mh_shoulders: 'Çiyinlərin ən geniş yerindən, qollar sərbəst.', mh_forearm: 'Ön qolun ən qalın yerindən, dirsəyin bir az altından.', mh_calf: 'Baldırın ən qalın yerindən, ayaq yerdə.',
+  sc_digest: 'Həzm', sc_motiv: 'Motivasiya', sc_adhT: 'Məşq planına əməl', sc_adhF: 'Qida planına əməl', ci_adh: 'Bu həftə plana nə qədər əməl etdin? (1 az, 5 tam)',
+  bd_title: 'Bədən və çəki', bd_sub: 'Çəki, ölçülər və bədən analizi', bd_addW: 'Çəki yaz', bd_addM: 'Ölçü yaz', bd_hist: 'Qeydlər', bd_edit: 'Qeydi redaktə et', bd_new: 'Yeni ölçü',
+  bd_date: 'Tarix', bd_none: 'Hələ qeyd yoxdur. İlk çəkini və ölçüləri yaz.', bd_open: 'Bədən analizi və qeydlər', bd_openSub: 'Çəki, ölçülər, yağ faizi, BMI', bd_note: 'Qeyd',
+  bd_measHint: 'Yağ faizi üçün boyun və bel (qadınlarda omba da) lazımdır.', bd_onlyW: 'yalnız çəki', bd_saved: 'Qeyd yadda saxlandı', bd_all: 'Hamısı',
+  pf_personal: 'Şəxsi məlumatlar', pf_goal: 'Hədəf', pf_goalEdit: 'Hədəfi dəyiş', pf_goalW: 'Hədəf çəki', pf_kcal: 'Gündəlik kalori', pf_eta: 'təxminən {n} həftə',
+  pf_coachKcal: 'Kalorini məşqçin fərdi təyin edib. Hədəfi dəyişsən, məşqçin yeni plana baxacaq.', pf_newKcal: 'Yeni hesablama', pf_macros: 'Zülal {p} q · Yağ {f} q · Karb. {c} q',
+  pf_measLatest: 'Son ölçülər', pf_update: 'Yenilə', pf_goalSaved: 'Hədəf yeniləndi, kalorilər yenidən hesablandı', pf_goalWPh: 'məs. 75', pf_pace: 'Həftəlik temp',
+  rt_title: 'Dincəlmə', rt_left: '{t} qaldı', rt_big: 'Böyük əzələ hərəkəti: 3 dəq', rt_small: 'Kiçik əzələ hərəkəti: 2 dəq', rt_coach: 'Məşqçinin təyin etdiyi vaxt',
+  rt_add: '+30 san', rt_skip: 'Bitir', rt_done: 'Dincəlmə bitdi', rt_doneB: 'Növbəti seti başla 💪', rt_ends: '{t}-də bitir', rt_start: 'Taymeri başlat', rt_auto: 'Set işarələnəndə taymer özü başlayır.' });
+Object.assign(I18N.ru, { nav_checkin: 'Тренер',
+  co_title: 'Раздел тренера', co_lockT: 'Открывается с подпиской на тренера', co_lockS: 'Этот раздел только для учеников, которых подтвердил тренер. Внутри:',
+  co_f1: 'Еженедельный check-in: вес, подробные замеры и фото', co_f2: 'Личные отзывы и ответы тренера', co_f3: 'Видео техники: тренер смотрит и пишет правки', co_f4: 'Сравнение фото «было / стало»', co_f5: 'Анкета о еде: меню под вас', co_f6: 'Прямая переписка с тренером',
+  co_pending: 'Заявка отправлена. Раздел откроется после подтверждения тренера.', co_chat: 'Написать тренеру', co_chatSub: 'Вопрос, отзыв или проблема — напрямую тренеру',
+  co_photosT: 'Прогресс по фото', co_first: 'Первое', co_last: 'Последнее', co_analysis: 'Анализ тела', co_analysisSub: 'По последним замерам',
+  m_shoulders: 'Плечи', m_forearm: 'Предплечье', m_calf: 'Голень',
+  mh_shoulders: 'По самой широкой части плеч, руки свободно.', mh_forearm: 'По самой толстой части предплечья, чуть ниже локтя.', mh_calf: 'По самой толстой части икры, стоя.',
+  sc_digest: 'Пищеварение', sc_motiv: 'Мотивация', sc_adhT: 'Выполнение тренировок', sc_adhF: 'Выполнение питания', ci_adh: 'Насколько вы следовали плану на этой неделе? (1 мало, 5 полностью)',
+  bd_title: 'Тело и вес', bd_sub: 'Вес, замеры и анализ тела', bd_addW: 'Записать вес', bd_addM: 'Записать замеры', bd_hist: 'Записи', bd_edit: 'Изменить запись', bd_new: 'Новые замеры',
+  bd_date: 'Дата', bd_none: 'Записей пока нет. Запишите первый вес и замеры.', bd_open: 'Анализ тела и записи', bd_openSub: 'Вес, замеры, % жира, ИМТ', bd_note: 'Заметка',
+  bd_measHint: 'Для % жира нужны шея и талия (у женщин ещё бёдра).', bd_onlyW: 'только вес', bd_saved: 'Запись сохранена', bd_all: 'Все',
+  pf_personal: 'Личные данные', pf_goal: 'Цель', pf_goalEdit: 'Изменить цель', pf_goalW: 'Целевой вес', pf_kcal: 'Калории в день', pf_eta: 'примерно {n} нед.',
+  pf_coachKcal: 'Калории вам задал тренер. Если смените цель, тренер пересмотрит план.', pf_newKcal: 'Новый расчёт', pf_macros: 'Белки {p} г · Жиры {f} г · Угл. {c} г',
+  pf_measLatest: 'Последние замеры', pf_update: 'Обновить', pf_goalSaved: 'Цель обновлена, калории пересчитаны', pf_goalWPh: 'напр. 75', pf_pace: 'Темп в неделю',
+  rt_title: 'Отдых', rt_left: 'осталось {t}', rt_big: 'Упражнение на крупные мышцы: 3 мин', rt_small: 'Упражнение на мелкие мышцы: 2 мин', rt_coach: 'Время задал тренер',
+  rt_add: '+30 с', rt_skip: 'Хватит', rt_done: 'Отдых окончен', rt_doneB: 'Начинайте следующий подход 💪', rt_ends: 'закончится в {t}', rt_start: 'Запустить таймер', rt_auto: 'Таймер запускается сам, когда отмечаете подход.' });
+Object.assign(I18N.en, { nav_checkin: 'Coach',
+  co_title: 'Coach section', co_lockT: 'Unlocked with a coach subscription', co_lockS: 'This section is only for students your coach has approved. Inside:',
+  co_f1: 'Weekly check-in: weight, detailed measurements and photos', co_f2: 'Personal feedback and replies from your coach', co_f3: 'Technique videos: your coach watches and corrects', co_f4: 'Before / now photo comparison', co_f5: 'Food preferences survey: a menu built around you', co_f6: 'Direct chat with your coach',
+  co_pending: 'Request sent. This section opens once your coach approves you.', co_chat: 'Message your coach', co_chatSub: 'Questions, feedback or problems, straight to your coach',
+  co_photosT: 'Photo progress', co_first: 'First', co_last: 'Latest', co_analysis: 'Body analysis', co_analysisSub: 'From your latest measurements',
+  m_shoulders: 'Shoulders', m_forearm: 'Forearm', m_calf: 'Calf',
+  mh_shoulders: 'Around the widest point of the shoulders, arms relaxed.', mh_forearm: 'Around the thickest part of the forearm, just below the elbow.', mh_calf: 'Around the thickest part of the calf, standing.',
+  sc_digest: 'Digestion', sc_motiv: 'Motivation', sc_adhT: 'Training adherence', sc_adhF: 'Nutrition adherence', ci_adh: 'How well did you follow the plan this week? (1 barely, 5 fully)',
+  bd_title: 'Body & weight', bd_sub: 'Weight, measurements and body analysis', bd_addW: 'Log weight', bd_addM: 'Log measurements', bd_hist: 'Entries', bd_edit: 'Edit entry', bd_new: 'New measurements',
+  bd_date: 'Date', bd_none: 'No entries yet. Log your first weight and measurements.', bd_open: 'Body analysis & entries', bd_openSub: 'Weight, measurements, body fat, BMI', bd_note: 'Note',
+  bd_measHint: 'Body fat needs neck and waist (and hips for women).', bd_onlyW: 'weight only', bd_saved: 'Entry saved', bd_all: 'All',
+  pf_personal: 'Personal details', pf_goal: 'Goal', pf_goalEdit: 'Change goal', pf_goalW: 'Goal weight', pf_kcal: 'Daily calories', pf_eta: 'about {n} weeks',
+  pf_coachKcal: 'Your coach set your calories. If you change your goal, your coach will review the plan.', pf_newKcal: 'New calculation', pf_macros: 'Protein {p} g · Fat {f} g · Carbs {c} g',
+  pf_measLatest: 'Latest measurements', pf_update: 'Update', pf_goalSaved: 'Goal updated, calories recalculated', pf_goalWPh: 'e.g. 75', pf_pace: 'Weekly pace',
+  rt_title: 'Rest', rt_left: '{t} left', rt_big: 'Big-muscle exercise: 3 min', rt_small: 'Small-muscle exercise: 2 min', rt_coach: 'Set by your coach',
+  rt_add: '+30 s', rt_skip: 'Done', rt_done: 'Rest is over', rt_doneB: 'Start your next set 💪', rt_ends: 'ends at {t}', rt_start: 'Start timer', rt_auto: 'The timer starts by itself when you tick a set.' });
+Object.assign(I18N.az, { subFree: 'Fərdi proqram, menyu, həftəlik check-in və məşqçi rəyi üçün məşqçiyə müraciət et.' });
+Object.assign(I18N.ru, { subFree: 'Индивидуальная программа, меню, еженедельный check-in и отзывы тренера — с тренером.' });
+Object.assign(I18N.en, { subFree: 'Personal program, menu, weekly check-ins and coach feedback, with a coach.' });

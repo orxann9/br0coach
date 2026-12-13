@@ -20,12 +20,12 @@ function applyTheme() {
   const meta = $('meta[name="theme-color"]'); if (meta) meta.content = dark ? '#0c1a13' : '#ffffff';
 }
 const NAV = [['home', 'home', 'nav_home'], ['workout', 'dumbbell', 'nav_workout'], ['atlas', 'body', 'nav_atlas'], ['food', 'apple', 'nav_food'], ['checkin', 'clip', 'nav_checkin'], ['profile', 'user', 'nav_profile']];
-const TAB_OF = { home: 'home', bell: 'home', workout: 'workout', log: 'workout', flog: 'workout', atlas: 'atlas', food: 'food', checkin: 'checkin', profile: 'profile', chat: 'profile' };
+const TAB_OF = { home: 'home', bell: 'home', workout: 'workout', log: 'workout', flog: 'workout', atlas: 'atlas', food: 'food', checkin: 'checkin', profile: 'profile', chat: 'checkin', body: 'profile' };
 function renderNav(active) {
   const nav = $('#nav');
   nav.classList.remove('hidden');
   const u = me(), unread = u && u.notif !== false ? unreadCount(u) : 0;
-  nav.innerHTML = NAV.map((n) => `<button class="${active === n[0] ? 'on' : ''}" data-act="go" data-to="#/${n[0]}" aria-label="${esc(t(n[2]))}">${ic(n[1])}<span>${esc(t(n[2]))}</span>${n[0] === 'home' && unread ? '<i class="nav-dot"></i>' : ''}</button>`).join('');
+  nav.innerHTML = NAV.map((n) => `<button class="${active === n[0] ? 'on' : ''}" data-act="go" data-to="#/${n[0]}" aria-label="${esc(t(n[2]))}">${ic(n[1])}<span>${esc(t(n[2]))}</span>${n[0] === 'home' && unread ? '<i class="nav-dot"></i>' : ''}${n[0] === 'checkin' && u && !isStudent(u) ? '<i class="nav-lock">' + ic('lock', 'sm') + '</i>' : ''}</button>`).join('');
 }
 
 /* ---------- notifications: in-app toast, system notification, home-screen icon badge ----------
@@ -147,6 +147,7 @@ function render() {
       case 'atlas': html = scrAtlas(u); break;
       case 'food': html = scrFood(u); break;
       case 'checkin': html = scrCheckin(u); break;
+      case 'body': html = scrBody(u); break;
       case 'profile': html = scrProfile(u); break;
       default: html = scrHome(u);
     }

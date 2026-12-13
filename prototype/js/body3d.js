@@ -72,8 +72,8 @@
   function mul(a, b) { var o = new Array(16), i, j, k; for (i = 0; i < 4; i++) for (j = 0; j < 4; j++) { var s = 0; for (k = 0; k < 4; k++) s += a[k * 4 + j] * b[i * 4 + k]; o[i * 4 + j] = s; } return o; }
 
   var VS = 'attribute vec3 aP;attribute vec3 aN;uniform mat4 uM;uniform mat4 uV;varying vec3 vN;varying vec3 vP;varying vec3 vE;' +
-    'void main(){vP=aP;vN=(uV*vec4(aN,0.0)).xyz;vec4 e=uV*vec4(aP,1.0);vE=e.xyz;gl_Position=uM*vec4(aP,1.0);}';
-  var FS = 'precision mediump float;varying vec3 vN;varying vec3 vP;varying vec3 vE;uniform vec3 uC;uniform vec3 uCen;uniform vec3 uAx;uniform vec3 uB1;uniform vec3 uB2;' +
+    'void main(){vP=aP;vN=(uV*vec4(aN,0.0)).xyz;vec4 e=uV*vec4(aP,1.0);vE=e.xyz*0.001;gl_Position=uM*vec4(aP,1.0);}';
+  var FS = '#ifdef GL_FRAGMENT_PRECISION_HIGH\nprecision highp float;\n#else\nprecision mediump float;\n#endif\nvarying vec3 vN;varying vec3 vP;varying vec3 vE;uniform vec3 uC;uniform vec3 uCen;uniform vec3 uAx;uniform vec3 uB1;uniform vec3 uB2;' +
     'uniform float uFq;uniform float uFib;uniform float uGlow;uniform vec3 uGlowC;uniform float uDim;' +
     'void main(){vec3 n=normalize(vN);if(!gl_FrontFacing)n=-n;vec3 v=normalize(-vE);' +
     'vec3 d=vP-uCen;float al=dot(d,uAx);float an=atan(dot(d,uB2),dot(d,uB1));' +

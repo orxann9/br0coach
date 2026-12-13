@@ -400,13 +400,13 @@ function targets(u) {
   else if (p.goal === 'gain') kcal = tdee + Math.max(250, (p.pace || 0.25) * 1100); // ≈ pace × 7700 kcal / 7 days
   kcal = Math.round(kcal / 10) * 10;
   /* standard: protein men 1.8 / women 1.6 g/kg; fat 27 % of calories. Women on a fast cut (0.75–1 kg/week): fat 30 %,
-     the extra fat calories come off protein, so fat doesn't sink too low. The person's own numbers (profile.tgOwn:
+     the extra fat calories come half off protein, half off carbs, so fat doesn't sink too low. The person's own numbers (profile.tgOwn:
      kcal, protein g/kg, fat %) replace any of these; the coach's custom target still wins for students. */
   const d = tgDefaults(p), own = p.tgOwn || {};
   if (own.kcal) kcal = own.kcal;
   const fat = Math.round(kcal * (own.fpct != null ? own.fpct : d.fpct) / 100 / 9);
   let protG = (own.pkg != null ? own.pkg : d.pkg) * w;
-  if (own.pkg == null && own.fpct == null && d.fpct > 27) protG -= kcal * (d.fpct - 27) / 100 / 4;
+  if (own.pkg == null && own.fpct == null && d.fpct > 27) protG -= kcal * (d.fpct - 27) / 100 / 4 / 2; // half off protein; carbs (the rest) give the other half
   const prot = Math.round(protG);
   const carb = Math.max(0, Math.round((kcal - prot * 4 - fat * 9) / 4));
   const base = { kcal, p: prot, f: fat, c: carb, bmr: Math.round(bmr), tdee: Math.round(tdee), coach: false, own: !!(own.kcal || own.pkg != null || own.fpct != null), def: d };

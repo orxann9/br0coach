@@ -79,26 +79,38 @@ function myDataCard(u) {
       <div class="small" style="margin-top:4px"><span class="muted">${t('activity')}:</span> <b>${t('act' + (p.activity == null ? 1 : p.activity))}</b></div></div>
     <div class="md-sec"><div class="row between md-h"><b>${t('pf_goal')}</b><button class="btn xs" data-act="goalEdit">${t('pf_goalEdit')}</button></div>
       <div class="grid2 small">${kv(t('goal'), goalName(p.goal))}${p.goal !== 'maintain' ? kv(t('pf_pace'), fmtS(p.pace || 0.5, 2) + ' ' + t('kgWk')) : ''}${p.goalW ? kv(t('pf_goalW'), fmtS(p.goalW, 1) + ' ' + t('kg') + (eta ? ` <span class="tiny muted">(${t('pf_eta', { n: eta })})</span>` : '')) : ''}${kv(t('pf_kcal'), fmtNum(tg.kcal) + ' ' + t('kcal'))}</div>
+      <div class="small" style="margin-top:4px"><span class="muted">${t('pf_macrosT')}:</span> <b>${t('pf_macros', { p: tg.p, f: tg.f, c: tg.c })}</b>${tg.own && !tg.coach ? ` <span class="pill od">${t('ge_own')}</span>` : ''}</div>
       ${tg.coach ? `<div class="tiny muted" style="margin-top:6px">${ic('lock', 'sm')} ${t('pf_coachKcal')}</div>` : ''}</div>
     <div class="md-sec"><div class="row between md-h"><b>${t('pf_measLatest')}</b><button class="link small" data-act="bodyAdd">${ic('plus', 'sm')} ${t('pf_update')}</button></div>
       <div class="grid3 small">${MEAS_KEYS.map((k) => `<div><span class="muted">${t('m_' + k)}:</span> <b>${m[k] ? fmtS(m[k]) : '—'}</b></div>`).join('')}</div>
       <div class="set-row tap" style="margin-top:8px" data-act="go" data-to="#/body">${ic('scale')}<span class="grow">${t('bd_open')}<div class="tiny muted">${t('bd_openSub')}</div></span>${ic('chev')}</div></div>
   </div>`;
 }
-/* goal sheet: goal · weekly pace · goal weight · activity, with the new calories before saving */
-A.goalEdit = () => { const p = me().profile; UI.ge = { goal: p.goal || 'maintain', pace: p.pace || (p.goal === 'gain' ? 0.25 : 0.5), goalW: p.goalW ? String(p.goalW) : '', act: p.activity == null ? 1 : p.activity }; openSheet(geHtml()); };
+/* goal sheet: goal · weekly pace · goal weight · activity · own calories / protein g/kg / fat %, with the new targets before saving */
+A.goalEdit = () => { const p = me().profile, o = p.tgOwn || {}; UI.ge = { goal: p.goal || 'maintain', pace: p.pace || (p.goal === 'gain' ? 0.25 : 0.5), goalW: p.goalW ? String(p.goalW) : '', act: p.activity == null ? 1 : p.activity, own: { kcal: o.kcal || null, pkg: o.pkg != null ? o.pkg : null, fpct: o.fpct != null ? o.fpct : null } }; openSheet(geHtml()); };
+function geProfile(own) { const u = me(), g = UI.ge; return Object.assign({}, u, { override: null, profile: Object.assign({}, u.profile, { goal: g.goal, pace: g.goal === 'maintain' ? 0 : g.pace, activity: g.act, tgOwn: own }) }); }
+function gePrevHtml() {
+  const tg = targets(geProfile(UI.ge.own)), pc = (x) => Math.round(x / (tg.kcal || 1) * 100), g = UI.ge, eta = goalEta(currentWeight(me()), { goal: g.goal, pace: g.pace, goalW: num(g.goalW) });
+  return `<div class="label">${t('pf_newKcal')}${tg.own ? ' · ' + t('ge_own') : ''}</div><div class="row between" style="align-items:baseline"><b class="num serif" style="font-size:28px">${fmtNum(tg.kcal)} <span class="small muted">${t('kcal')}</span></b><span class="tiny muted" id="ge-eta">${eta ? t('pf_eta', { n: eta }) : ''}</span></div>
+    <div class="tiny muted">${t('pf_macros', { p: tg.p, f: tg.f, c: tg.c })}</div><div class="tiny muted num">${t('protein')} ${pc(tg.p * 4)}% · ${t('fat')} ${pc(tg.f * 9)}% · ${t('carbs')} ${pc(tg.c * 4)}%</div>`;
+}
 function geHtml() {
   const u = me(), g = UI.ge, paces = g.goal === 'lose' ? [0.25, 0.5, 0.75, 1] : [0.25, 0.5];
   if (g.goal !== 'maintain' && !paces.includes(g.pace)) g.pace = paces[g.goal === 'lose' ? 1 : 0];
-  const tmp = Object.assign({}, u, { override: null, profile: Object.assign({}, u.profile, { goal: g.goal, pace: g.goal === 'maintain' ? 0 : g.pace, activity: g.act }) });
-  const tg = targets(tmp), gw = num(g.goalW), eta = goalEta(currentWeight(u), { goal: g.goal, pace: g.pace, goalW: gw });
+  const tf = targets(geProfile(null)), o = g.own;
   return `<h2 style="margin-bottom:14px">${t('pf_goalEdit')}</h2>
     <div class="field"><span>${t('goal')}</span>${seg('geGoal', g.goal, [['lose', t('goalLose')], ['maintain', t('goalKeep')], ['gain', t('goalGain')]])}</div>
     ${g.goal !== 'maintain' ? `<div class="field"><span>${t('pf_pace')} · ${t('kgWk')}</span><div class="seg-fit">${seg('gePace', g.pace, paces.map((v) => [v, fmtS(v, 2) + ' ' + t('kg')]))}</div></div>
     <label class="field"><span>${t('pf_goalW')}, ${t('kg')} <span class="faint">(${t('optional')})</span></span><input class="input" id="ge-w" inputmode="decimal" data-in="geW" value="${esc(g.goalW)}" placeholder="${esc(t('pf_goalWPh'))}"></label>` : ''}
     <label class="field"><span>${t('activity')}</span><select class="input" data-ch="geAct">${[0, 1, 2, 3, 4].map((i) => `<option value="${i}"${g.act === i ? ' selected' : ''}>${t('act' + i)}</option>`).join('')}</select></label>
-    <div class="ge-prev"><div class="label">${t('pf_newKcal')}</div><div class="row between" style="align-items:baseline"><b class="num serif" style="font-size:28px">${fmtNum(tg.kcal)} <span class="small muted">${t('kcal')}</span></b><span class="tiny muted" id="ge-eta">${eta ? t('pf_eta', { n: eta }) : ''}</span></div>
-      <div class="tiny muted">${t('pf_macros', { p: tg.p, f: tg.f, c: tg.c })}</div></div>
+    <div class="ge-own"><div class="row between"><b class="small">${t('ge_macroT')}</b>${o.kcal || o.pkg != null || o.fpct != null ? `<button class="link tiny" data-act="geOwnReset">${t('ge_reset')}</button>` : ''}</div>
+      <div class="tiny muted" style="margin:2px 0 8px">${t('ge_macroSub')}</div>
+      <div class="grid3 ge-in">
+        <label><span class="tiny muted">${t('ge_kcal')}</span><input class="input" inputmode="numeric" data-in="geOwn" data-k="kcal" value="${o.kcal || ''}" placeholder="${tf.kcal}"></label>
+        <label><span class="tiny muted">${t('ge_pkg')}</span><input class="input" inputmode="decimal" data-in="geOwn" data-k="pkg" value="${o.pkg != null ? fmtS(o.pkg, 1) : ''}" placeholder="${fmtS(tf.def.pkg, 1)}"></label>
+        <label><span class="tiny muted">${t('ge_fpct')}</span><input class="input" inputmode="decimal" data-in="geOwn" data-k="fpct" value="${o.fpct != null ? fmtS(o.fpct) : ''}" placeholder="${tf.def.fpct}"></label>
+      </div></div>
+    <div class="ge-prev" id="ge-prev">${gePrevHtml()}</div>
     ${u.override && isStudent(u) ? `<div class="recovery-note" style="margin:10px 0 0">${ic('lock', 'sm')}<div>${t('pf_coachKcal')}</div></div>` : ''}
     <div id="ge-err" class="err-text"></div>
     <button class="btn block" data-act="goalSave">${t('save')}</button>`;
@@ -107,10 +119,16 @@ A.geGoal = (el) => { UI.ge.goal = el.dataset.v; setSheet(geHtml()); };
 A.gePace = (el) => { UI.ge.pace = Number(el.dataset.v); setSheet(geHtml()); };
 IN.geW = (el) => { UI.ge.goalW = el.value; const g = UI.ge, eta = goalEta(currentWeight(me()), { goal: g.goal, pace: g.pace, goalW: num(el.value) }); const o = $('#ge-eta'); if (o) o.textContent = eta ? t('pf_eta', { n: eta }) : ''; };
 IN.geAct = (el) => { UI.ge.act = Number(el.value); setSheet(geHtml()); };
+IN.geOwn = (el) => { const v = num(el.value); UI.ge.own[el.dataset.k] = v == null || el.value.trim() === '' ? null : v; const o = $('#ge-prev'); if (o) o.innerHTML = gePrevHtml(); $('#ge-err').textContent = ''; };
+A.geOwnReset = () => { UI.ge.own = { kcal: null, pkg: null, fpct: null }; setSheet(geHtml()); };
 A.goalSave = () => {
-  const u = me(), p = u.profile, g = UI.ge, gw = num(g.goalW);
-  if (g.goal !== 'maintain' && gw != null && (gw < 30 || gw > 300)) { $('#ge-err').textContent = t('errWeight'); return; }
+  const u = me(), p = u.profile, g = UI.ge, gw = num(g.goalW), o = g.own, err = (k) => { $('#ge-err').textContent = t(k); };
+  if (g.goal !== 'maintain' && gw != null && (gw < 30 || gw > 300)) return err('errWeight');
+  if ((o.kcal && (o.kcal < 1000 || o.kcal > 6000)) || (o.pkg != null && (o.pkg < 0.8 || o.pkg > 3.5)) || (o.fpct != null && (o.fpct < 15 || o.fpct > 50))) return err('ge_errMac');
+  const tg = targets(geProfile(o)); if (tg.p * 4 + tg.f * 9 > tg.kcal) return err('ge_errCarb');
   p.goal = g.goal; p.pace = g.goal === 'maintain' ? 0 : g.pace; p.activity = g.act;
   if (g.goal !== 'maintain' && gw) p.goalW = Math.round(gw * 10) / 10; else delete p.goalW;
+  const own = {}; if (o.kcal) own.kcal = Math.round(o.kcal); if (o.pkg != null) own.pkg = Math.round(o.pkg * 10) / 10; if (o.fpct != null) own.fpct = Math.round(o.fpct);
+  if (Object.keys(own).length) p.tgOwn = own; else delete p.tgOwn;
   save(); closeSheet(); toast(t('pf_goalSaved')); render();
 };

@@ -385,6 +385,10 @@ function bodySnapshot(u, weight, meas) {
 
 /* ---------- calories ---------- */
 const ACTIVITY = [1.2, 1.375, 1.55, 1.725, 1.9];
+function tgDefaults(p) {
+  const fem = p.sex !== 'm', fast = fem && p.goal === 'lose' && (p.pace || 0.5) >= 0.75;
+  return { pkg: fem ? 1.6 : 1.8, fpct: fast ? 30 : 27 };
+}
 function targets(u) {
   const p = u.profile;
   const w = currentWeight(u);
@@ -395,10 +399,17 @@ function targets(u) {
   if (p.goal === 'lose') kcal = Math.max(tdee - (p.pace || 0.5) * 7700 / 7, p.sex === 'm' ? 1500 : 1200);
   else if (p.goal === 'gain') kcal = tdee + Math.max(250, (p.pace || 0.25) * 1100); // ≈ pace × 7700 kcal / 7 days
   kcal = Math.round(kcal / 10) * 10;
-  const prot = Math.round(1.6 * w);
-  const fat = Math.round(kcal * 0.27 / 9);
+  /* standard: protein men 1.8 / women 1.6 g/kg; fat 27 % of calories. Women on a fast cut (0.75–1 kg/week): fat 30 %,
+     the extra fat calories come off protein, so fat doesn't sink too low. The person's own numbers (profile.tgOwn:
+     kcal, protein g/kg, fat %) replace any of these; the coach's custom target still wins for students. */
+  const d = tgDefaults(p), own = p.tgOwn || {};
+  if (own.kcal) kcal = own.kcal;
+  const fat = Math.round(kcal * (own.fpct != null ? own.fpct : d.fpct) / 100 / 9);
+  let protG = (own.pkg != null ? own.pkg : d.pkg) * w;
+  if (own.pkg == null && own.fpct == null && d.fpct > 27) protG -= kcal * (d.fpct - 27) / 100 / 4;
+  const prot = Math.round(protG);
   const carb = Math.max(0, Math.round((kcal - prot * 4 - fat * 9) / 4));
-  const base = { kcal, p: prot, f: fat, c: carb, bmr: Math.round(bmr), tdee: Math.round(tdee), coach: false };
+  const base = { kcal, p: prot, f: fat, c: carb, bmr: Math.round(bmr), tdee: Math.round(tdee), coach: false, own: !!(own.kcal || own.pkg != null || own.fpct != null), def: d };
   if (u.approved && u.override && isStudent(u)) {
     const o = u.override;
     return Object.assign({}, base, { kcal: o.kcal ?? base.kcal, p: o.p ?? base.p, f: o.f ?? base.f, c: o.c ?? base.c, coach: true, formula: base });

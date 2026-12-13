@@ -1561,3 +1561,9 @@ html[data-theme="dark"] .hb-tile { color: #10231a; }
 .ht-t { font-weight: 700; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ht-st { font-size: 12px; font-weight: 700; white-space: nowrap; color: var(--muted); }
 .ht-day.st-done .ht-st, .ht-day.st-extra .ht-st { color: #2a8452; } .ht-day.st-missed .ht-st { color: #c0392b; }
+
+/* 2026-12-13h — own targets in the goal sheet */
+.ge-own { margin: 4px 0 12px; padding: 12px; border-radius: 14px; border: 1px solid var(--hair); }
+.ge-in { gap: 8px; }
+.ge-in label { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.ge-in .input { padding: 10px; text-align: center; font-size: 16px; }

@@ -385,20 +385,6 @@ function bodySnapshot(u, weight, meas) {
 
 /* ---------- calories ---------- */
 const ACTIVITY = [1.2, 1.375, 1.55, 1.725, 1.9];
-/* fat (g/day). Body weight is capped at BMI 25 for the g/kg rule, so a heavy person doesn't get a huge fat number.
-   Women: never below 0.9 g/kg (hormones, cycle; diets under ~20 % of energy from fat or < ~0.8–1 g/kg are linked
-   to menstrual problems in active women): 1.0 g/kg on a gentle cut, down to 0.9 at a fast one; at maintenance / gain
-   27 % of calories but at least 1.0 g/kg.
-   Men: 27 % of calories at maintenance / gain (at least 0.8 g/kg); on a cut it goes from 0.8 g/kg (0.25 kg/week)
-   down to 0.5 g/kg (1 kg/week) so more calories stay for carbs and training. */
-function fatTarget(p, w, kcal) {
-  const h = (Number(p.height) || 170) / 100, ref = Math.min(w, 25 * h * h), fem = p.sex !== 'm';
-  if (p.goal === 'lose') {
-    const k = Math.min(1, Math.max(0, ((p.pace || 0.5) - 0.25) / 0.75)); // 0 at 0.25 kg/wk … 1 at 1 kg/wk
-    return ref * (fem ? 1.0 - 0.1 * Math.min(1, k * 1.5) : 0.8 - 0.3 * k);
-  }
-  return Math.max(kcal * 0.27 / 9, ref * (fem ? 1.0 : 0.8));
-}
 function targets(u) {
   const p = u.profile;
   const w = currentWeight(u);
@@ -410,7 +396,7 @@ function targets(u) {
   else if (p.goal === 'gain') kcal = tdee + Math.max(250, (p.pace || 0.25) * 1100); // ≈ pace × 7700 kcal / 7 days
   kcal = Math.round(kcal / 10) * 10;
   const prot = Math.round(1.6 * w);
-  const fat = Math.round(fatTarget(p, w, kcal));
+  const fat = Math.round(kcal * 0.27 / 9);
   const carb = Math.max(0, Math.round((kcal - prot * 4 - fat * 9) / 4));
   const base = { kcal, p: prot, f: fat, c: carb, bmr: Math.round(bmr), tdee: Math.round(tdee), coach: false };
   if (u.approved && u.override && isStudent(u)) {

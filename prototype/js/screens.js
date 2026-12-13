@@ -282,8 +282,7 @@ function wDate() { if (!isIsoDate(UI.wDate)) UI.wDate = today(); return UI.wDate
 function weekStart(d) { return addDays(d, -weekday(d)); }
 function programTab(u) {
   const p = prog(u), student = isStudent(u);
-  if (!student && !p.days.length) return myProgSetup();
-  if (!p || !p.days.length) return `<div class="card"><div class="empty"><div class="ic">${ic('clip')}</div><h3>${t('noProgram')}</h3><p class="small">${t('noProgramSub')}</p><button class="btn ghost" data-act="openCatalog">${ic('plus', 'sm')} ${t('addActivity')}</button></div></div>`;
+  if (!p || !p.days.length) return progMaker(u);
   const td = today(), sel = wDate(), ws = weekStart(sel);
   const cells = [0, 1, 2, 3, 4, 5, 6].map((i) => {
     const d = addDays(ws, i), pi = planIdx(u, d), plan = pi >= 0 ? p.days[pi] : null;
@@ -297,10 +296,19 @@ function programTab(u) {
       <div style="text-align:center"><div style="font-weight:700">${esc(fmtDate(ws, { short: true }))} – ${esc(fmtDate(addDays(ws, 6), { short: true }))}</div>${sel !== td ? `<button class="link tiny" data-act="wToday">${t('backToToday')}</button>` : `<div class="tiny muted">${t('weekSchedule')}</div>`}</div>
       <button class="icon-btn sm" data-act="wWeek" data-v="7" aria-label="${esc(t('nextWeek'))}">${ic('chev', 'sm')}</button></div>
     <div class="week">${cells}</div></div>`;
-  const head = `<div class="row between prog-label"><div class="label">${ic(student ? 'users' : 'clip', 'sm')} ${t(student ? 'coachProg' : 'dayProg')}</div>${student ? `<button class="btn sm ghost" data-act="go" data-to="#/workout/edit">${ic('plus', 'sm')} ${t('od_btn')}</button>` : `<button class="btn sm ghost" data-act="go" data-to="#/workout/edit">${ic('edit', 'sm')} ${t('myProgEdit')}</button>`}</div>`;
-  return expAsk(u) + head + cal + dayPanel(u, sel);
+  const head = `<div class="row between prog-label"><div class="label">${ic(student ? 'users' : 'clip', 'sm')} ${t(student ? 'coachProg' : 'dayProg')}</div></div>`;
+  return progMaker(u) + expAsk(u) + head + cal + dayPanel(u, sel) + volCard(u, ws);
 }
 /* ---- own program (users without a coach): the same plan view, built by themselves ---- */
+function progMaker(u) {
+  const own = (u.myProgram && u.myProgram.days) || [], sch = (u.myProgram && u.myProgram.schedule) || [], cd = coachDays(u), wd = tArr('wdShort');
+  const coachN = cd.filter(Boolean).length;
+  const rows = own.map((d, i) => { const ds = sch.map((x, k) => (x === i ? wd[k] : '')).filter(Boolean); return `<div class="pm-d"><span class="pill dark">${i + 1}</span><b class="grow">${esc(dayTitle(d, i))}</b><span class="tiny muted">${d.items.length} ${plural(d.items.length, 'exPl')} · ${ds.length ? ds.join(', ') : t('pm_noDay')}</span></div>`; }).join('');
+  return `<div class="card pm-card"><div class="row between" style="gap:10px"><div class="grow"><div class="label">${ic('plus', 'sm')} ${t('pm_title')}</div><div class="tiny muted" style="margin-top:3px">${t(own.length ? 'pm_subHave' : 'pm_sub')}</div></div><button class="btn sm${own.length ? ' ghost' : ''}" data-act="pmOpen">${t(own.length ? 'pm_edit' : 'pm_create')}</button></div>
+    ${coachN ? `<div class="pm-d"><span class="pill">${ic('users', 'sm')}</span><b class="grow">${t('coachProg')}</b><span class="tiny muted">${cd.map((d, k) => (d ? wd[k] : '')).filter(Boolean).join(', ')}</span></div>` : ''}${rows}</div>`;
+}
+/* "Create program": a first empty draft so the builder opens with something to fill */
+A.pmOpen = () => { const p = ownProg(me()); if (!p.days.length) A.myAddDay(); go('#/workout/edit'); };
 function myProgSetup() {
   return `<div class="card myprog-setup"><div class="ic-badge">${ic('dumbbell')}</div><div class="label" style="margin-top:12px">${t('dayProg')}</div><h2 style="margin:6px 0 6px;font-size:22px">${t('myProgSet')}</h2><p class="small muted" style="margin:0 0 16px">${t('myProgSetSub')}</p>
     <button class="btn block" data-act="go" data-to="#/workout/edit">${ic('plus', 'sm')} ${t('myProgBuild')}</button>
@@ -370,9 +378,10 @@ function dayPanel(u, date) {
   const td = today(), plan = todaysPlan(u, date), future = date > td;
   const changed = u.planOv && u.planOv[date] !== undefined;
   const extra = dayLogs(u, date).filter((w) => !plan || w.dayIdx !== plan.idx);
-  const head = `<div class="row between" style="margin:6px 2px 10px;align-items:flex-end"><div><div class="label">${esc(fmtDate(date, { wd: true }))}${date === td ? ' · ' + t('today') : ''}</div><h2 style="margin-top:4px;font-size:22px">${plan ? esc(dayTitle(plan.day, plan.idx)) : t('restDay')}</h2></div><div class="row" style="gap:6px">${plan && plan.day.own && isStudent(u) ? '<span class="pill od">' + t('od_pill') + '</span>' : ''}${changed ? '<span class="pill">' + t('planChanged') + '</span>' : ''}</div></div>`;
-  const acts = `<div class="day-acts">${plan ? `<button class="btn sm ghost" data-act="wMove">${ic('calendar', 'sm')} ${t('moveDay')}</button>` : ''}<button class="btn sm ghost" data-act="wPickPlan">${ic('refresh', 'sm')} ${t(plan ? 'otherPlan' : 'pickPlan')}</button>${changed ? `<button class="btn sm line" data-act="wReset">${t('resetPlan')}</button>` : ''}</div>`;
-  if (!plan) return head + `<div class="card"><div class="empty" style="padding:14px 10px"><div class="ic">${ic('moon')}</div><p class="small" style="margin:0">${t('restDaySub')}</p></div></div>` + acts + extraHtml(u, extra, date);
+  const head = `<div class="row between" style="margin:6px 2px 10px;align-items:flex-end"><div><div class="label">${esc(fmtDate(date, { wd: true }))}${date === td ? ' · ' + t('today') : ''}</div><h2 style="margin-top:4px;font-size:22px">${plan ? esc(dayTitle(plan.day, plan.idx)) : t('restDay')}</h2></div><div class="row" style="gap:6px">${plan && plan.day.own && isStudent(u) ? '<span class="pill od">' + t('od_pill') + '</span>' : ''}${changed ? '<span class="pill">' + t('planChanged') + '</span>' : ''}${plan && plan.shifted ? '<span class="pill warn">' + t('wk_moved') + '</span>' : ''}</div></div>`;
+  const acts = changed ? `<div class="day-acts"><button class="btn sm line" data-act="wReset">${t('resetPlan')}</button></div>` : '';
+  if (!plan) return (extra.length ? head.replace(t('restDay'), t('wk_extra')) : head.replace('<h2 style="margin-top:4px;font-size:22px">', '<h2 style="margin-top:4px;font-size:18px">'))
+    + (extra.length ? '' : `<div class="card rest-row">${ic('moon', 'sm')}<span class="small muted grow">${t('restDaySub')}</span></div>`) + acts + extraHtml(u, extra, date);
   const items = plan.day.items;
   const logs = items.map((it) => logFor(u, date, plan.idx, it.exId));
   const done = logs.filter(Boolean);
@@ -682,12 +691,12 @@ function scrFood(u) {
   return `<div class="view">
     <div class="subtop"><h2 class="serif" style="font-size:28px">${t('nav_food')}</h2></div>${vSeg}
     <div class="card solid row between" style="padding:8px"><button class="icon-btn sm" data-act="foodDate" data-v="-1">${ic('chevL', 'sm')}</button><div style="text-align:center"><div style="font-weight:700">${esc(fmtDate(d, { wd: true }))}</div>${!isToday ? `<button class="link tiny" data-act="foodDate" data-v="0">${t('backToToday')}</button>` : `<div class="tiny muted">${t('today')}</div>`}</div><button class="icon-btn sm" data-act="foodDate" data-v="1">${ic('chev', 'sm')}</button></div>
-    ${qaCardHtml(u)}
     ${calHero(u, tot, tg, { week: isToday })}
     ${isToday ? adviceSummary(u, adv) : ''}
     ${menuHtml}
-    ${MEALS.map((m) => { const items = log[m] || []; const k = sum(items.map((it) => nutr(it.fid, it.g).kcal)); return `<div class="card meal-c meal-${m}"><div class="meal-h"><div class="grow"><h3>${t('meal_' + m)}</h3><div class="small muted num">${fmtNum(k)} ${t('kcal')}</div></div><button class="icon-btn dark sm" data-act="addFood" data-meal="${m}" aria-label="${esc(t('add'))}">${ic('plus', 'sm')}</button></div>${adv && adv.perMeal[m] && !(menu && (menu[m] || []).length) ? adviceNote(u, adv, m) : ''}
-      ${items.length ? '<div style="margin-top:8px">' + items.map((it) => { const f = food(it.fid); const n = nutr(it.fid, it.g); return `<div class="food-row"><span class="grow tap" data-act="editFood" data-meal="${m}" data-id="${it.id}" style="cursor:pointer">${esc(f ? foodName(f) : it.fid)}${f && f.recipe ? ' <span class="pill">' + t('approx') + '</span>' : ''}<div class="tiny muted num">${fmtNum(it.g)} ${t('g')} · ${t('pShort')} ${fmtS(n.p)} · ${t('fShort')} ${fmtS(n.f)} · ${t('cShort')} ${fmtS(n.c)}</div></span><b class="small num tap" data-act="editFood" data-meal="${m}" data-id="${it.id}">${fmtNum(n.kcal)}</b><button class="icon-btn sm" data-act="editFood" data-meal="${m}" data-id="${it.id}" aria-label="${esc(t('edit'))}">${ic('edit', 'sm')}</button><button class="icon-btn sm" data-act="delFood" data-meal="${m}" data-id="${it.id}" aria-label="${esc(t('delete'))}">${ic('x', 'sm')}</button></div>`; }).join('') + '</div>' : ''}</div>`; }).join('')}
+    ${qaCardHtml(u)}
+    ${MEALS.map((m) => { const items = log[m] || []; const k = sum(items.map((it) => nutr(it.fid, it.g).kcal)), open = !!(UI.mealOpen || {})[m]; return `<div class="card meal-c meal-${m}${open ? ' open' : ''}"><div class="meal-h tap" data-act="mealToggle" data-meal="${m}"><div class="grow"><h3>${t('meal_' + m)}</h3><div class="small muted num">${fmtNum(k)} ${t('kcal')}${items.length ? ' · ' + items.length + ' ' + t('mc_items') : ''}</div></div><button class="icon-btn dark sm" data-act="addFood" data-meal="${m}" aria-label="${esc(t('add'))}">${ic('plus', 'sm')}</button>${ic(open ? 'chevUp' : 'chevDown', 'sm')}</div>${open && adv && adv.perMeal[m] && !(menu && (menu[m] || []).length) ? adviceNote(u, adv, m) : ''}
+      ${open && items.length ? '<div style="margin-top:8px">' + items.map((it) => { const f = food(it.fid); const n = nutr(it.fid, it.g); return `<div class="food-row"><span class="grow tap" data-act="editFood" data-meal="${m}" data-id="${it.id}" style="cursor:pointer">${esc(f ? foodName(f) : it.fid)}${f && f.recipe ? ' <span class="pill">' + t('approx') + '</span>' : ''}<div class="tiny muted num">${fmtNum(it.g)} ${t('g')} · ${t('pShort')} ${fmtS(n.p)} · ${t('fShort')} ${fmtS(n.f)} · ${t('cShort')} ${fmtS(n.c)}</div></span><b class="small num tap" data-act="editFood" data-meal="${m}" data-id="${it.id}">${fmtNum(n.kcal)}</b><button class="icon-btn sm" data-act="editFood" data-meal="${m}" data-id="${it.id}" aria-label="${esc(t('edit'))}">${ic('edit', 'sm')}</button><button class="icon-btn sm" data-act="delFood" data-meal="${m}" data-id="${it.id}" aria-label="${esc(t('delete'))}">${ic('x', 'sm')}</button></div>`; }).join('') + '</div>' : ''}</div>`; }).join('')}
     <div class="card"><div class="card-h"><div class="label">${t('micros')}</div></div>
       ${seg('microMode', UI.microMode, [['day', t('perDay')], ['meal', t('perMeal')]])}
       ${UI.microMode === 'meal' ? `<div class="chips" style="margin-top:10px">${MEALS.map((m) => `<button class="chip${UI.microMeal === m ? ' on' : ''}" data-act="microMeal" data-v="${m}">${t('meal_' + m)}</button>`).join('')}</div>` : ''}
@@ -757,6 +766,7 @@ A.quickAdd = (el) => {
   openSheet(afHtml());
 };
 A.foodDate = (el) => { const v = Number(el.dataset.v); UI.foodDate = v === 0 ? today() : addDays(UI.foodDate || today(), v); render(); };
+A.mealToggle = (el, ev) => { if (ev && ev.target.closest('button')) return; const m = el.dataset.meal; UI.mealOpen = UI.mealOpen || {}; UI.mealOpen[m] = !UI.mealOpen[m]; render(); };
 A.foodView = (el) => { UI.foodView = el.dataset.v; render(); window.scrollTo(0, 0); };
 A.insDays = (el) => { UI.fIns.days = Number(el.dataset.v); render(); };
 A.insKey = (el) => { UI.fIns.key = el.dataset.v; render(); };
@@ -916,7 +926,10 @@ function scrCheckin(u) {
     ${coachPhotos(u, list)}
     ${bc ? `<div class="label" style="margin:22px 4px 10px">${t('co_analysis')} · ${t('co_analysisSub')}</div>` + bc : ''}
     ${formCheckCard(u)}
-    <div style="margin-top:14px">${prefsCard(u)}</div>
+    <div class="card" style="margin-top:14px"><div class="row between" style="margin-bottom:6px"><h3 class="serif" style="font-size:19px">${t('hnTitle')}</h3><button class="link small" data-act="noteEdit">${t(u.profile.healthNote ? 'edit' : 'add')}</button></div>
+      ${u.profile.healthNote ? `<p class="small health-note">${esc(u.profile.healthNote)}</p>` : `<p class="small muted" style="margin:0">${t('hnSub')}</p>`}
+      <div class="recovery-note" style="margin:8px 0 0">${ic('lock', 'sm')}<div>${t('hnCoach')}</div></div></div>
+    ${prefsCard(u)}
     ${list.length ? `<div class="label" style="margin:22px 4px 10px">${t('ciHistory')}</div>` + list.map((c) => `<div class="card"><div class="row between"><b>${esc(fmtDate(c.date, { wd: true }))}</b><span class="pill ${c.status === 'pending' ? 'warn' : 'good'}">${t(c.status === 'pending' ? 'ciPending' : 'ciReviewed')}</span></div>
       <div class="small muted" style="margin-top:6px">${c.weight ? '<b class="num" style="color:var(--text)">' + fmtS(c.weight) + ' ' + t('kg') + '</b>' : ''}${MEAS_KEYS.filter((k) => c.meas && c.meas[k]).map((k) => ' · ' + t('m_' + k) + ' ' + fmtS(c.meas[k])).join('')}</div>
       ${c.photos && Object.keys(c.photos).length ? `<div class="cmp" style="margin-top:10px">${['front', 'side', 'back'].map((k) => c.photos[k] ? photoImg(c.photos[k]) : `<div class="ph">—</div>`).join('')}</div>` : ''}

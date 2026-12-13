@@ -141,7 +141,7 @@ function weekTable(u, n) {
   for (let i = 0; i < (n || 8); i++) { const mon = addDays(mon0, -7 * i); if (addDays(mon, 6) < start && i) break; rows.push(weekBalance(u, mon)); }
   return `<div class="card"><div class="row" style="gap:8px;margin-bottom:4px">${secIc('clip', 'up')}<h3 class="serif" style="font-size:20px">${t('cb_table')}</h3></div><p class="tiny muted" style="margin:0 0 10px">${t('cb_tableSub')}</p>
     ${rows.map((w) => { const st = w.avgKcal ? kcalSt(w.avgKcal, tg.kcal) : 'none', def = w.total < 0; return `<div class="wkrow tap" data-act="balGo" data-v="${w.mon}">
-      <div class="wk-a"><b>${esc(fmtDate(w.mon, { short: true }))} – ${esc(fmtDate(addDays(w.mon, 6), { short: true }))}</b><span class="tiny muted">${t('cb_daysN', { n: w.n })}${w.train.planned ? ' · ' + t('cb_train', { a: w.train.done, b: w.train.planned }) : ''}</span></div>
+      <div class="wk-a"><b>${esc(fmtDate(w.mon, { short: true }))} – ${esc(fmtDate(addDays(w.mon, 6), { short: true }))}</b><span class="tiny muted">${t('cb_daysN', { n: w.n })}</span></div>
       <div class="wk-b"><span class="kspill ks-${st}">${w.avgKcal ? fmtNum(w.avgKcal) + ' ' + t('kcal') : t('ks_none')}</span></div>
       <div class="wk-c">${w.n + w.nEst ? `<b class="num ${def ? 'def-t' : 'sur-t'}">${kgSigned(w.estKg, 2)} ${t('kg')}</b><span class="tiny muted num">${def ? '−' : '+'}${fmtNum(Math.abs(w.total))}</span>` : '<span class="tiny muted">—</span>'}${w.scale != null ? `<span class="tiny num">${t('cb_scaleS')} ${kgSigned(w.scale)}</span>` : ''}</div></div>`; }).join('')}
   </div>`;
@@ -151,7 +151,6 @@ function myWeekHtml(u) {
   UI.balOff = UI.balOff || 0;
   const mon = addDays(weekMon(today()), -7 * UI.balOff);
   return `${balanceCard(u, mon, { nav: true, note: true })}
-    <div class="card"><div class="row" style="gap:8px;margin-bottom:10px">${secIc('dumbbell', 'train')}<h3 class="serif" style="font-size:20px">${t('cb_glance')}</h3></div>${weekGlance(u, mon, 7)}</div>
     ${weekTable(u, 8)}`;
 }
 A.balOpen = (el, ev) => { if (ev && ev.target.closest('button')) return; UI.foodView = 'week'; UI.balOff = 0; location.hash = '#/food'; };

@@ -72,7 +72,6 @@ function scrHome(u) {
     ${balanceCard(u, weekMon(td), { open: true })}
     ${installCard()}
     ${trainCard}
-    ${student || prog(u).days.length ? volCard(u, weekMon(td)) : ''}
     ${mealCards}
     ${habits}
     ${progressPanel(u, { acts: true, more: true })}

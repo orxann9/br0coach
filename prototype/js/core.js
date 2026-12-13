@@ -659,16 +659,42 @@ function schedIdx(u, date) {
   const p = prog(u), s = p && p.schedule; const i = s ? s[weekday(date)] : -1;
   return i == null ? -1 : i;
 }
-function planIdx(u, date) {
-  const ov = u.planOv && u.planOv[date];
-  const i = ov !== undefined && ov !== null ? ov : schedIdx(u, date);
-  return i >= 0 && prog(u) && prog(u).days[i] ? i : -1;
+/* the week's plan with missed sessions moved on: each weekday's session joins a queue; a past day that was
+   trained takes what was trained, a missed past day keeps its session in the queue, and today / later days
+   take the next one in line, so 1-3-5 with day 3 missed becomes 1-4-5, and with 4 missed too 1-5-6.
+   Old per-date choices (u.planOv) still win. A new week starts from its own schedule. */
+const SHIFT_CACHE = new WeakMap();
+function shiftWeek(u, mon) {
+  const td = today(), p = prog(u), s = (p && p.schedule) || [-1, -1, -1, -1, -1, -1, -1], ws = u.workouts || [];
+  const key = mon + '|' + td + '|' + ws.length + '|' + s.join() + '|' + p.days.length + '|' + JSON.stringify(u.planOv || {});
+  const c = SHIFT_CACHE.get(u); if (c && c.key === key && c.p === p) return c.val;
+  const out = [], base = [], q = [];
+  for (let i = 0; i < 7; i++) {
+    const d = addDays(mon, i), si = s[i] != null && s[i] >= 0 && p.days[s[i]] ? s[i] : -1, ov = u.planOv && u.planOv[d];
+    base.push(si);
+    if (si >= 0) q.push(si);
+    if (ov !== undefined && ov !== null) { const k = q.indexOf(ov); if (k >= 0 && d <= td) q.splice(k, 1); out.push(ov); continue; }
+    const done = d <= td ? ws.filter((w) => w.date === d && w.dayIdx != null && p.days[w.dayIdx]).map((w) => w.dayIdx) : [];
+    if (done.length) { const k = q.indexOf(done[0]); if (k >= 0) q.splice(k, 1); out.push(done[0]); continue; }
+    if (d < td) { out.push(q.length ? q[0] : -1); continue; } // missed: shown here, moves on to the next day
+    out.push(q.length ? q.shift() : -1);
+  }
+  const val = { idx: out, base };
+  SHIFT_CACHE.set(u, { key, p, val });
+  return val;
 }
+function planIdx(u, date) {
+  const p = prog(u); if (!p || !p.days.length) return -1;
+  const i = shiftWeek(u, addDays(date, -weekday(date))).idx[weekday(date)];
+  return i >= 0 && p.days[i] ? i : -1;
+}
+/* the session on this date came from an earlier, missed day */
+function planShifted(u, date) { if (u.planOv && u.planOv[date] !== undefined) return false; const w = shiftWeek(u, addDays(date, -weekday(date))), k = weekday(date); return w.idx[k] >= 0 && w.idx[k] !== w.base[k]; }
 function todaysPlan(u, date) {
   const d = date || today();
   const idx = planIdx(u, d);
   if (idx < 0) return null;
-  return { idx, day: prog(u).days[idx], changed: !!(u.planOv && u.planOv[d] !== undefined) };
+  return { idx, day: prog(u).days[idx], changed: !!(u.planOv && u.planOv[d] !== undefined), shifted: planShifted(u, d) };
 }
 /* set the plan for one date; dropping the override when it equals the coach's schedule */
 function setPlanOv(u, date, idx) {

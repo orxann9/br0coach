@@ -1496,3 +1496,15 @@ body.srt-on, body.srt-on * { user-select: none !important; -webkit-user-select: 
 .rb-x { width: 30px; padding: 0 !important; font-size: 18px !important; }
 .rest-bar.done { background: #2f5d47; }
 .rest-bar.done .rb-arc { stroke: #c8f135; }
+
+/* 2026-12-13c — create-program card, compact rest day, collapsed meals, weekly volume colours */
+.pm-card { padding-bottom: 10px; }
+.pm-d { display: flex; align-items: center; gap: 10px; padding: 10px 0 2px; border-top: 1px solid var(--line-2); margin-top: 10px; }
+.pm-d .pill { min-width: 26px; justify-content: center; }
+.rest-row { display: flex; align-items: center; gap: 10px; padding: 12px 14px; }
+.meal-c .meal-h.tap { cursor: pointer; gap: 10px; align-items: center; }
+.meal-c:not(.open) { padding-top: 12px; padding-bottom: 12px; }
+.meal-c:not(.open) h3 { font-size: 16px; }
+.vo-bar i.pl { background: rgba(59, 130, 246, .30); }
+.vo-bar i.dn { background: #2fa866; }
+.vo-row.over .vo-bar i.pl, .vo-row.much .vo-bar i.pl { background: rgba(59, 130, 246, .30); }

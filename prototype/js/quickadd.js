@@ -131,11 +131,13 @@ function qaSumHtml(u) {
 function qaBodyHtml(u) {
   const Q = qaState();
   if (!Q.items.length) return Q.text.trim() ? `<p class="small muted" style="margin:10px 2px 0">${t('qaNothing')}</p>` : '';
-  const meal = Q.meal || defaultMeal(), ok = Q.items.filter((x) => x.fid && x.g > 0).length;
+  const meal = Q.meal || qaAutoMeal(), ok = Q.items.filter((x) => x.fid && x.g > 0).length;
   return `<div class="qa-list">${Q.items.map(qaRowHtml).join('')}</div>${qaSumHtml(u)}
-    <div class="chips" id="qa-meal" style="flex-wrap:wrap;margin-top:12px">${MEALS.map((m) => `<button class="chip${meal === m ? ' on' : ''}" data-act="qaMeal" data-v="${m}">${t('meal_' + m)}</button>`).join('')}</div>
+    <div class="tiny muted" style="margin:12px 0 6px">${t('qa_mealQ')}</div><div class="chips" id="qa-meal" style="flex-wrap:wrap">${MEALS.map((m) => `<button class="chip${meal === m ? ' on' : ''}" data-act="qaMeal" data-v="${m}">${t('meal_' + m)}</button>`).join('')}</div>
     <div class="row" style="gap:8px;margin-top:12px"><button class="btn ghost" data-act="qaClear">${t('qaClear')}</button><button class="btn grow" id="qa-add" data-act="qaAdd"${ok ? '' : ' disabled'}>${ic('check', 'sm')} ${t('qaConfirm', { n: ok })}</button></div>`;
 }
+/* no meal chosen: today → by the clock (breakfast < 11, lunch < 16, dinner < 21, else snack); another day → lunch */
+function qaAutoMeal() { return (UI.foodDate || today()) === today() ? defaultMeal() : 'l'; }
 function qaRefresh() { const el = $('#qa-body'); if (el) el.innerHTML = qaBodyHtml(me()); }
 let QA_T = null;
 IN.qaText = (el) => {
@@ -172,7 +174,7 @@ function qaPicked(f) {
   closeSheet(); qaRefresh();
 }
 A.qaAdd = () => {
-  const u = me(), Q = qaState(), d = UI.foodDate || today(), meal = Q.meal || defaultMeal();
+  const u = me(), Q = qaState(), d = UI.foodDate || today(), meal = Q.meal || qaAutoMeal();
   const ok = Q.items.filter((x) => x.fid && x.g > 0); if (!ok.length) return;
   u.food[d] = u.food[d] || {}; u.food[d][meal] = u.food[d][meal] || [];
   ok.forEach((x) => { u.food[d][meal].push({ id: rid('f'), fid: x.fid, g: x.g }); u.recent = [x.fid].concat(u.recent.filter((y) => y !== x.fid)).slice(0, 15); });

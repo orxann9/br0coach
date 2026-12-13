@@ -83,9 +83,6 @@ function myDataCard(u) {
     <div class="md-sec"><div class="row between md-h"><b>${t('pf_measLatest')}</b><button class="link small" data-act="bodyAdd">${ic('plus', 'sm')} ${t('pf_update')}</button></div>
       <div class="grid3 small">${MEAS_KEYS.map((k) => `<div><span class="muted">${t('m_' + k)}:</span> <b>${m[k] ? fmtS(m[k]) : '—'}</b></div>`).join('')}</div>
       <div class="set-row tap" style="margin-top:8px" data-act="go" data-to="#/body">${ic('scale')}<span class="grow">${t('bd_open')}<div class="tiny muted">${t('bd_openSub')}</div></span>${ic('chev')}</div></div>
-    <div class="md-sec"><div class="row between md-h"><b>${t('hnTitle')}</b><button class="link small" data-act="noteEdit">${t(p.healthNote ? 'edit' : 'add')}</button></div>
-      ${p.healthNote ? `<p class="small health-note">${esc(p.healthNote)}</p>` : `<p class="small muted" style="margin:0">${t('hnSub')}</p>`}
-      ${isStudent(u) ? `<div class="recovery-note" style="margin:8px 0 0">${ic('lock', 'sm')}<div>${t('hnCoach')}</div></div>` : ''}</div>
   </div>`;
 }
 /* goal sheet: goal · weekly pace · goal weight · activity, with the new calories before saving */

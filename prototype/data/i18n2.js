@@ -553,3 +553,11 @@ Object.assign(I18N.en, { nav_checkin: 'Coach',
 Object.assign(I18N.az, { subFree: 'Fərdi proqram, menyu, həftəlik check-in və məşqçi rəyi üçün məşqçiyə müraciət et.' });
 Object.assign(I18N.ru, { subFree: 'Индивидуальная программа, меню, еженедельный check-in и отзывы тренера — с тренером.' });
 Object.assign(I18N.en, { subFree: 'Personal program, menu, weekly check-ins and coach feedback, with a coach.' });
+
+/* 2026-12-13c — create-program card, moved sessions, collapsed meals, quick-add meal */
+Object.assign(I18N.az, { pm_title: 'Proqram yarat', pm_sub: 'Öz məşq günlərini (draft) yarat və həftənin günlərinə təyin et.', pm_subHave: 'Draftların və təyin olunduğu günlər. Günləri yalnız burada dəyiş.', pm_create: 'Yarat', pm_edit: 'Redaktə et', pm_noDay: 'gün təyin olunmayıb',
+  wk_moved: 'Buraxılan gündən keçdi', wk_extra: 'Əlavə məşq', mc_items: 'qeyd', qa_mealQ: 'Hansı yeməyə əlavə olunsun? (seçməsən, saata görə)' });
+Object.assign(I18N.ru, { pm_title: 'Создать программу', pm_sub: 'Создайте свои тренировочные дни (черновики) и назначьте их на дни недели.', pm_subHave: 'Ваши черновики и их дни. Дни меняются только здесь.', pm_create: 'Создать', pm_edit: 'Изменить', pm_noDay: 'день не назначен',
+  wk_moved: 'Перенесено с пропущенного дня', wk_extra: 'Доп. тренировка', mc_items: 'зап.', qa_mealQ: 'В какой приём пищи добавить? (если не выбрать — по времени)' });
+Object.assign(I18N.en, { pm_title: 'Create program', pm_sub: 'Create your own training days (drafts) and assign them to weekdays.', pm_subHave: 'Your drafts and their weekdays. Days are changed only here.', pm_create: 'Create', pm_edit: 'Edit', pm_noDay: 'no weekday yet',
+  wk_moved: 'Moved from a missed day', wk_extra: 'Extra workout', mc_items: 'items', qa_mealQ: 'Add to which meal? (if you don\'t choose: by the time of day)' });

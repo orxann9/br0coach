@@ -83,7 +83,7 @@ function qaSplit(p) {
 }
 function qaParse(text) {
   // one food per part; \b is ASCII-only in JS, so connectives are matched between spaces. "150q" → "150 q"
-  const norm = ' ' + qaNorm(text).replace(/(\d)([^\d\s.,])/g, '$1 $2') + ' ';
+  const norm = ' ' + qaNorm(String(text || '').replace(/\n+/g, ', ')).replace(/(\d)([^\d\s.,])/g, '$1 $2') + ' ';
   const parts = norm.split(/\s*[,;\n+]\s*|\.(?!\d)\s*|\s+(?:və|ve|həm də|and|plus|и|плюс|ещё|еще|а также|потом|sonra)(?=\s)/).map((x) => x.trim()).filter(Boolean).flatMap(qaSplit);
   return parts.map((p) => {
     const tokens = p.split(' ');
@@ -143,8 +143,19 @@ let QA_T = null;
 IN.qaText = (el) => {
   const Q = qaState(); Q.text = el.value; clearTimeout(QA_T);
   QA_T = setTimeout(() => {
-    const keep = {}; Q.items.forEach((x) => { if (x.touched) keep[x.said] = x; }); // rows the person already corrected stay as they are
-    Q.items = qaParse(Q.text).filter((x) => !Q.removed.includes(x.said)).map((x) => keep[x.said] || x);
+    /* rows the person already corrected (grams, food) stay as they are while more text is typed:
+       they are remembered by what was said, also through in-between states ("150 q toyuq" → "150 q toyuq d…"),
+       and text typed after a corrected row becomes a new row of its own */
+    Q.keep = Q.keep || {}; Q.items.forEach((x) => { if (x.touched) Q.keep[x.said] = x; });
+    const out = [];
+    qaParse(Q.text).filter((x) => !Q.removed.includes(x.said)).forEach((x) => {
+      if (Q.keep[x.said]) { out.push(Q.keep[x.said]); return; }
+      const pre = Object.keys(Q.keep).filter((s) => x.said.startsWith(s + ' ')).sort((a, b) => b.length - a.length)[0];
+      if (!pre) { out.push(x); return; }
+      out.push(Q.keep[pre]);
+      qaParse(x.said.slice(pre.length)).filter((y) => !Q.removed.includes(y.said)).forEach((y) => out.push(Q.keep[y.said] || y));
+    });
+    Q.items = out.filter((x, i) => out.indexOf(x) === i);
     qaRefresh();
   }, 300);
 };

@@ -161,27 +161,19 @@ A.waterPlus = (el) => {
   if (v) u.water[d] = v; else delete u.water[d]; save(); setSheet(waterHtml()); render();
 };
 
-/* =================== home training card: browse days and weeks in place =================== */
+/* =================== home training card: browse days and weeks in place (summary only) =================== */
 function homeTrain(u, student) {
   const td = today(); UI.hSel = UI.hSel && isIsoDate(UI.hSel) ? UI.hSel : td;
   const sel = UI.hSel, mon = weekMon(sel), wd = tArr('wdShort');
   const strip = rangeDays(mon, 7).map((d) => { const r = trainDay(u, d); return `<button class="wd st-${r.st}${d === td ? ' now' : ''}${d === sel ? ' sel' : ''}" data-act="hPick" data-d="${d}"><span>${wd[weekday(d)]}</span><b class="num">${Number(d.slice(8))}</b><i></i></button>`; }).join('');
-  const plan = todaysPlan(u, sel), extra = dayLogs(u, sel).filter((w) => !plan || w.dayIdx !== plan.idx), r = trainDay(u, sel);
-  const when = sel === td ? t('h_today') : esc(fmtDate(sel, { wd: true }));
-  const row = (e, w, sub) => `<div class="ht-ex${w ? ' done' : ''}"><span class="ht-ck">${w ? ic('check', 'sm') : ''}</span><div class="grow" style="min-width:0"><div class="ht-n">${esc(exName(e))}</div>${w ? `<div class="set-chips">${setChips(w)}</div>${progBits(u, w)}` : `<div class="tiny muted">${esc(sub)}</div>`}</div></div>`;
-  const list = (plan ? plan.day.items.map((it) => { const e = ex(it.exId), w = logFor(u, sel, plan.idx, it.exId); return row(e, w, it.sets + ' × ' + it.repMin + '–' + it.repMax); }).join('') : '')
-    + extra.map((w) => row(ex(w.exId), w, '')).join('');
-  const headTitle = plan ? esc(dayTitle(plan.day, plan.idx)) : extra.length ? t('wk_extra') : t('restDay');
-  const head = `<div class="today-card${plan ? '' : ' rest'} tap" data-act="openDay" data-d="${sel}"><div class="grow"><div class="label">${when}${plan ? ' · ' + t(student ? 'coachProg' : 'dayProg') : ''}</div><h3 class="serif" style="margin-top:4px;font-size:21px">${headTitle}</h3>
-      ${plan ? `<div class="row" style="gap:6px;margin-top:8px;flex-wrap:wrap"><span class="tp">${plan.day.items.length} ${plural(plan.day.items.length, 'exPl')}</span>${r.exDone ? `<span class="tp">${t('doneOf', { a: r.exDone, b: r.exTotal })}</span>` : ''}${plan.shifted ? `<span class="tp">${t('wk_moved')}</span>` : ''}</div>` : `<div class="small" style="opacity:.8">${extra.length ? '' : t('restDaySub')}</div>`}</div>
-      <span class="ht-go">${t('h_openW')} ${ic('chev', 'sm')}</span></div>`;
-  return `<div class="card"><div class="row between" style="margin-bottom:10px"><div class="row" style="gap:8px">${secIc('dumbbell', 'train')}<h3 class="serif" style="font-size:20px">${t('h_train')}</h3></div>
-      <div class="row" style="gap:4px"><button class="icon-btn sm" data-act="hWeek" data-v="-7" aria-label="${esc(t('prevWeek'))}">${ic('chevL', 'sm')}</button><span class="tiny muted">${esc(fmtDate(mon, { short: true }))} – ${esc(fmtDate(addDays(mon, 6), { short: true }))}</span><button class="icon-btn sm" data-act="hWeek" data-v="7" aria-label="${esc(t('nextWeek'))}">${ic('chev', 'sm')}</button></div></div>
-    <div class="wstrip">${strip}</div>
-    <div class="glance-leg" style="margin:8px 0 12px">${['done', 'partial', 'missed'].map((s) => `<span><i style="background:${DAY_ST_COL[s]}"></i>${t('ds_' + s)}</span>`).join('')}${sel !== td ? `<button class="link tiny" data-act="hToday">${t('backToToday')}</button>` : ''}</div>
-    ${head}
-    ${list ? `<div class="ht-list">${list}</div>` : ''}
-    ${sel <= td ? `<button class="btn sm ghost block" style="margin-top:10px" data-act="ownExAdd" data-d="${sel}">${ic('plus', 'sm')} ${t('ownExAdd')}</button>` : ''}</div>`;
+  const plan = todaysPlan(u, sel), logs = dayLogs(u, sel), r = trainDay(u, sel);
+  const title = plan ? esc(dayTitle(plan.day, plan.idx)) : logs.length ? esc(logs.map((w) => exName(ex(w.exId))).join(', ')) : t('restDay');
+  const stTxt = { done: t('ds_done'), partial: t('ds_partial'), missed: t('ds_missed'), started: t('ds_started'), planned: t('ds_planned'), extra: t('ds_done'), rest: '' }[r.st];
+  const cnt = plan && r.exTotal ? ` · ${r.exDone}/${r.exTotal}` : '';
+  const day = `<div class="ht-day st-${r.st}"><span class="ht-dot"></span><div class="grow" style="min-width:0"><div class="tiny muted">${sel === td ? t('h_today') : esc(fmtDate(sel, { wd: true }))}${plan && plan.shifted ? ' · ' + t('wk_moved') : ''}</div><div class="ht-t">${title}</div></div>${stTxt ? `<span class="ht-st">${stTxt}${cnt}</span>` : ''}</div>`;
+  return `<div class="card"><div class="row between tap" data-act="go" data-to="#/workout" style="margin-bottom:8px"><div class="row" style="gap:8px">${secIc('dumbbell', 'train')}<h3 class="serif" style="font-size:20px">${t('h_train')}</h3></div><span class="ht-go">${t('h_openW')} ${ic('chev', 'sm')}</span></div>
+    <div class="row between" style="margin-bottom:8px"><button class="icon-btn sm" data-act="hWeek" data-v="-7" aria-label="${esc(t('prevWeek'))}">${ic('chevL', 'sm')}</button><span class="tiny muted">${esc(fmtDate(mon, { short: true }))} – ${esc(fmtDate(addDays(mon, 6), { short: true }))}${sel !== td ? ` · <button class="link tiny" data-act="hToday">${t('backToToday')}</button>` : ''}</span><button class="icon-btn sm" data-act="hWeek" data-v="7" aria-label="${esc(t('nextWeek'))}">${ic('chev', 'sm')}</button></div>
+    <div class="wstrip">${strip}</div>${day}</div>`;
 }
 A.hPick = (el) => { UI.hSel = el.dataset.d; render(); };
 A.hWeek = (el) => { UI.hSel = addDays(UI.hSel || today(), Number(el.dataset.v)); render(); };

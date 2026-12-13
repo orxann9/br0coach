@@ -566,3 +566,8 @@ Object.assign(I18N.en, { pm_title: 'Create program', pm_sub: 'Create your own tr
 Object.assign(I18N.az, { hb_glasses: 'stəkan', hb_hist: 'Son 14 gün (toxun, həmin günü dəyiş)', hb_kcalHint: 'Addım sayını yaz, neçə kalori yandırdığını hesablayım.', hb_byW: '{kg} kq çəkiyə görə', h_openW: 'İdmana keç', pd_vol: 'Həcm: {a} → {b} kq ({d})' });
 Object.assign(I18N.ru, { hb_glasses: 'стак.', hb_hist: 'Последние 14 дней (нажмите, чтобы изменить день)', hb_kcalHint: 'Введите шаги — посчитаю сожжённые калории.', hb_byW: 'при весе {kg} кг', h_openW: 'К тренировке', pd_vol: 'Объём: {a} → {b} кг ({d})' });
 Object.assign(I18N.en, { hb_glasses: 'glasses', hb_hist: 'Last 14 days (tap to edit that day)', hb_kcalHint: 'Enter your steps and I\'ll work out the calories burned.', hb_byW: 'at {kg} kg', h_openW: 'Open training', pd_vol: 'Volume: {a} → {b} kg ({d})' });
+
+/* 2026-12-13e — progress pill says total volume */
+Object.assign(I18N.az, { pd_tot: 'ümumi həcm' });
+Object.assign(I18N.ru, { pd_tot: 'общий объём' });
+Object.assign(I18N.en, { pd_tot: 'total volume' });

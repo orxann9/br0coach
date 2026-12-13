@@ -451,7 +451,7 @@ function extraHtml(u, list, date) {
 function progBits(u, w) {
   const prev = exHistory(u, w.exId, w.date).slice(-1)[0]; if (!prev) return '';
   const dp = deltaPill(w, prev);
-  return pdBar(w, prev) + (dp ? '<div style="margin-top:6px">' + dp + '</div>' : '');
+  return dp ? '<div class="dp-row">' + dp + '</div>' : '';
 }
 /* where tapping a saved entry leads: the plan's log screen for that date, or the free log */
 function logLink(u, w) {
@@ -565,7 +565,7 @@ function logScreen(u, e, L, o) {
     <div class="row between" style="margin:14px 2px 12px;gap:8px;flex-wrap:wrap"><span class="label">${esc(o.presc)}</span><span class="row" style="gap:6px">${!isToday ? '<span class="pill">' + ic('calendar', 'sm') + esc(fmtDate(L.date, { short: true })) + '</span>' : ''}${L.existing ? '<span class="pill good">' + t(isToday ? 'savedToday' : 'saved') + '</span>' : ''}</span></div>
     ${o.rec ? `<div class="reco" style="margin-bottom:14px"><div class="l1">${esc(recoText(o.rec))}</div><div class="l2">${esc(last ? t('lastTime') + ' · ' + fmtDate(last.date, { short: true }) : t('lastNone'))}</div>${lastChips ? lastChips.replace('set-chips', 'set-chips inv') : ''}<div class="l2" style="margin-top:6px">${esc(t('why_' + o.rec.reason, { min: o.rec.repMin, max: o.rec.repMax }))}</div></div>` : (!cardio ? `<div class="card solid" style="padding:12px 14px"><div class="small">${esc(last ? t('lastTime') + ' · ' + fmtDate(last.date, { short: true }) : t('lastNone'))}</div>${lastChips}</div>` : '')}
     ${!cardio && isToday ? (() => { const sec = restSecs(L.exId, L.tRest); return `<div class="rt-row"><span class="rt-ic">${ic('timer', 'sm')}</span><div class="grow"><b class="small">${t(Number(L.tRest) > 0 ? 'rt_coach' : sec >= 180 ? 'rt_big' : 'rt_small')}${Number(L.tRest) > 0 ? ': ' + restClock(sec) : ''}</b><div class="tiny muted">${t('rt_auto')}</div></div><button class="btn xs ghost" data-act="restGo">${t('rt_start')}</button></div>`; })() : ''}
-    <div class="card">${table}${!cardio && last ? pdBar({ sets: L.sets.filter((s) => s.done).map((s) => ({ kg: num(s.kg) || 0, reps: num(s.reps) || 0 })) }, last, true) : ''}</div>
+    <div class="card">${table}${!cardio && last ? (() => { const dp = deltaPill({ sets: L.sets.filter((s) => s.done).map((s) => ({ kg: num(s.kg) || 0, reps: num(s.reps) || 0 })) }, last); return dp ? '<div class="dp-row">' + dp + '</div>' : ''; })() : ''}</div>
     <div class="card">
       <div class="label" style="margin-bottom:10px">${t('howFelt')}</div>
       ${seg('logFeel', L.feel, [['easy', t('easy')], ['normal', t('normal')], ['hard', t('hard')]])}

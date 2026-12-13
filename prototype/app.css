@@ -1552,3 +1552,12 @@ body.srt-on, body.srt-on * { user-select: none !important; -webkit-user-select: 
 .ht-ex.done .ht-ck { background: #2fa866; border-color: #2fa866; color: #fff; }
 .ht-n { font-weight: 700; font-size: 14px; }
 html[data-theme="dark"] .hb-tile { color: #10231a; }
+
+/* 2026-12-13e — compact home day summary, pill row */
+.dp-row { margin-top: 6px; display: flex; flex-wrap: wrap; gap: 4px; }
+.ht-day { display: flex; align-items: center; gap: 10px; margin-top: 10px; padding: 10px 12px; border-radius: 14px; background: var(--line-2); }
+.ht-dot { width: 10px; height: 10px; border-radius: 50%; flex: 0 0 10px; background: #c3cbc6; }
+.ht-day.st-done .ht-dot, .ht-day.st-extra .ht-dot { background: #3e8e5e; } .ht-day.st-partial .ht-dot, .ht-day.st-started .ht-dot { background: #e3b23c; } .ht-day.st-missed .ht-dot { background: #d9573f; }
+.ht-t { font-weight: 700; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ht-st { font-size: 12px; font-weight: 700; white-space: nowrap; color: var(--muted); }
+.ht-day.st-done .ht-st, .ht-day.st-extra .ht-st { color: #2a8452; } .ht-day.st-missed .ht-st { color: #c0392b; }

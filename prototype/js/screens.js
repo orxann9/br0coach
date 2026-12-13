@@ -402,7 +402,7 @@ function dayPanel(u, date) {
     const e = ex(it.exId), w = logs[j], rec = recommend(u, it.exId, it, date);
     const prev = exHistory(u, it.exId, date).slice(-1)[0];
     const target = it.sets + ' × ' + it.repMin + '–' + it.repMax + (rec.kg ? ' · ' + fmtS(rec.kg) + ' ' + t('kg') : (rec.bodyweight ? ' · ' + t('bodyweight') : ''));
-    const below = w ? `<div class="set-chips">${setChips(w)}</div>${pdBar(w, prev)}${deltaPill(w, prev) ? '<div style="margin-top:6px">' + deltaPill(w, prev) + '</div>' : ''}`
+    const below = w ? `<div class="set-chips">${setChips(w)}</div>${progBits(u, w)}`
       : `<div class="tiny faint" style="margin-top:3px">${esc(prev ? lastText(prev) : t('lastNone'))}</div>`;
     return `<div class="ex-row srt-it${w ? ' done' : ''}" data-k="${j}" data-act="go" data-to="#/log/${plan.idx}/${j}/${date}">${srtH()}<div class="ex-num">${w ? ic('check', 'sm') : pos + 1}</div>${exImg(e)}<div class="grow"><div class="ex-name">${esc(exName(e))}${it.own && it.addK != null ? ` <span class="pill od">${t('ap_mine')}</span>` : ''}</div><div class="small muted">${esc(target)}</div>${it.swapFrom ? `<div class="tiny muted">${ic('swap', 'sm')} ${esc(t('sw_from', { ex: exName(ex(it.swapFrom)) }))}</div>` : ''}${below}</div>${!w ? `<button class="icon-btn sm sw-btn" data-act="daySwap" data-d="${plan.idx}" data-j="${j}" aria-label="${esc(t('sw_title'))}">${ic('swap', 'sm')}</button>` : ''}${it.own && it.addK != null && !w ? `<button class="icon-btn sm" data-act="dayAddDel" data-d="${plan.idx}" data-k="${it.addK}" aria-label="${esc(t('delete'))}">${ic('trash', 'sm')}</button>` : ic('chev')}</div>`;
   }).join('');
@@ -445,7 +445,13 @@ function extraHtml(u, list, date) {
   if (!list.length && !canAdd) return '';
   const btn = canAdd ? `<button class="btn ghost block" data-act="ownExAdd" data-d="${date}">${ic('plus', 'sm')} ${t('ownExAdd')}</button>` : '';
   if (!list.length) return `<div style="margin:0 0 14px">${btn}</div>`;
-  return `<div class="card">${list.map((w) => { const e = ex(w.exId); return `<div class="ex-row" data-act="go" data-to="${logLink(u, w)}">${exImg(e)}<div class="grow"><div class="ex-name">${esc(exName(e))}</div><div class="set-chips">${setChips(w)}</div></div>${ic('chev')}</div>`; }).join('')}${btn ? `<div style="margin-top:10px">${btn}</div>` : ''}</div>`;
+  return `<div class="card">${list.map((w) => { const e = ex(w.exId); return `<div class="ex-row" data-act="go" data-to="${logLink(u, w)}">${exImg(e)}<div class="grow"><div class="ex-name">${esc(exName(e))}</div><div class="set-chips">${setChips(w)}</div>${progBits(u, w)}</div>${ic('chev')}</div>`; }).join('')}${btn ? `<div style="margin-top:10px">${btn}</div>` : ''}</div>`;
+}
+/* under a logged exercise: the bar and % against the last time this exercise was done (any day, any plan) */
+function progBits(u, w) {
+  const prev = exHistory(u, w.exId, w.date).slice(-1)[0]; if (!prev) return '';
+  const dp = deltaPill(w, prev);
+  return pdBar(w, prev) + (dp ? '<div style="margin-top:6px">' + dp + '</div>' : '');
 }
 /* where tapping a saved entry leads: the plan's log screen for that date, or the free log */
 function logLink(u, w) {
@@ -631,7 +637,7 @@ function historyTab(u) {
   const ws = u.workouts.filter((w) => w.date <= today()).slice().sort((a, b) => (a.date < b.date ? 1 : -1));
   if (!ws.length) return `<div class="card"><div class="empty"><div class="ic">${ic('dumbbell')}</div><h3>${t('noHistory')}</h3><p class="small">${t('noHistorySub')}</p><button class="btn" data-act="openCatalog">${ic('plus', 'sm')} ${t('addActivity')}</button></div></div>`;
   const by = {}; ws.forEach((w) => { (by[w.date] = by[w.date] || []).push(w); });
-  return Object.keys(by).slice(0, 30).map((d) => { const pi = by[d].find((w) => w.dayIdx != null && prog(u).days[w.dayIdx]); return `<div class="card"><div class="row between" style="margin-bottom:4px"><div class="label">${esc(fmtDate(d, { wd: true }))}</div>${pi ? `<span class="tiny muted">${esc(dayTitle(prog(u).days[pi.dayIdx], pi.dayIdx))}</span>` : ''}</div>${by[d].map((w) => { const e = ex(w.exId); return `<div class="ex-row" data-act="go" data-to="${logLink(u, w)}">${exImg(e)}<div class="grow"><div class="ex-name">${esc(exName(e))}</div><div class="set-chips">${setChips(w)}</div>${w.comment ? `<div class="tiny faint" style="margin-top:4px">“${esc(w.comment)}”</div>` : ''}</div>${ic('chev')}</div>`; }).join('')}</div>`; }).join('');
+  return Object.keys(by).slice(0, 30).map((d) => { const pi = by[d].find((w) => w.dayIdx != null && prog(u).days[w.dayIdx]); return `<div class="card"><div class="row between" style="margin-bottom:4px"><div class="label">${esc(fmtDate(d, { wd: true }))}</div>${pi ? `<span class="tiny muted">${esc(dayTitle(prog(u).days[pi.dayIdx], pi.dayIdx))}</span>` : ''}</div>${by[d].map((w) => { const e = ex(w.exId); return `<div class="ex-row" data-act="go" data-to="${logLink(u, w)}">${exImg(e)}<div class="grow"><div class="ex-name">${esc(exName(e))}</div><div class="set-chips">${setChips(w)}</div>${progBits(u, w)}${w.comment ? `<div class="tiny faint" style="margin-top:4px">“${esc(w.comment)}”</div>` : ''}</div>${ic('chev')}</div>`; }).join('')}</div>`; }).join('');
 }
 function workSummary(w) {
   const e = ex(w.exId) || {};

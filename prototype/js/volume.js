@@ -222,7 +222,7 @@ function pdBar(w, prev, live) {
   const a = stimVol(w, lvl), r = a / b, pc = Math.round((r - 1) * 100), M = 1.5, fill = Math.min(r, M) / M * 100;
   const st = !a ? '' : pc >= 0 ? 'up' : 'dn';
   return `<div class="pd ${st}"><div class="row between pd-h"><span>${t('pd_label')}</span><b class="num">${!a ? '—' : (pc > 0 ? '+' : pc < 0 ? '−' : '') + Math.abs(pc) + '%'}</b></div>
-    <div class="pd-bar"><i style="width:${fill.toFixed(1)}%"></i><s style="left:${(100 / M).toFixed(1)}%"></s></div>${live ? `<div class="tiny muted pd-s">${t(a >= b ? 'pd_beat' : 'pd_need', { p: Math.max(0, Math.round((1 - r) * 100)) })}</div>` : ''}</div>`;
+    <div class="pd-bar"><i style="width:${fill.toFixed(1)}%"></i><s style="left:${(100 / M).toFixed(1)}%"></s></div>${(() => { const va = logVolume(w), vb = logVolume(prev); return va && vb && !live ? `<div class="tiny muted pd-s num">${t('pd_vol', { a: fmtNum(vb), b: fmtNum(va), d: (va >= vb ? '+' : '−') + fmtNum(Math.abs(va - vb)) })}</div>` : ''; })()}${live ? `<div class="tiny muted pd-s">${t(a >= b ? 'pd_beat' : 'pd_need', { p: Math.max(0, Math.round((1 - r) * 100)) })}</div>` : ''}</div>`;
 }
 function deltaPill(w, prev) {
   const u = curUser() || me(), d = progDelta(w, prev, expOf(u)); if (!d) return '';

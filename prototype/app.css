@@ -1508,3 +1508,47 @@ body.srt-on, body.srt-on * { user-select: none !important; -webkit-user-select: 
 .vo-bar i.pl { background: rgba(59, 130, 246, .30); }
 .vo-bar i.dn { background: #2fa866; }
 .vo-row.over .vo-bar i.pl, .vo-row.much .vo-bar i.pl { background: rgba(59, 130, 246, .30); }
+
+/* 2026-12-13d — steps & water tiles and sheets, home training card */
+.hb-tile { position: relative; overflow: hidden; border-radius: 20px; padding: 12px 13px 11px; cursor: pointer; color: #10231a; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.hb-tile.hb-steps { background: linear-gradient(145deg, #fff3e0, #ffe0b8); border: 1px solid #ffd59c; }
+.hb-tile.hb-water { background: linear-gradient(145deg, #e6f4ff, #c8e6ff); border: 1px solid #a9d6fb; }
+.hb-emo { font-size: 24px; line-height: 1; }
+.hb-emo.lg { font-size: 38px; }
+.hb-streak { font-size: 11.5px; font-weight: 750; background: rgba(255, 255, 255, .75); border-radius: 999px; padding: 3px 8px; }
+.hb-lab { font-size: 10.5px; font-weight: 750; letter-spacing: .1em; text-transform: uppercase; opacity: .65; margin-top: 6px; }
+.hb-v { font-size: 25px; font-family: var(--serif); font-weight: 650; letter-spacing: -0.03em; }
+.hb-v small { font-size: 12px; font-family: inherit; font-weight: 600; opacity: .55; letter-spacing: 0; }
+.hb-sub { font-size: 11.5px; font-weight: 650; opacity: .75; }
+.hb-bar { display: block; height: 8px; border-radius: 6px; background: rgba(255, 255, 255, .7); margin-top: 7px; overflow: hidden; }
+.hb-bar i { display: block; height: 100%; border-radius: 6px; transition: width .5s; }
+.hb-steps .hb-bar i { background: linear-gradient(90deg, #ff9f1c, #ff6b2c); }
+.hb-water .hb-bar i { background: linear-gradient(90deg, #4fb3ff, #1f7ae0); }
+.hb-dots { display: flex; gap: 4px; margin-top: 8px; }
+.hb-dots i { flex: 1; height: 5px; border-radius: 3px; background: rgba(16, 35, 26, .1); }
+.hb-steps .hb-dots i.part { background: #ffc27a; } .hb-steps .hb-dots i.full { background: #ff7a1c; }
+.hb-water .hb-dots i.part { background: #9fd2ff; } .hb-water .hb-dots i.full { background: #1f7ae0; }
+.hb-sh { display: flex; align-items: center; gap: 12px; }
+.hb-kcal { text-align: center; padding: 10px 12px; margin: 0 0 12px; border-radius: 14px; background: #fff3e0; color: #10231a; }
+.hb-hist { display: flex; flex-direction: column; gap: 4px; }
+.hb-hr { display: grid; grid-template-columns: 62px 1fr auto; align-items: center; gap: 10px; padding: 7px 8px; border-radius: 12px; cursor: pointer; }
+.hb-hr.sel { background: var(--line-2); }
+.hb-hd { font-size: 12.5px; font-weight: 700; display: flex; flex-direction: column; line-height: 1.15; }
+.hb-hd small { font-weight: 600; opacity: .55; font-size: 10.5px; }
+.hb-hb { height: 8px; border-radius: 5px; background: var(--line-2); overflow: hidden; }
+.hb-hb i { display: block; height: 100%; border-radius: 5px; background: #9fc3e6; }
+.hb-hb i.full { background: #2fa866; }
+.hb-hv { text-align: right; display: flex; flex-direction: column; line-height: 1.15; font-size: 13px; }
+.hb-hv small { font-size: 10.5px; opacity: .6; font-weight: 600; }
+.wt-glass { position: relative; height: 120px; border-radius: 22px; background: #e6f4ff; overflow: hidden; display: grid; place-items: center; }
+.wt-glass i { position: absolute; left: 0; right: 0; bottom: 0; background: linear-gradient(180deg, #7cc4ff, #2b8fe8); transition: height .5s; }
+.wt-glass .wt-now { position: relative; }
+.wstrip .wd.sel { outline: 2.5px solid var(--c-train, #4257c9); outline-offset: 1px; }
+.ht-go { align-self: flex-start; font-size: 12px; font-weight: 700; white-space: nowrap; opacity: .85; display: inline-flex; align-items: center; gap: 2px; }
+.ht-list { margin-top: 10px; }
+.ht-ex { display: flex; gap: 10px; padding: 9px 2px; border-bottom: 1px solid var(--line-2); }
+.ht-ex:last-child { border-bottom: 0; }
+.ht-ck { width: 22px; height: 22px; flex: 0 0 22px; border-radius: 50%; border: 1.5px solid var(--line-2); display: grid; place-items: center; margin-top: 1px; }
+.ht-ex.done .ht-ck { background: #2fa866; border-color: #2fa866; color: #fff; }
+.ht-n { font-weight: 700; font-size: 14px; }
+html[data-theme="dark"] .hb-tile { color: #10231a; }

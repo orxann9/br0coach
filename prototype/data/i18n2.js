@@ -561,3 +561,8 @@ Object.assign(I18N.ru, { pm_title: 'Создать программу', pm_sub: 
   wk_moved: 'Перенесено с пропущенного дня', wk_extra: 'Доп. тренировка', mc_items: 'зап.', qa_mealQ: 'В какой приём пищи добавить? (если не выбрать — по времени)' });
 Object.assign(I18N.en, { pm_title: 'Create program', pm_sub: 'Create your own training days (drafts) and assign them to weekdays.', pm_subHave: 'Your drafts and their weekdays. Days are changed only here.', pm_create: 'Create', pm_edit: 'Edit', pm_noDay: 'no weekday yet',
   wk_moved: 'Moved from a missed day', wk_extra: 'Extra workout', mc_items: 'items', qa_mealQ: 'Add to which meal? (if you don\'t choose: by the time of day)' });
+
+/* 2026-12-13d — steps & water history, step calories, home training card, kg volume line */
+Object.assign(I18N.az, { hb_glasses: 'stəkan', hb_hist: 'Son 14 gün (toxun, həmin günü dəyiş)', hb_kcalHint: 'Addım sayını yaz, neçə kalori yandırdığını hesablayım.', hb_byW: '{kg} kq çəkiyə görə', h_openW: 'İdmana keç', pd_vol: 'Həcm: {a} → {b} kq ({d})' });
+Object.assign(I18N.ru, { hb_glasses: 'стак.', hb_hist: 'Последние 14 дней (нажмите, чтобы изменить день)', hb_kcalHint: 'Введите шаги — посчитаю сожжённые калории.', hb_byW: 'при весе {kg} кг', h_openW: 'К тренировке', pd_vol: 'Объём: {a} → {b} кг ({d})' });
+Object.assign(I18N.en, { hb_glasses: 'glasses', hb_hist: 'Last 14 days (tap to edit that day)', hb_kcalHint: 'Enter your steps and I\'ll work out the calories burned.', hb_byW: 'at {kg} kg', h_openW: 'Open training', pd_vol: 'Volume: {a} → {b} kg ({d})' });

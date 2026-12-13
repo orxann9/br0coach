@@ -508,10 +508,13 @@ function searchFoods(q) {
   const m = me();
   const list = ((m && m.customFoods) || []).concat(window.FOODS || []).filter((f) => !f.hidden);
   if (!n) return list.slice();
+  const words = n.split(/\s+/).filter(Boolean);
   return list.map((f) => {
     const hay = [f.n.az, f.n.ru, f.n.en].concat(f.syn || []).map(normSearch);
     let score = 0;
     hay.forEach((h, i) => { if (h.startsWith(n)) score = Math.max(score, i < 3 ? 3 : 2); else if (h.includes(n)) score = Math.max(score, 1); });
+    // every word somewhere in the name / aliases, in any order ("ehrmann pudinq", "pinar protein")
+    if (!score && words.length > 1) { const all = hay.join(' '); if (words.every((w) => all.includes(w))) score = 0.5; }
     return { f, score };
   }).filter((x) => x.score > 0).sort((a, b) => b.score - a.score).map((x) => x.f);
 }

@@ -71,7 +71,7 @@ function loadState() {
   if (BACKEND) {
     let loc = null;
     try { loc = JSON.parse(localStorage.getItem(BE_STORE_KEY) || 'null'); } catch (e) { storageOk = false; }
-    const keep = S && S.users ? { users: S.users, broadcasts: S.broadcasts, templates: S.templates || [], pwRequests: S.pwRequests || [], session: S.session } : null;
+    const keep = S && S.users ? { users: S.users, broadcasts: S.broadcasts, templates: S.templates || [], pwRequests: S.pwRequests || [], session: S.session, inbox: S.inbox, auto: S.auto, challenges: S.challenges, chRows: S.chRows, products: S.products } : null;
     S = defaultState();
     if (loc && typeof loc === 'object') { if (loc.prefs) S.prefs = Object.assign(S.prefs, loc.prefs); S.simToday = loc.simToday || null; }
     if (keep) Object.assign(S, keep);
@@ -426,7 +426,7 @@ function microNeeds(u) {
 }
 const FOOD_CATS = ['fastfood', 'grain', 'meat', 'fish', 'dairy', 'protein', 'veg', 'legume', 'fruit', 'nuts', 'fat', 'sweet', 'drink', 'packaged', 'dish'];
 const FOOD_BY_ID = {};
-function food(id) { if (!FOOD_BY_ID.__ready) { (window.FOODS || []).forEach((f) => { FOOD_BY_ID[f.id] = f; }); FOOD_BY_ID.__ready = true; } return FOOD_BY_ID[id] || (String(id).startsWith('cf_') ? customFood(id) : null); }
+function food(id) { if (!FOOD_BY_ID.__ready) { (window.FOODS || []).forEach((f) => { FOOD_BY_ID[f.id] = f; }); FOOD_BY_ID.__ready = true; } return FOOD_BY_ID[id] || (String(id).startsWith('cf_') ? customFood(id) : String(id).startsWith('pr_') ? prodFood(id) : null); }
 /* user-made foods (u.customFoods, per 100 g like the base list); the coach finds them through the student */
 function customFood(id) {
   const m = me(), lists = [m ? m.customFoods : null].concat((S && S.users || []).map((u) => u.customFoods));
@@ -517,7 +517,7 @@ function foodName(f) { return f.n[lang()] || f.n.az; }
 function searchFoods(q) {
   const n = normSearch(q).trim();
   const m = me();
-  const list = ((m && m.customFoods) || []).concat(window.FOODS || []).filter((f) => !f.hidden);
+  const list = ((m && m.customFoods) || []).concat(window.FOODS || [], prodSearch(m)).filter((f) => !f.hidden);
   if (!n) return list.slice();
   const words = n.split(/\s+/).filter(Boolean);
   return list.map((f) => {

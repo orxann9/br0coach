@@ -102,7 +102,7 @@ function qaMacro(n) { return `${fmtNum(n.kcal)} ${t('kcal')} · ${t('pShort')} $
 function qaCardHtml(u) {
   const Q = qaState();
   return `<div class="card qa-card">
-    <div class="qa-head"><span class="qa-ic">${ic('edit', 'sm')}</span><div class="grow"><b>${t('qaTitle')}</b><div class="tiny muted">${t('qaHint')}</div></div></div>
+    <div class="qa-head"><span class="qa-ic">${ic('edit', 'sm')}</span><div class="grow"><b>${t('qaTitle')}</b><div class="tiny muted">${t('qaHint')}</div></div><button class="icon-btn sm" data-act="scOpen" aria-label="${esc(t('sc_bar'))}">${SC_IC}</button></div>
     <textarea class="input qa-text" id="qa-text" rows="2" data-in="qaText" placeholder="${esc(t('qaPh'))}" autocomplete="off" autocapitalize="off" spellcheck="false">${esc(Q.text)}</textarea>
     <div id="qa-body">${qaBodyHtml(u)}</div></div>`;
 }

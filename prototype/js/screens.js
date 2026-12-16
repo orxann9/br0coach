@@ -845,6 +845,7 @@ function afHtml() {
   }
   return `<div class="row between" style="margin-bottom:12px"><h2>${t('addFood')}</h2><span class="pill">${t('meal_' + af.meal)}</span></div>
     <div class="input-wrap" style="margin-bottom:10px"><input class="input" id="af-q" data-in="afSearch" placeholder="${esc(t('searchFood'))}" value="${esc(af.q)}" autocomplete="off"><span class="suffix-btn">${ic('search')}</span></div>
+    ${scBtns()}
     <div style="margin-bottom:6px">${seg('afTab', af.tab, [['all', t('all')], ['recent', t('recent')], ['fav', t('favourites')]])}</div>
     ${af.tab === 'all' ? `<div class="chips scroll" id="af-cats" style="margin:8px -18px 4px;padding:0 18px 2px">${['all'].concat(FOOD_CATS).map((c) => `<button class="chip${(af.cat || 'all') === c ? ' on' : ''}" data-act="afCat" data-v="${c}">${t(c === 'all' ? 'all' : 'fc_' + c)}</button>`).join('')}</div>` : ''}
     <div id="af-list">${afListHtml()}</div>`;
@@ -886,7 +887,7 @@ A.cfSave = (el) => {
   const data = { n: { az: name, ru: name, en: name }, syn: [], kcal: per(kc), p: per(p), f: per(fat), c: per(c), fib: 0, m: { vA: 0, vC: 0, vD: 0, b12: 0, ca: 0, fe: 0, k: 0, mg: 0 }, portion: { g: Math.round(g), n: { az: '1 porsiya', ru: '1 порция', en: '1 serving' } }, cat: 'custom', custom: true, recipe: false, source: 'user' };
   u.customFoods = u.customFoods || [];
   const id = el.dataset.id;
-  if (id) { const x = u.customFoods.find((y) => y.id === id); if (x) Object.assign(x, data); }
+  if (id) { const x = u.customFoods.find((y) => y.id === id); if (x) Object.assign(x, data, { fib: x.fib || 0 }); }
   else { const f = Object.assign({ id: rid('cf_') }, data); u.customFoods.unshift(f); if (!u.favs.includes(f.id)) u.favs.unshift(f.id); }
   save(); toast(t('saved')); UI.af.tab = 'fav'; UI.af.sel = null; setSheet(afHtml());
 };

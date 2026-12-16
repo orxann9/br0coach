@@ -174,6 +174,7 @@ function auCalories(u) {
   return `<div class="adm-grid two"><div class="card"><h3 style="margin-bottom:10px">${t('formula')}</h3>
       ${kv('BMR (Mifflin-St Jeor)', fmtNum(f.bmr) + ' ' + t('kcal'))}${kv('TDEE', fmtNum(f.tdee) + ' ' + t('kcal'))}${kv(t('goal'), t(u.profile.goal === 'lose' ? 'goalLose' : u.profile.goal === 'gain' ? 'goalGain' : 'goalKeep'))}${kv(t('calories'), fmtNum(f.kcal) + ' ' + t('kcal'))}${kv(t('protein'), fmtNum(f.p) + ' ' + t('g'))}${kv(t('fat'), fmtNum(f.f) + ' ' + t('g'))}${kv(t('carbs'), fmtNum(f.c) + ' ' + t('g'))}
       <p class="tiny muted" style="margin:10px 0 0">${t('formulaNote')}</p></div>
+    ${actCard(u, true)}
     <div class="card"><div class="row between" style="margin-bottom:14px"><div><h3>${t('override')}</h3><div class="small muted">${o ? t('coachSet') : t('overrideOff')}</div></div><button class="toggle${o ? ' on' : ''}" data-act="ovToggle"></button></div>
       ${!isStudent(u) ? `<p class="small" style="margin:0 0 12px">${t('overrideStudentsOnly')}</p>` : ''}
       ${fld('kcal', t('calories'), 50, t('kcal'))}${fld('p', t('protein'), 5, t('g'))}${fld('f', t('fat'), 5, t('g'))}${fld('c', t('carbs'), 5, t('g'))}
@@ -481,7 +482,7 @@ function wtGroups(u) {
   if (free.length) { const ids = []; free.forEach((w) => { if (!ids.includes(w.exId)) ids.push(w.exId); }); groups.push({ title: t('wtFree'), plan: [], ids, list: free }); }
   return groups;
 }
-function wtScore(w) { return logVolume(w) || sum((w.sets || []).map((x) => Number(x.reps) || 0)) + (Number(w.dur) || 0) + (Number(w.dist) || 0); }
+function wtDir(w, p) { const d = progDelta(w, p); return d ? (d.kgD > 0 ? 1 : Math.abs(d.eff) < 0.5 ? 0 : Math.sign(d.eff)) : Math.sign((Number(w.dur) || 0) + (Number(w.dist) || 0) - (Number(p.dur) || 0) - (Number(p.dist) || 0)); }
 function wtTable(g, maxCols) {
   const dates = Array.from(new Set(g.list.map((w) => w.date))).sort().reverse();
   const shown = maxCols ? dates.slice(0, maxCols) : dates;
@@ -496,9 +497,9 @@ function wtTable(g, maxCols) {
     return '<tr><th class="dt-d wt-ex">' + esc(exName(ex(id))) + '</th>' + (g.plan.length ? '<td class="wt-plan num">' + (it ? it.sets + '×' + it.repMin + '–' + it.repMax : '<span class="faint">—</span>') + '</td>' : '') +
       shown.map((d, j) => {
         const w = cell(id, d); if (!w) return '<td><span class="faint">—</span></td>';
-        const older = dates.slice(dates.indexOf(d) + 1).map((x) => cell(id, x)).find(Boolean);
-        let tr = ''; if (older) { const a = wtScore(w), b = wtScore(older); if (b && a !== b) tr = '<i class="wt-tr ' + (a > b ? 'up' : 'down') + '">' + (a > b ? '▲' : '▼') + '</i>'; }
-        return '<td class="wt-cell"><span class="num">' + esc(dtSets(w)) + '</span>' + tr + (w.feel && w.feel !== 'normal' ? ' <i class="dt-f ' + w.feel + '">' + esc(t(w.feel)) + '</i>' : '') + (w.comment ? '<div class="tiny muted wt-cm">“' + esc(w.comment) + '”</div>' : '') + '</td>';
+        const older = dates.slice(dates.indexOf(d) + 1).map((x) => cell(id, x)).find((x) => x && varKey(x) === varKey(w));
+        let tr = ''; if (older) { const a = wtDir(w, older); if (a) tr = '<i class="wt-tr ' + (a > 0 ? 'up' : 'down') + '">' + (a > 0 ? '▲' : '▼') + '</i>'; }
+        return '<td class="wt-cell"><span class="num">' + esc(dtSets(w)) + '</span>' + tr + (varText(w) ? '<div class="tiny muted">' + esc(varText(w)) + '</div>' : '') + (w.feel && w.feel !== 'normal' ? ' <i class="dt-f ' + w.feel + '">' + esc(t(w.feel)) + '</i>' : '') + (w.comment ? '<div class="tiny muted wt-cm">“' + esc(w.comment) + '”</div>' : '') + '</td>';
       }).join('') + '</tr>';
   }).join('');
   return '<div class="card wt-card"><div class="row between" style="margin-bottom:8px"><h3>' + esc(g.title) + '</h3><span class="tiny muted">' + t('wtSessions', { n: dates.length }) + '</span></div>' +

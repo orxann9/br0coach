@@ -394,7 +394,7 @@ function targets(u) {
   const w = currentWeight(u);
   const age = ageOf(p.dob);
   const bmr = 10 * w + 6.25 * p.height - 5 * age + (p.sex === 'm' ? 5 : -161);
-  const tdee = bmr * ACTIVITY[p.activity == null ? 1 : p.activity];
+  const tdee0 = bmr * ACTIVITY[p.activity == null ? 1 : p.activity], tdee = tdee0 + actAdj(u); // actAdj: accepted correction for real activity (js/cardio.js)
   let kcal = tdee;
   if (p.goal === 'lose') kcal = Math.max(tdee - (p.pace || 0.5) * 7700 / 7, p.sex === 'm' ? 1500 : 1200);
   else if (p.goal === 'gain') kcal = tdee + Math.max(250, (p.pace || 0.25) * 1100); // ≈ pace × 7700 kcal / 7 days
@@ -409,7 +409,7 @@ function targets(u) {
   if (own.pkg == null && own.fpct == null && d.fpct > 27) protG -= kcal * (d.fpct - 27) / 100 / 4 / 2; // half off protein; carbs (the rest) give the other half
   const prot = Math.round(protG);
   const carb = Math.max(0, Math.round((kcal - prot * 4 - fat * 9) / 4));
-  const base = { kcal, p: prot, f: fat, c: carb, bmr: Math.round(bmr), tdee: Math.round(tdee), coach: false, own: !!(own.kcal || own.pkg != null || own.fpct != null), def: d };
+  const base = { kcal, p: prot, f: fat, c: carb, bmr: Math.round(bmr), tdee: Math.round(tdee), tdee0: Math.round(tdee0), coach: false, own: !!(own.kcal || own.pkg != null || own.fpct != null), def: d };
   if (u.approved && u.override && isStudent(u)) {
     const o = u.override;
     return Object.assign({}, base, { kcal: o.kcal ?? base.kcal, p: o.p ?? base.p, f: o.f ?? base.f, c: o.c ?? base.c, coach: true, formula: base });
@@ -540,8 +540,10 @@ function searchEx(q, cat) {
   const n = normSearch(q).trim();
   return (window.EXERCISES || []).filter((e) => (!cat || cat === 'all' || e.cat === cat) && (!n || [e.n.az, e.n.ru, e.n.en].concat(e.syn || []).map(normSearch).some((h) => h.includes(n))));
 }
-function exHistory(u, exId, beforeDate) {
-  return (u.workouts || []).filter((w) => w.exId === exId && (!beforeDate || w.date < beforeDate) && w.date <= today()).sort((a, b) => (a.date < b.date ? -1 : 1));
+/* v (optional): only entries done with the same focus and grip */
+function exHistory(u, exId, beforeDate, v) {
+  const vk = v ? varKey(v) : null;
+  return (u.workouts || []).filter((w) => w.exId === exId && (vk == null || varKey(w) === vk) && (!beforeDate || w.date < beforeDate) && w.date <= today()).sort((a, b) => (a.date < b.date ? -1 : 1));
 }
 const roundStep = (w, step) => (step ? Math.round(w / step) * step : Math.round(w * 2) / 2);
 /* Double progression. cfg: {sets, repMin, repMax, region, step}. Returns {kg, reps, reason, last} */
@@ -557,13 +559,13 @@ function catchUpReps(reps, cap) {
   if (reps.every((r) => r === top)) return reps.map((r) => Math.min(cap, r + 1));
   return reps.map((r) => (r < top ? Math.min(top, r + 1) : r));
 }
-function recommend(u, exId, cfg, onDate) {
+function recommend(u, exId, cfg, onDate, v) {
   const e = ex(exId) || {};
   const step = cfg.step != null ? Number(cfg.step) : (e.step || 2.5);
   const repMin = Number(cfg.repMin || 8), repMax = Math.max(repMin, Number(cfg.repMax || 12));
-  const hist = exHistory(u, exId, onDate || today()).filter((w) => (w.sets || []).length);
-  const bodyweight = e.cat === 'bodyweight' || !step;
-  const base = { last: null, bodyweight, repMin, repMax };
+  const hist = exHistory(u, exId, onDate || today(), v || lastVar(u, exId, onDate || today())).filter((w) => (w.sets || []).length);
+  const time = e.cat === 'time', bodyweight = e.cat === 'bodyweight' || time || !step;
+  const base = { last: null, bodyweight, time, repMin, repMax };
   const n = Math.max(1, Number(cfg.sets) || 3);
   const fill = (kg, reps) => Array.from({ length: n }, () => ({ kg, reps }));
   const out = (plan, reason, last) => {
@@ -583,20 +585,21 @@ function recommend(u, exId, cfg, onDate) {
   if (bodyweight) {
     if (gap > 14) return out(lastPlan.map((p) => ({ kg: null, reps: Math.max(1, p.reps - 1) })), 'gap', last);
     const allTop = reps.every((r) => r >= repMax);
-    const next = allTop ? lastPlan.map((p) => p.reps + 1) : catchUpReps(lastPlan.map((p) => p.reps), repMax);
+    const next = e.cat === 'time' ? lastPlan.map((p) => (p.reps >= repMax ? p.reps : Math.min(repMax, p.reps + 5))) : allTop ? lastPlan.map((p) => p.reps + 1) : catchUpReps(lastPlan.map((p) => p.reps), repMax);
     return out(next.map((r) => ({ kg: null, reps: r })), allTop ? 'bwTop' : 'bwPlus', last);
   }
-  if (gap > 14) return out(fill(Math.max(step || 0.5, roundStep(w * 0.95, step)), repMin), 'gap', last);
+  if (gap > 14) return out(fill(ASSIST.has(exId) ? w + step : Math.max(step || 0.5, roundStep(w * 0.95, step)), repMin), 'gap', last);
   if (enoughSets && reps.every((r) => r >= repMax)) {
     const up = (cfg.region || e.region) === 'lower' ? 0.05 : 0.025;
     let nw = roundStep(w * (1 + up), step);
     if (nw <= w) nw = w + step;
+    if (ASSIST.has(exId)) nw = Math.max(0, w - step); // assisted machine: progress = less help
     return out(fill(nw, repMin), 'up', last);
   }
   if (reps.some((r) => r < repMin)) {
     const prev = hist[hist.length - 2];
     const prevMiss = prev && prev.sets.some((s) => Number(s.reps) < repMin) && Math.max.apply(null, prev.sets.map((s) => Number(s.kg) || 0)) === w;
-    if (prevMiss) return out(fill(Math.max(step, roundStep(w * 0.9, step)), repMin), 'down', last);
+    if (prevMiss) return out(fill(ASSIST.has(exId) ? w + step : Math.max(step, roundStep(w * 0.9, step)), repMin), 'down', last);
     // same weight; sets that fell short aim for repMin, the others keep catching up
     const next = catchUpReps(lastPlan.map((p) => p.reps), repMax).map((r) => Math.max(repMin, r));
     return out(lastPlan.map((p, i) => ({ kg: p.kg, reps: next[i] })), 'hold', last);
@@ -663,6 +666,7 @@ function syncOwnBase(u, cl) {
   const b = own.base, dl = cl - b;
   (u.workouts || []).forEach((w) => { if (w.dayIdx != null && w.dayIdx >= b) w.dayIdx += dl; });
   if (u.planOv) Object.keys(u.planOv).forEach((d) => { if (u.planOv[d] >= b) u.planOv[d] += dl; });
+  if (u.dateSwaps) Object.keys(u.dateSwaps).forEach((d) => { const o = {}; Object.keys(u.dateSwaps[d]).forEach((k) => { o[Number(k) >= b ? Number(k) + dl : k] = u.dateSwaps[d][k]; }); u.dateSwaps[d] = o; });
   own.base = cl;
 }
 /* weekdays the coach already uses (students): own drafts can't take them */
@@ -691,7 +695,7 @@ function shiftWeek(u, mon) {
     const done = d <= td ? ws.filter((w) => w.date === d && w.dayIdx != null && p.days[w.dayIdx]).map((w) => w.dayIdx) : [];
     if (done.length) { const k = q.indexOf(done[0]); if (k >= 0) q.splice(k, 1); out.push(done[0]); continue; }
     // trained by hand (no plan session logged): only this day's own session shows; missed ones wait for the next day
-    if (d <= td && ws.some((w) => w.date === d)) { if (d === td && si >= 0) { const k = q.lastIndexOf(si); if (k >= 0) q.splice(k, 1); } out.push(si); continue; }
+    if (d <= td && ws.some((w) => w.date === d && !isCardio(w))) { if (d === td && si >= 0) { const k = q.lastIndexOf(si); if (k >= 0) q.splice(k, 1); } out.push(si); continue; }
     if (d < td) { out.push(q.length ? q[0] : -1); continue; } // missed: shown here, moves on to the next day
     out.push(q.length ? q.shift() : -1);
   }
@@ -710,7 +714,7 @@ function todaysPlan(u, date) {
   const d = date || today();
   const idx = planIdx(u, d);
   if (idx < 0) return null;
-  return { idx, day: prog(u).days[idx], changed: !!(u.planOv && u.planOv[d] !== undefined), shifted: planShifted(u, d) };
+  return { idx, day: dayAt(u, idx, d), changed: !!(u.planOv && u.planOv[d] !== undefined), shifted: planShifted(u, d) };
 }
 /* set the plan for one date; dropping the override when it equals the coach's schedule */
 function setPlanOv(u, date, idx) {

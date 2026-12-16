@@ -26,7 +26,7 @@ function auReview(u) {
   const tr = trainSummary(u, days);
   const lw = liftWindow(u, start, end);
   const fcs = (u.formChecks || []).filter((x) => (x.at || '').slice(0, 10) >= start && (x.at || '').slice(0, 10) <= end);
-  const steps = stepStats(u, days);
+  const steps = stepsAvg(u, days);
   const av = nutAvg(u, end, st.span);
   const hb = habitStats(u, days);
   const wt = weightTrend(u, 0);
@@ -255,7 +255,7 @@ function auLogCmp(u) {
       <div class="lc-s b" data-l="${esc(fmtDate(B.date, { short: true }))}">${wb ? `<div class="set-chips">${setChips(wb)}</div>` : '<span class="tiny faint">—</span>'}</div>
       <div class="lc-d"><span class="tiny muted">${t('lc_top')}</span>${both && ba && bb && (Number(ba.kg) || Number(bb.kg)) ? dPill((Number(bb.kg) || 0) - (Number(ba.kg) || 0), t('kg'), 2) : dPill(null)}
         <span class="tiny muted">${t('lc_reps')}</span>${both ? dPill(rb - ra) : dPill(null)}
-        <span class="tiny muted">${t('lc_vol')}</span>${both && (logVolume(wa) || logVolume(wb)) ? dPill(logVolume(wb) - logVolume(wa), t('kg')) : dPill(null)}</div>
+        <span class="tiny muted">${t('lc_vol')}</span>${both && varKey(wa) === varKey(wb) ? (() => { const d = progDelta(wb, wa); return dPill(d ? d.raw : null, '%', 1); })() : dPill(null)}</div>
       <div class="lc-c">${liftSpark(u, id, A.date, B.date)}</div></div>`;
   }).join('');
   const sum3 = (lab, a, b, unit) => `<div class="lc-t"><span>${lab}</span><div class="num"><span class="faint">${fmtNum(a)}</span> → <b>${fmtNum(b)}</b></div>${dPill(b - a, unit)}</div>`;
@@ -263,7 +263,7 @@ function auLogCmp(u) {
     <div class="lc-pick"><label class="field" style="margin:0"><span><i class="lc-dot a"></i>${t('lc_a')}</span><select class="input" data-ch="lcA">${opts(A)}</select></label>
       <label class="field" style="margin:0"><span><i class="lc-dot b"></i>${t('lc_b')}</span><select class="input" data-ch="lcB">${opts(B)}</select></label></div>
     <div class="chips" style="margin:10px 0 4px"><button class="chip sm${AD.lc.same !== false && !AD.lc.a ? ' on' : ''}" data-act="lcQuick" data-v="same">${t('lc_same')}</button><button class="chip sm${AD.lc.same === false && !AD.lc.a ? ' on' : ''}" data-act="lcQuick" data-v="prev">${t('lc_prev')}</button></div>
-    <div class="lc-tot">${sum3(t('statVol'), sa.vol, sb.vol, t('kg'))}${sum3(t('statReps'), sa.reps, sb.reps)}${sum3(t('statSets'), sa.sets, sb.sets)}</div>
+    <div class="lc-tot">${(() => { const ds = ids.map((id) => { const x = A.ws.find((w) => w.exId === id), y = B.ws.find((w) => w.exId === id); return x && y && varKey(x) === varKey(y) ? progDelta(y, x) : null; }).filter(Boolean); return `<div class="lc-t"><span>${t('pd_tot2')}</span><div class="num"><span class="faint">${fmtNum(sa.vol)} → ${fmtNum(sb.vol)} ${t('kg')}</span></div>${dPill(ds.length ? avg(ds.map((d) => d.eff)) : null, '%', 1)}</div>`; })()}${sum3(t('statReps'), sa.reps, sb.reps)}${sum3(t('statSets'), sa.sets, sb.sets)}</div>
     <div class="lc-head"><span>${t('lc_ex')}</span><span><i class="lc-dot a"></i>${esc(fmtDate(A.date, { short: true }))} · ${esc(sessName(u, A))}</span><span><i class="lc-dot b"></i>${esc(fmtDate(B.date, { short: true }))} · ${esc(sessName(u, B))}</span><span>${t('lc_change')}</span><span>${t('lc_trend')}</span></div>
     ${rows}
     <p class="tiny muted" style="margin:10px 0 0">${t('lc_note')}</p></div>`;

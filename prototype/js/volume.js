@@ -28,11 +28,7 @@
      a slow lift drops to 2 when the week already has 2+ slow lifts for that muscle
      then it is fitted to the plan: no more than the per-session share (weekly max / 2) minus what the day already
      has, nor more than the weekly max allows; at 3+ y a fast isolation may get a 3rd set while the week is short.
-   SET WEIGHTS for progress (SET_R): the first hard set of an exercise gives most of the stimulus, later sets less
-   (Krieger 2010: 1 set ≈ 70 % of the growth of 2–3 sets; diminishing returns per set and per session). How much
-   less depends on how hard the first set can be taken: set k (0-based) weighs r^k with r = 0.70 / 0.45 / 0.30.
-   So one set out of two is 59 % / 69 % / 77 % of the session's stimulus (beginner / 1–3 y / 3+ y): an experienced
-   lifter who drops the 2nd set loses ~23 %, not 50 %. */
+   Progress is scored in js/train.js. */
 ICONS.info = ICONS.info || '<circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5M12 7.6v.4"/>';
 ICONS.chevUp = '<path d="m5.5 14.5 6.5-6.5 6.5 6.5"/>';
 ICONS.chevDown = '<path d="m5.5 9.5 6.5 6.5 6.5-6.5"/>';
@@ -41,7 +37,6 @@ const VOL_T = { chest: 10, back: 10, traps: 6, delt_front: 6, delt_side: 10, del
 const VOL_K = [[1.5, 3], [1.3, 3], [1, 2]]; // per level: × target, ± spread
 function volDef(g, lvl) { const k = VOL_K[lvl], c = Math.round((VOL_T[g] || 8) * k[0]), min = Math.max(2, c - k[1]), max = c + k[1]; return { min, max, hi: Math.round(max * 1.5) }; }
 const MIN_FREQ = 2, HIT = 1; // ≥ 2 sessions a week; a session "hits" a group with ≥ 1 fractional set
-const SET_R = [0.7, 0.45, 0.3];
 const SESSION_CAP = 11; // fractional sets per muscle group in one session
 const EXP_K = ['exp0', 'exp1', 'exp2'];
 
@@ -65,7 +60,7 @@ const CREDIT_CACHE = {}, ACTS_CACHE = {};
 /* the move's groups by their share, highest first */
 function grpActs(exId) {
   if (ACTS_CACHE[exId]) return ACTS_CACHE[exId];
-  const a = MUSCLE_ACT[exId] || {}, e = ex(exId);
+  const a = actVec(exId), e = ex(exId.split('@')[0]); // 'id@focus' = the move done with a focus
   const ps = e && e.cat !== 'cardio' ? VOL_GROUPS.map((g) => ({ g: g.id, p: Math.max(0, ...g.m.map((k) => a[k] || 0)) })).filter((x) => x.p).sort((x, y) => y.p - x.p) : [];
   return (ACTS_CACHE[exId] = ps);
 }
@@ -116,7 +111,7 @@ function weekVol(u, ws) {
     const d = addDays(ws, i), tp = todaysPlan(u, d);
     if (tp) { const v = dayVol(tp.day); for (const g in v) plan[g] = (plan[g] || 0) + v[g]; days.push({ d, name: dayTitle(tp.day, tp.idx), v }); }
   }
-  (u.workouts || []).forEach((w) => { if (w.date >= ws && w.date <= addDays(ws, 6) && w.date <= td) addSets(done, w.exId, (w.sets || []).length); });
+  (u.workouts || []).forEach((w) => { if (w.date >= ws && w.date <= addDays(ws, 6) && w.date <= td) addSets(done, actKey(w), (w.sets || []).length); });
   return { plan, done, days, hits: hitsOf(days) };
 }
 /* a program's normal week from its schedule (editors): each day counted once per weekday it is on */
@@ -199,34 +194,14 @@ function expAsk(u) {
 function expSeg(cur, act) { return `<div class="exp-opts">${[0, 1, 2].map((i) => `<button class="chip${cur === i ? ' on' : ''}" data-act="${act}" data-v="${i}">${t(EXP_K[i])}</button>`).join('')}</div>`; }
 A.expSet = (el) => { const u = me(); u.profile.exp = Number(el.dataset.v); save(); toast(t('exp_saved', { r: volRange(u, 'chest').min + '–' + volRange(u, 'chest').max })); render(); };
 
-/* ---------- progress with weighted sets ---------- */
+/* ---------- logged sets (progress itself: js/train.js) ---------- */
 function setsOf(w) { return (w.sets || []).filter((s) => Number(s.reps) > 0); }
-function stimVol(w, lvl) {
-  const r = SET_R[lvl == null ? 1 : lvl], ss = setsOf(w), byKg = ss.some((s) => Number(s.kg) > 0);
-  return ss.reduce((a, s, k) => a + Math.pow(r, k) * (byKg ? (Number(s.kg) || 0) * Number(s.reps) : Number(s.reps)), 0);
-}
 function topSet(w) { return setsOf(w).reduce((b, s) => (!b || Number(s.kg) > Number(b.kg) || (Number(s.kg) === Number(b.kg) && Number(s.reps) > Number(b.reps)) ? s : b), null); }
-function bestE1(w) { const v = setsOf(w).filter((s) => Number(s.kg) > 0 && Number(s.reps) <= 15).map((s) => epley(Number(s.kg), Number(s.reps))); return v.length ? Math.max(...v) : 0; }
-/* compare with the previous session: weighted volume first, then what else went up (load, e1RM, reps) */
-/* total volume of a session: kg × reps over all sets (reps alone for bodyweight) */
+/* total volume of a session: kg × reps over all sets (reps alone for bodyweight); shown as a fact, not as progress */
 function totVol(w) { const ss = setsOf(w), byKg = ss.some((s) => Number(s.kg) > 0); return ss.reduce((a, s) => a + (byKg ? (Number(s.kg) || 0) * Number(s.reps) : Number(s.reps)) + dropVol(s, byKg), 0); }
-function progDelta(w, prev, lvl) {
-  if (!prev || !setsOf(w).length || !setsOf(prev).length) return null;
-  const a = totVol(w), b = totVol(prev); if (!b) return null;
-  const ta = topSet(w), tb = topSet(prev), e1a = bestE1(w), e1b = bestE1(prev);
-  return { pc: Math.round((a - b) / b * 100), kgD: ta && tb ? Number(ta.kg) - Number(tb.kg) : 0, e1Pc: e1a && e1b ? Math.round((e1a - e1b) / e1b * 100) : 0,
-    repD: ta && tb && Number(ta.kg) === Number(tb.kg) ? Number(ta.reps) - Number(tb.reps) : 0, setD: setsOf(w).length - setsOf(prev).length };
-}
-function deltaPill(w, prev) {
-  const u = curUser() || me(), d = progDelta(w, prev, expOf(u)); if (!d) return '';
-  const plus = d.kgD > 0 ? t('pr_kg', { kg: fmtS(d.kgD, 2) }) : d.e1Pc > 0 ? t('pr_e1', { p: d.e1Pc }) : d.repD > 0 ? t('pr_reps', { n: d.repD }) : '';
-  if (d.pc === 0) return `<span class="pill">${t('sameAsLast')}</span>${plus ? ` <span class="pill good">${ic('arrowUp', 'sm')}${esc(plus)}</span>` : ''}`;
-  if (d.pc > 0) return `<span class="pill good">${ic('arrowUp', 'sm')}${d.pc}% ${t('pd_tot')}</span>${d.kgD > 0 ? ` <span class="pill good">${esc(plus)}</span>` : ''}`;
-  return `<span class="pill bad">${ic('arrowDown', 'sm')}${Math.abs(d.pc)}% ${t('pd_tot')}</span>${plus ? ` <span class="pill good pr-but">${t('pr_but')} ${esc(plus)}</span>` : ''}${d.setD < 0 && !plus ? ` <span class="tiny muted">${t('pr_fewerSets', { n: -d.setD })}</span>` : ''}`;
-}
 
 /* ---------- swap an exercise: same muscles first ---------- */
-function actVec(exId) { return MUSCLE_ACT[exId] || {}; }
+function actVec(k) { const [id, fo] = String(k).split('@'), a = MUSCLE_ACT[id] || {}; return fo && FOCUS_ACT[fo] ? Object.assign({}, a, FOCUS_ACT[fo]) : a; }
 function exSim(a, b) {
   const A_ = actVec(a), B = actVec(b); let dot = 0, na = 0, nb = 0;
   for (const k in A_) { na += A_[k] * A_[k]; if (B[k]) dot += A_[k] * B[k]; }
@@ -244,14 +219,21 @@ function swapRecoHtml(exId, act, extra) {
   return `<div class="label" style="margin:2px 0 6px">${t('sw_reco', { ex: exName(ex(exId)) })}</div><div class="sw-list">${list.map((x) => `<div class="list-item tap" data-act="${act}" data-id="${x.e.id}"${extra || ''}>${exImg(x.e)}<div class="grow" style="min-width:0"><div style="font-weight:650">${esc(exName(x.e))}</div><div class="tiny muted">${t('eq_' + (x.e.eq || 'none'))}${sameVolume(exId, x.e.id) ? ' · <span class="good-t">' + t('sw_sameVol') + '</span>' : ''}</div></div><span class="sw-m num">${Math.round(x.s * 100)}%</span></div>`).join('')}</div>
     <div class="label" style="margin:14px 0 6px">${t('sw_all')}</div>`;
 }
-/* swap from the day view / log screen: own days are edited, the coach's days keep the coach's program and store the
-   student's swap in u.daySwaps = { dayIdx: { itemIdx: exId } } (applied in prog()) */
-A.daySwap = (el) => {
-  const u = me(), di = Number(el.dataset.d), j = Number(el.dataset.j), p = prog(u), it = p.days[di] && p.days[di].items[j]; if (!it) return;
-  UI.sw = { d: di, j, from: it.exId, q: '' };
-  openSheet(`<h2 style="margin-bottom:4px">${t('sw_title')}</h2><p class="small muted" style="margin:0 0 12px">${t('sw_sub', { ex: exName(ex(it.exId)) })}</p>
-    <div class="input-wrap" style="margin-bottom:10px"><input class="input" data-in="swQ" placeholder="${esc(t('searchEx'))}" autocomplete="off"><span class="suffix-btn">${ic('search')}</span></div>
+/* swap from the day view / log screen / session. For one date (default): u.dateSwaps; for good: own days are edited,
+   the coach's days keep the coach's program and store it in u.daySwaps = { dayIdx: { itemIdx: exId } } (applied in prog()).
+   An exercise outside the plan (free) is simply replaced. */
+function openSwap(sw) {
+  UI.sw = Object.assign({ q: '', all: false }, sw);
+  openSheet(`<h2 style="margin-bottom:4px">${t('sw_title')}</h2><p class="small muted" style="margin:0 0 12px">${t('sw_sub', { ex: exName(ex(sw.from)) })}</p>
+    ${sw.free ? '' : `<div id="sw-seg">${swSeg()}</div>`}
+    <div class="input-wrap" style="margin:10px 0"><input class="input" data-in="swQ" placeholder="${esc(t('searchEx'))}" autocomplete="off"><span class="suffix-btn">${ic('search')}</span></div>
     <div id="sw-list">${swListHtml()}</div>`, { wide: true });
+}
+const swSeg = () => seg('swScope', UI.sw.all ? '1' : '0', [['0', UI.sw.date === today() ? t('sw_today') : t('sw_thisDay')], ['1', t('sw_always')]]);
+A.swScope = (el) => { UI.sw.all = el.dataset.v === '1'; $('#sw-seg').innerHTML = swSeg(); };
+A.daySwap = (el) => {
+  const u = me(), di = Number(el.dataset.d), j = Number(el.dataset.j), date = el.dataset.date || wDate(), day = dayAt(u, di, date), it = day && day.items[j]; if (!it) return;
+  openSwap({ d: di, j, date, from: it.exId });
 };
 function swListHtml() {
   const S_ = UI.sw, q = (S_.q || '').trim();
@@ -262,13 +244,28 @@ function swListHtml() {
 IN.swQ = (el) => { UI.sw.q = el.value; const l = $('#sw-list'); if (l) l.innerHTML = swListHtml(); };
 A.daySwapTo = (el) => {
   const u = me(), S_ = UI.sw, e = ex(el.dataset.id); if (!S_ || !e) return;
-  const p = prog(u), it = p.days[S_.d] && p.days[S_.d].items[S_.j]; if (!it) return;
-  const cl = isStudent(u) ? (u.program || EMPTY_PROG).days.length : 0;
+  const old = logFor(u, S_.date, S_.free ? null : S_.d, S_.from);
+  if (old && !confirm(t('sw_hasLog', { ex: exName(ex(S_.from)) }))) return;
+  if (S_.free) { if (SES.on) sesExtraSwap(u, S_.from, e.id); }
+  else {
+    const p = prog(u), it = p.days[S_.d] && p.days[S_.d].items[S_.j]; if (!it) return;
+    if (S_.all) swapForGood(u, S_, p, e); else {
+      const a = u.dateSwaps = u.dateSwaps || {}, dd = a[S_.date] = a[S_.date] || {}, m = dd[S_.d] = dd[S_.d] || {};
+      if (it.exId === e.id) delete m[it.exId]; else m[it.exId] = e.id;
+    }
+  }
+  if (old) u.workouts = u.workouts.filter((w) => w !== old);
+  if (UI.logKeep) Object.keys(UI.logKeep).forEach((k) => { const L = UI.logKeep[k]; if (L.date === S_.date && L.exId === S_.from) delete UI.logKeep[k]; });
+  UI.log = null; save(); closeSheet(); toast(t('sw_done', { a: exName(ex(S_.from)), b: exName(e) }));
+  const r = parseHash().name, to = S_.free ? '#/flog/' + e.id + '/' + S_.date : '#/log/' + S_.d + '/' + S_.j + '/' + S_.date;
+  if (r === 'log' || r === 'flog') setTimeout(() => go(to), 60); else { if (r === 'session') SES.open = S_.free ? 'f' + e.id : 'p' + S_.d + '_' + S_.j; render(); }
+};
+function swapForGood(u, S_, p, e) {
+  const it = p.days[S_.d].items[S_.j], cl = isStudent(u) ? (u.program || EMPTY_PROG).days.length : 0, ds = u.dateSwaps && u.dateSwaps[S_.date] && u.dateSwaps[S_.date][S_.d];
+  if (ds) delete ds[it.exId];
   if (isStudent(u) && S_.d < cl) {
     if (it.addK != null) { const a = u.dayAdds[S_.d].items[it.addK]; Object.assign(a, swapItem(a, e)); }
     else { u.daySwaps = u.daySwaps || {}; const m = u.daySwaps[S_.d] || (u.daySwaps[S_.d] = {}); const orig = u.program.days[S_.d].items[S_.j]; if (orig && orig.exId === e.id) delete m[S_.j]; else m[S_.j] = e.id; if (!Object.keys(m).length) delete u.daySwaps[S_.d]; }
   } else { const own = ownProg(u).days[S_.d - cl]; if (own && own.items[S_.j]) Object.assign(own.items[S_.j], swapItem(own.items[S_.j], e)); }
-  save(); closeSheet(); toast(t('sw_done', { a: exName(ex(S_.from)), b: exName(e) }));
-  if (UI.log && UI.log.dayIdx === S_.d) { UI.log = null; setTimeout(() => go('#/log/' + S_.d + '/' + S_.j + '/' + (UI.wDate || today())), 60); } else render();
-};
+}
 function swapItem(it, e) { const r = e.cat === 'strength' ? defaultRange(e.id) : null; const o = { exId: e.id, region: e.region, step: e.step }; if (r && (ex(it.exId) || {}).cat !== 'strength') { o.repMin = r[0]; o.repMax = r[1]; } return o; }

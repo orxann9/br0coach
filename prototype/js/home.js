@@ -87,7 +87,7 @@ function waterGoal(u) { const w = currentWeight(u) || 70; return Math.round(Math
 function weightOn(u, d) { const ws = weightsSorted(u).filter((w) => w.date <= d); return ws.length ? ws[ws.length - 1].kg : (u.profile.weight || currentWeight(u)); }
 /* walking: stride ≈ 41.5 % of height (men) / 41.3 % (women); net cost of walking ≈ 0.5 kcal per kg per km
    (on top of what the body burns at rest, so it can be added to the day without double counting) */
-function stepStats(u, steps, d) {
+function walkStats(u, steps, d) {
   const p = u.profile, kg = weightOn(u, d || today()), stride = (Number(p.height) || 170) * (p.sex === 'm' ? 0.415 : 0.413) / 100;
   const km = (steps || 0) * stride / 1000;
   return { km, kcal: Math.round(km * kg * 0.5), kg };
@@ -101,12 +101,12 @@ function goalStreak(valOn, goal) {
 }
 function habitTiles(u) {
   const td = today(), steps = stepsOn(u, td), sg = stepGoal(u), water = waterOn(u, td), wg = waterGoal(u);
-  const sk = steps ? stepStats(u, steps, td) : null;
+  const sk = steps ? walkStats(u, steps, td) : null;
   const sS = goalStreak((d) => stepsOn(u, d), sg), wS = goalStreak((d) => waterOn(u, d), wg);
   const dots = (valOn, goal) => `<span class="hb-dots">${rangeDays(addDays(td, -6), 7).map((d) => { const v = valOn(d) || 0; return `<i class="${v >= goal ? 'full' : v ? 'part' : ''}"></i>`; }).join('')}</span>`;
   const pc = (v, g) => Math.min(100, Math.round((v || 0) / (g || 1) * 100));
   return `<div class="htiles two">
-    <div class="hb-tile hb-steps tap" data-act="stepsLog"><div class="row between"><span class="hb-emo">👟</span>${sS ? `<span class="hb-streak">🔥 ${sS}</span>` : ''}</div>
+    <div class="hb-tile hb-steps tap" data-act="goCardio"><div class="row between"><span class="hb-emo">👟</span>${sS ? `<span class="hb-streak">🔥 ${sS}</span>` : ''}</div>
       <div class="hb-lab">${t('h_steps')}</div><b class="num hb-v">${steps != null ? fmtNum(steps) : '—'}</b>
       <div class="hb-sub">${steps != null ? `${pc(steps, sg)}% · ≈ ${fmtNum(sk.kcal)} ${t('kcal')}` : t('h_tapAdd')}</div>
       <span class="hb-bar"><i style="width:${pc(steps, sg)}%"></i></span>${dots((d) => stepsOn(u, d), sg)}</div>
@@ -120,12 +120,12 @@ function hbHistory(u, kind, sel) {
   const td = today(), goal = kind === 'steps' ? stepGoal(u) : waterGoal(u), val = (d) => (kind === 'steps' ? stepsOn(u, d) : waterOn(u, d)) || 0;
   const days = rangeDays(addDays(td, -13), 14).reverse();
   return `<div class="label" style="margin:18px 0 8px">${t('hb_hist')}</div><div class="hb-hist">${days.map((d) => { const v = val(d), w = Math.min(100, v / goal * 100);
-    const sub = kind === 'steps' ? (v ? `${fmtS(stepStats(u, v, d).km, 1)} ${t('km')} · ≈ ${fmtNum(stepStats(u, v, d).kcal)} ${t('kcal')}` : '') : (v ? `${Math.round(v / 250)} ${t('hb_glasses')}` : '');
+    const sub = kind === 'steps' ? (v ? `${fmtS(walkStats(u, v, d).km, 1)} ${t('km')} · ≈ ${fmtNum(walkStats(u, v, d).kcal)} ${t('kcal')}` : '') : (v ? `${Math.round(v / 250)} ${t('hb_glasses')}` : '');
     return `<div class="hb-hr tap${d === sel ? ' sel' : ''}" data-act="${kind === 'steps' ? 'stepsDay' : 'waterDay'}" data-d="${d}"><span class="hb-hd">${esc(fmtDate(d, { short: true }))}<small>${esc(tArr('wdShort')[weekday(d)])}</small></span>
       <span class="hb-hb"><i class="${v >= goal ? 'full' : ''}" style="width:${w.toFixed(0)}%"></i></span><span class="hb-hv num"><b>${v ? (kind === 'steps' ? fmtNum(v) : fmtS(v / 1000, 2) + ' L') : '—'}</b>${sub ? `<small>${sub}</small>` : ''}</span></div>`; }).join('')}</div>`;
 }
 function stepsHtml() {
-  const u = me(), d = UI.stD || today(), v = stepsOn(u, d), st = v ? stepStats(u, v, d) : null;
+  const u = me(), d = UI.stD || today(), v = stepsOn(u, d), st = v ? walkStats(u, v, d) : null;
   return `<div class="hb-sh hb-steps"><span class="hb-emo lg">👟</span><div class="grow"><h2 class="serif" style="margin:0">${t('h_steps')}</h2><div class="small muted">${esc(fmtDate(d, { wd: true }))}${d === today() ? ' · ' + t('today') : ''}</div></div></div>
     <p class="small muted" style="margin:10px 0 12px">${t('h_stepsSub', { n: fmtNum(stepGoal(u)) })}</p>
     <input class="input" id="steps-in" inputmode="numeric" value="${v != null ? v : ''}" placeholder="8000" style="font-size:22px;text-align:center" data-in="stepsLive">
@@ -136,7 +136,7 @@ function stepsHtml() {
 }
 function stepsKHtml(u, v, d) {
   if (!v) return `<span class="tiny muted">${t('hb_kcalHint')}</span>`;
-  const s = stepStats(u, v, d);
+  const s = walkStats(u, v, d);
   return `🔥 <b class="num">≈ ${fmtNum(s.kcal)} ${t('kcal')}</b> <span class="tiny muted">· ${fmtS(s.km, 1)} ${t('km')} · ${t('hb_byW', { kg: fmtS(s.kg, 1) })}</span>`;
 }
 A.stepsLog = () => { UI.stD = today(); openSheet(stepsHtml()); setTimeout(() => { const i = $('#steps-in'); if (i && !i.value) i.focus(); }, 60); };
@@ -173,7 +173,7 @@ function homeTrain(u, student) {
   const day = `<div class="ht-day st-${r.st}"><span class="ht-dot"></span><div class="grow" style="min-width:0"><div class="tiny muted">${sel === td ? t('h_today') : esc(fmtDate(sel, { wd: true }))}${plan && plan.shifted ? ' · ' + t('wk_moved') : ''}</div><div class="ht-t">${title}</div></div>${stTxt ? `<span class="ht-st">${stTxt}${cnt}</span>` : ''}</div>`;
   return `<div class="card"><div class="row between tap" data-act="go" data-to="#/workout" style="margin-bottom:8px"><div class="row" style="gap:8px">${secIc('dumbbell', 'train')}<h3 class="serif" style="font-size:20px">${t('h_train')}</h3></div><span class="ht-go">${t('h_openW')} ${ic('chev', 'sm')}</span></div>
     <div class="row between" style="margin-bottom:8px"><button class="icon-btn sm" data-act="hWeek" data-v="-7" aria-label="${esc(t('prevWeek'))}">${ic('chevL', 'sm')}</button><span class="tiny muted">${esc(fmtDate(mon, { short: true }))} – ${esc(fmtDate(addDays(mon, 6), { short: true }))}${sel !== td ? ` · <button class="link tiny" data-act="hToday">${t('backToToday')}</button>` : ''}</span><button class="icon-btn sm" data-act="hWeek" data-v="7" aria-label="${esc(t('nextWeek'))}">${ic('chev', 'sm')}</button></div>
-    <div class="wstrip">${strip}</div>${day}</div>`;
+    <div class="wstrip">${strip}</div>${day}${sel === td && (r.st !== 'done' || SES.on) ? `<div style="margin-top:10px">${sesBtn(u)}</div>` : ''}</div>`;
 }
 A.hPick = (el) => { UI.hSel = el.dataset.d; render(); };
 A.hWeek = (el) => { UI.hSel = addDays(UI.hSel || today(), Number(el.dataset.v)); render(); };

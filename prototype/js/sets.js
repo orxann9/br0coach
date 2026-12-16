@@ -8,8 +8,8 @@
 
 const SS_L = ['A', 'B', 'C', 'D'];
 /* the superset of item j, in the order the day is shown: [{ j, n }] or null */
-function ssGroup(u, dayIdx, j) {
-  const day = prog(u).days[dayIdx], it = day && day.items[j]; if (!it || !it.ss) return null;
+function ssGroup(u, dayIdx, j, date) {
+  const day = dayAt(u, dayIdx, date), it = day && day.items[j]; if (!it || !it.ss) return null;
   const g = dayOrder(u, { idx: dayIdx, day }).filter((k) => day.items[k].ss === it.ss);
   return g.length > 1 ? g : null;
 }
@@ -34,26 +34,26 @@ function logStash() { const L = UI.log; if (L) { UI.logKeep = UI.logKeep || {}; 
 function logUnstash(key, date, exId) { const k = key + '|' + date, L = UI.logKeep && UI.logKeep[k]; if (L && L.exId === exId) return L; return null; }
 function logDrop(L) { if (L && UI.logKeep) delete UI.logKeep[logKeyOf(L)]; }
 function ssBanner(u, dayIdx, j, date) {
-  const g = ssGroup(u, dayIdx, j); if (!g) return '';
-  const items = prog(u).days[dayIdx].items;
+  const g = ssGroup(u, dayIdx, j, date); if (!g) return '';
+  const items = dayAt(u, dayIdx, date).items;
   return `<div class="ss-ban"><div class="label">${t('ss_t')} ${esc(items[j].ss)}</div><div class="ss-row">${g.map((k, n) => {
     const L = k === j ? UI.log : logUnstash('p' + dayIdx + '_' + k, date, items[k].exId), done = L ? L.sets.filter((s) => s.done).length : (logFor(u, date, dayIdx, items[k].exId) || { sets: [] }).sets.length;
     return `<button class="ss-it${k === j ? ' on' : ''}" ${k === j ? '' : `data-act="go" data-to="#/log/${dayIdx}/${k}/${date}"`}><b>${esc(items[j].ss)}${n + 1}</b><span>${esc(exName(ex(items[k].exId)))}</span><i class="num">${done}/${L ? L.sets.length : items[k].sets}</i></button>`; }).join('')}</div>
     <div class="tiny muted">${t('ss_how')}</div></div>`;
 }
 /* jump to the partner and show its set table at once (the picture sits above it) */
-function ssGo(h) { go(h); setTimeout(() => { const c = $('table.sets:not(.warm)'); if (c) c.closest('.card').scrollIntoView({ block: 'center' }); }, 90); }
+function ssGo(h) { if (parseHash().name === 'session') { const m = h.split('/'); sesOpen('p' + m[2] + '_' + m[3]); return; } go(h); setTimeout(() => { const c = $('table.sets:not(.warm)'); if (c) c.closest('.card').scrollIntoView({ block: 'center' }); }, 90); }
 /* a set was ticked: inside a superset go on with the partner without resting; returns true when it did */
 function ssNext(L) {
   const m = /^p(\d+)_(\d+)$/.exec(L.key || ''); if (!m) return false;
-  const u = me(), d = Number(m[1]), j = Number(m[2]), g = ssGroup(u, d, j); if (!g) return false;
-  const items = prog(u).days[d].items, done = L.sets.filter((s) => s.done).length;
+  const u = me(), d = Number(m[1]), j = Number(m[2]), g = ssGroup(u, d, j, L.date); if (!g) return false;
+  const items = dayAt(u, d, L.date).items, done = L.sets.filter((s) => s.done).length;
   const doneOf = (k) => { const X = logUnstash('p' + d + '_' + k, L.date, items[k].exId); return X ? X.sets.filter((s) => s.done).length : (logFor(u, L.date, d, items[k].exId) || { sets: [] }).sets.length; };
   const totOf = (k) => { const X = logUnstash('p' + d + '_' + k, L.date, items[k].exId); return X ? X.sets.length : Number(items[k].sets) || 0; };
   const nx = g.slice(g.indexOf(j) + 1).find((k) => doneOf(k) < Math.min(done, totOf(k)));
   if (nx != null) { toast(t('ss_now', { ex: exName(ex(items[nx].exId)) })); ssGo('#/log/' + d + '/' + nx + '/' + L.date); return true; }
   const back = g.find((k) => k !== j && doneOf(k) < totOf(k) && g.indexOf(k) < g.indexOf(j));
-  if (back != null) { if (L.date === today()) restStart(items[back].exId, restSecs(L.exId, L.tRest)); REST.route = '#/log/' + d + '/' + back + '/' + L.date; toast(t('ss_rest', { ex: exName(ex(items[back].exId)) })); ssGo(REST.route); return true; }
+  if (back != null) { if (L.date === today()) restStart(items[back].exId, restSecs(L.exId, L.tRest)); const to = '#/log/' + d + '/' + back + '/' + L.date; REST.route = SES.on ? '#/session' : to; toast(t('ss_rest', { ex: exName(ex(items[back].exId)) })); ssGo(to); return true; }
   return false;
 }
 
@@ -72,7 +72,7 @@ function warmHtml(L) {
     <table class="sets warm"><tbody>${W.map((s, i) => `<tr class="${s.done ? 'done' : ''}"><td>${t('wu_s')}${i + 1}</td><td><input class="input" inputmode="numeric" data-in="warmField" data-i="${i}" data-k="reps" value="${esc(s.reps)}" aria-label="${esc(t('reps'))}"></td><td><input class="input" inputmode="decimal" data-in="warmField" data-i="${i}" data-k="kg" value="${esc(inNum(s.kg))}" placeholder="${esc(t('kg'))}" aria-label="${esc(t('kg'))}"></td><td><button class="check${s.done ? ' on' : ''}" data-act="warmDone" data-i="${i}" aria-label="ok">${ic('check', 'sm')}</button></td></tr>`).join('')}</tbody></table>
     <div class="tiny muted">${t('wu_note')}</div></div>`;
 }
-A.warmAdd = () => { const L = UI.log, kg = Math.max(0, ...L.sets.map((s) => num(s.kg) || 0)); L.warm = warmPlan(L.cat === 'bodyweight' ? 0 : kg); render(); };
+A.warmAdd = () => { const L = UI.log, kg = Math.max(0, ...L.sets.map((s) => num(sv(s, 'kg')) || 0)); L.warm = warmPlan(L.cat === 'bodyweight' ? 0 : kg); render(); };
 A.warmClear = () => { UI.log.warm = []; render(); };
 A.warmDone = (el) => { const L = UI.log, s = L.warm[Number(el.dataset.i)]; s.done = !s.done; if (s.done && L.date === today()) restStart(L.exId, 60); render(); };
 IN.warmField = (el) => { UI.log.warm[Number(el.dataset.i)][el.dataset.k] = el.value; };
@@ -80,7 +80,7 @@ IN.warmField = (el) => { UI.log.warm[Number(el.dataset.i)][el.dataset.k] = el.va
 /* ---------- drop sets ---------- */
 A.dropAdd = () => {
   const L = UI.log; let i = L.sets.map((s) => !!s.done).lastIndexOf(true); if (i < 0) i = L.sets.length - 1;
-  const s = L.sets[i], from = (s.drops && s.drops[s.drops.length - 1]) || s, kg = num(from.kg) || 0;
+  const s = L.sets[i], from = (s.drops && s.drops[s.drops.length - 1]) || { reps: sv(s, 'reps'), kg: sv(s, 'kg') }, kg = num(from.kg) || 0;
   s.drops = (s.drops || []).concat([{ reps: from.reps || '', kg: kg ? Math.max(0.5, Math.round(kg * 0.8 * 2) / 2) : '' }]); render();
 };
 A.dropDel = (el) => { const s = UI.log.sets[Number(el.dataset.i)]; s.drops.splice(Number(el.dataset.n), 1); if (!s.drops.length) delete s.drops; render(); };
@@ -100,8 +100,9 @@ function logEntry(L) {
     entry.dur = num(L.dur); entry.dist = num(L.dist);
     return entry.dur || entry.dist ? entry : null;
   }
-  entry.sets = L.sets.filter((s) => num(s.reps) > 0).map((s) => {
-    const x = { reps: num(s.reps), kg: num(s.kg) || 0, done: !!s.done }, r = num(s.rir), d = cleanDrops(s);
+  if (L.fo) entry.fo = L.fo; if (L.gr) entry.gr = L.gr;
+  entry.sets = setsToSave(L).map((s) => {
+    const x = { reps: num(sv(s, 'reps')), kg: num(sv(s, 'kg')) || 0, done: !!s.done }, r = num(s.rir), d = cleanDrops(s);
     if (r != null && r >= 0 && r <= 10) x.rir = r; if (d.length) x.drops = d; return x;
   });
   const w = (L.warm || []).filter((s) => s.done && num(s.reps) > 0).map((s) => ({ reps: num(s.reps), kg: num(s.kg) || 0 }));
@@ -109,12 +110,12 @@ function logEntry(L) {
   return entry.sets.length ? entry : null;
 }
 function putEntry(u, entry) {
-  u.workouts = u.workouts.filter((w) => !(w.date === entry.date && w.exId === entry.exId && (entry.dayIdx == null ? w.dayIdx == null : w.dayIdx === entry.dayIdx)));
-  u.workouts.push(entry);
+  const old = logFor(u, entry.date, entry.dayIdx, entry.exId); // replaced in place: keeps its id (and its spot in the day's order)
+  if (old) { entry.id = old.id; u.workouts = u.workouts.map((w) => (w === old ? entry : w)); } else u.workouts.push(entry);
 }
 /* saving one exercise of a superset also saves the partners that have ticked sets */
 function ssSaveMates(u, L) {
-  const m = /^p(\d+)_(\d+)$/.exec(L.key || ''), g = m && ssGroup(u, Number(m[1]), Number(m[2])); if (!g) return;
-  const items = prog(u).days[Number(m[1])].items;
+  const m = /^p(\d+)_(\d+)$/.exec(L.key || ''), g = m && ssGroup(u, Number(m[1]), Number(m[2]), L.date); if (!g) return;
+  const items = dayAt(u, Number(m[1]), L.date).items;
   g.forEach((k) => { if (k === Number(m[2])) return; const X = logUnstash('p' + m[1] + '_' + k, L.date, items[k].exId); if (X && X.sets.some((s) => s.done)) { const en = logEntry(X); if (en) { putEntry(u, en); logDrop(X); } } });
 }

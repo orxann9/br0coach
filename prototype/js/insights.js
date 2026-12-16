@@ -48,15 +48,15 @@ function bestSet(w) {
 }
 /* every session of a lift, oldest first, tagged against the session before it:
    load = more weight on the top set, reps = same top weight for more reps (that is progress too) */
-function liftSessions(u, exId, upTo) {
-  const ws = exHistory(u, exId, upTo ? addDays(upTo, 1) : undefined).filter((w) => bestSet(w));
-  let prev = null;
+function liftSessions(u, exId, upTo, v) {
+  const ws = exHistory(u, exId, upTo ? addDays(upTo, 1) : undefined, v).filter((w) => bestSet(w)), prevs = {}; // each focus / grip against itself
   return ws.map((w) => {
+    const prev = prevs[varKey(w)];
     const b = bestSet(w), kg = Number(b.kg) || 0, reps = Number(b.reps) || 0;
     let tag = null;
     if (prev) { if (kg > prev.kg + 0.01) tag = 'load'; else if (Math.abs(kg - prev.kg) < 0.01 && reps > prev.reps) tag = 'reps'; }
     const s = { date: w.date, kg, reps, tag, sets: w.sets, rir: b.rir != null ? b.rir : null };
-    prev = s; return s;
+    prevs[varKey(w)] = s; return s;
   });
 }
 /* no load or rep gain over the last 3 sessions (needs 3+ sessions) */
@@ -67,9 +67,9 @@ function liftStalled(ss) {
 }
 /* lifts trained in [start, end]: how many moved up vs the last session before the window */
 function liftWindow(u, start, end) {
-  const ids = Array.from(new Set((u.workouts || []).filter((w) => w.date >= start && w.date <= end && (w.sets || []).some((s) => Number(s.kg) > 0)).map((w) => w.exId)));
-  const out = ids.map((id) => {
-    const ss = liftSessions(u, id, end);
+  const ids = Array.from(new Set((u.workouts || []).filter((w) => w.date >= start && w.date <= end && (w.sets || []).some((s) => Number(s.kg) > 0)).map((w) => w.exId + '#' + varKey(w))));
+  const out = ids.map((k) => {
+    const [id, vk] = k.split('#'), [fo, gr] = vk.split('|'), ss = liftSessions(u, id, end, { fo, gr });
     const inW = ss.filter((s) => s.date >= start); const before = ss.filter((s) => s.date < start);
     const ref = before[before.length - 1] || null, last = inW[inW.length - 1];
     const up = ref ? (last.kg > ref.kg + 0.01 || (Math.abs(last.kg - ref.kg) < 0.01 && last.reps > ref.reps)) : false;
@@ -109,7 +109,7 @@ function habitStats(u, days) {
 /* ---------- steps ---------- */
 function stepGoal(u) { return Number(u.stepGoal) || 10000; }
 function stepsOn(u, d) { const v = u.steps && u.steps[d]; return v ? Number(v) : null; }
-function stepStats(u, days) {
+function stepsAvg(u, days) {
   const vals = days.map((d) => stepsOn(u, d)).filter((v) => v != null);
   return { avg: vals.length ? sum(vals) / vals.length : null, logged: vals.length, onTarget: vals.filter((v) => v >= stepGoal(u)).length, of: days.filter((d) => d <= today()).length };
 }

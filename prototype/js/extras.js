@@ -74,7 +74,7 @@ function pcSolve(pc, total) { // greedy per side with the plates the gym has
 }
 A.plates = () => {
   const L = UI.log; const i = L ? L.sets.findIndex((s) => !s.done) : -1;
-  const kg = L ? num((L.sets[i >= 0 ? i : 0] || {}).kg) : null;
+  const kg = L && L.sets.length ? num(sv(L.sets[i >= 0 ? i : 0], 'kg')) : null;
   UI.pc = UI.pc || { mode: '2', bar: 20, side: [], off: {}, typed: '', rest: 0 };
   UI.pc.side = []; UI.pc.rest = 0; UI.pc.typed = '';
   if (kg) { const r = pcSolve(UI.pc, kg); if (r) { UI.pc.side = r.side; UI.pc.rest = r.rest; } }
@@ -114,27 +114,26 @@ A.exNote = () => {
 A.exNoteSave = () => { const u = me(), id = UI.log.exId, v = $('#exn-in').value.trim(); u.exNotes = u.exNotes || {}; if (v) u.exNotes[id] = v; else delete u.exNotes[id]; save(); closeSheet(); toast(t('saved')); render(); };
 A.exSwap = () => {
   const L = UI.log, m = L && /^p(\d+)_(\d+)$/.exec(L.key || '');
-  if (m) return A.daySwap({ dataset: { d: m[1], j: m[2] } }); // a program exercise: swap it in the program
-  const d = L && L.date; A.openCatalog(); UI.catDate = d;
+  if (m) return A.daySwap({ dataset: { d: m[1], j: m[2], date: L.date } }); // a program exercise
+  if (L) openSwap({ free: true, from: L.exId, date: L.date });
 };
 A.exHist = () => { if (UI.log) A.rvLift({ dataset: { id: UI.log.exId } }); };
 
 /* =================== end of workout: today against last time =================== */
 function workoutSummary(u, date, dayIdx) {
-  const logs = dayLogs(u, date, dayIdx), prevD = lastSessionDate(u, dayIdx, date), prev = prevD ? dayLogs(u, prevD, dayIdx) : [];
-  const vol = sum(logs.map(logVolume)), lvl = expOf(u), svol = sum(logs.map((w) => stimVol(w, lvl))), spv = sum(prev.filter((p) => logs.some((w) => w.exId === p.exId)).map((w) => stimVol(w, lvl))), sets = sum(logs.map((w) => (w.sets || []).length));
+  const logs = dayLogs(u, date, dayIdx);
+  const vol = sum(logs.map(logVolume)), dp = dayProg(u, logs), sets = sum(logs.map((w) => (w.sets || []).length));
   let prs = 0;
   const rows = logs.map((w) => {
-    const b = bestSet(w), pw = prev.find((x) => x.exId === w.exId), pb = pw ? bestSet(pw) : null;
-    const hist = exHistory(u, w.exId, date).filter((x) => bestSet(x));
+    const b = bestSet(w), pw = exHistory(u, w.exId, date, w).slice(-1)[0], pb = pw ? bestSet(pw) : null;
+    const hist = exHistory(u, w.exId, date, w).filter((x) => bestSet(x));
     const allBest = hist.length ? Math.max.apply(null, hist.map((x) => Number(bestSet(x).kg) || 0)) : 0;
     const pr = b && Number(b.kg) > allBest && hist.length; if (pr) prs += 1;
     const up = b && pb && (Number(b.kg) > Number(pb.kg) || (Number(b.kg) === Number(pb.kg) && Number(b.reps) > Number(pb.reps)));
     return `<div class="row between small" style="padding:7px 0;border-bottom:1px solid var(--line-2)"><span><b>${esc(exName(ex(w.exId)))}</b>${pr ? ' <span class="tagp load">PR</span>' : ''}</span><span class="num">${b ? fmtS(b.kg, 1) + '×' + b.reps : workSummary(w)}${pb ? ` <span class="${up ? 'good-t' : 'faint'}">${up ? '▲' : ''} ${t('pl_vs')} ${fmtS(pb.kg, 1)}×${pb.reps}</span>` : ''}</span></div>`;
   }).join('');
-  const d = spv ? (svol - spv) / spv : null;
-  openSheet(`<div class="ws"><div class="label">${t('pl_wDone')}</div><h2 class="serif" style="margin:4px 0 12px">${esc(dayTitle(prog(u).days[dayIdx], dayIdx))}</h2>
-    <div class="ins-grid"><div><div class="tiny muted">${t('volume')}</div><b class="num">${fmtNum(vol)} ${t('kg')}</b>${d != null ? `<div class="tiny ${d >= 0 ? 'good-t' : 'warn-t'}">${d >= 0 ? '+' : '−'}${Math.round(Math.abs(d) * 100)}% ${t('pl_vsLast')}</div>` : ''}</div><div><div class="tiny muted">${t('sets')}</div><b class="num">${sets}</b></div><div><div class="tiny muted">PR</div><b class="num">${prs}</b></div></div>
+  openSheet(`<div class="ws"><div class="label">${t('pl_wDone')}</div><h2 class="serif" style="margin:4px 0 12px">${dayIdx != null && prog(u).days[dayIdx] ? esc(dayTitle(prog(u).days[dayIdx], dayIdx)) : esc(fmtDate(date, { wd: true }))}</h2>${u.sessLog && u.sessLog[date] ? `<p class="small muted" style="margin:-6px 0 12px">${ic('timer', 'sm')} ${u.sessLog[date]} ${t('minShort')} · ≈ ${fmtNum(dayAct(u, date).liftK + sum(logs.filter(isCardio).map((w) => cdOf(u, w))))} ${t('kcal')}</p>` : ''}
+    <div class="ins-grid"><div><div class="tiny muted">${t('pd_tot2')} ${progI()}</div><b class="num ${dp && dp.pc > 0 ? 'good-t' : ''}">${dp ? (dp.pc > 0 ? '+' : dp.pc < 0 ? '−' : '') + Math.abs(dp.pc) + '%' : '—'}</b><div class="tiny muted">${fmtNum(vol)} ${t('kg')}</div></div><div><div class="tiny muted">${t('sets')}</div><b class="num">${sets}</b></div><div><div class="tiny muted">PR</div><b class="num">${prs}</b></div></div>
     <div style="margin-top:12px">${rows}</div><button class="btn block" style="margin-top:16px" data-act="closeSheet">${t('pl_great')}</button></div>`);
 }
 

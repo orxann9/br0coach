@@ -4,7 +4,7 @@
 'use strict';
 
 const KCAL_PER_KG = 7700; // ~7 700 kcal of energy balance ≈ 1 kg of body weight (rule of thumb)
-const SEC_COL = { kcal: '#f07b3f', p: '#2f6b4f', steps: '#3b82c4', weight: '#8b6cc9', train: '#4257c9', meals: '#f07b3f', habit: '#1f9e8f', up: '#8b6cc9', bal: '#2f7350' };
+const SEC_COL = { kcal: '#f07b3f', p: '#2f6b4f', steps: '#3b82c4', weight: '#8b6cc9', train: '#4257c9', meals: '#f07b3f', habit: '#1f9e8f', ch: '#e2632f', up: '#8b6cc9', bal: '#2f7350' };
 
 /* small coloured icon badge for card titles */
 function secIc(name, key) { return `<span class="sec-ic" style="--sc:${SEC_COL[key] || SEC_COL.bal}">${ic(name, 'sm')}</span>`; }

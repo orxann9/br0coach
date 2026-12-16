@@ -264,7 +264,7 @@ async function beFlush() {
     let ok = true;
     do { BE.again = false; ok = await beWrite(); } while (BE.again && ok);
     BE.saving = null; BE.failed = !ok;
-    if (ok) pushFlush();
+    if (ok) { pushFlush(); chLater(); }
     return ok;
   })();
   return BE.saving;

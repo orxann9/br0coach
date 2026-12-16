@@ -173,3 +173,73 @@ create policy "app_settings admin all" on public.app_settings for all to authent
 -- select cron.schedule('push-hourly', '5 * * * *', $$ select net.http_post(
 --   url := 'https://<project>.supabase.co/functions/v1/push', body := '{"action":"cron"}'::jsonb,
 --   headers := jsonb_build_object('Content-Type', 'application/json', 'x-cron-key', (select value from public.app_private where key = 'cron'))) $$);
+
+/* ---------- challenges (2026-12-17) ---------- */
+create table if not exists public.challenges (
+  id uuid primary key default gen_random_uuid(),
+  title text not null check (char_length(title) between 2 and 80),
+  note text not null default '' check (char_length(note) <= 400),
+  start_day date not null, days int not null default 30 check (days between 3 and 90),
+  created_at timestamptz not null default now()
+);
+alter table public.challenges enable row level security;
+create policy "challenges read" on public.challenges for select to authenticated using (true);
+create policy "challenges admin insert" on public.challenges for insert to authenticated with check (public.is_admin());
+create policy "challenges admin update" on public.challenges for update to authenticated using (public.is_admin()) with check (public.is_admin());
+create policy "challenges admin delete" on public.challenges for delete to authenticated using (public.is_admin());
+-- people join with a nickname; members of the same challenge see each other's nickname and points
+create table if not exists public.challenge_members (
+  challenge uuid not null references public.challenges(id) on delete cascade,
+  uid uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  nick text not null check (char_length(nick) between 2 and 20),
+  points int not null default 0 check (points >= 0), full_days int not null default 0 check (full_days >= 0),
+  updated_at timestamptz not null default now(), primary key (challenge, uid)
+);
+create index if not exists challenge_members_uid on public.challenge_members (uid);
+create unique index if not exists challenge_members_nick on public.challenge_members (challenge, lower(nick));
+alter table public.challenge_members enable row level security;
+create or replace function public.in_challenge(c uuid) returns boolean language sql stable security definer set search_path = '' as
+$$ select exists (select 1 from public.challenge_members m where m.challenge = c and m.uid = (select auth.uid())) $$;
+revoke all on function public.in_challenge(uuid) from public, anon;
+grant execute on function public.in_challenge(uuid) to authenticated;
+create policy "members read same challenge" on public.challenge_members for select to authenticated using (uid = (select auth.uid()) or public.is_admin() or public.in_challenge(challenge));
+create policy "members join self" on public.challenge_members for insert to authenticated with check (uid = (select auth.uid()));
+create policy "members update self" on public.challenge_members for update to authenticated using (uid = (select auth.uid())) with check (uid = (select auth.uid()));
+create policy "members leave or admin" on public.challenge_members for delete to authenticated using (uid = (select auth.uid()) or public.is_admin());
+-- points are counted on the phone; the database caps them at 10 × days passed and closes the table a day after the end
+create or replace function public.challenge_guard() returns trigger language plpgsql set search_path = '' as $$
+declare c public.challenges; d int; td date := (now() at time zone 'Asia/Baku')::date;
+begin
+  select * into c from public.challenges where id = new.challenge;
+  if not found then raise exception 'no challenge'; end if;
+  if td > c.start_day + c.days then raise exception 'challenge over'; end if;
+  if tg_op = 'UPDATE' and (new.challenge <> old.challenge or new.uid <> old.uid) then raise exception 'fixed'; end if;
+  d := greatest(0, least(c.days, td - c.start_day + 1));
+  new.points := least(new.points, d * 10); new.full_days := least(new.full_days, d); new.updated_at := now();
+  return new;
+end $$;
+revoke all on function public.challenge_guard() from public, anon, authenticated;
+create trigger challenge_guard before insert or update on public.challenge_members for each row execute function public.challenge_guard();
+
+/* ---------- products read from barcodes and labels (2026-12-17) ---------- */
+create table if not exists public.products (
+  id uuid primary key default gen_random_uuid(),
+  code text not null check (code ~ '^[0-9]{8,14}$'),
+  data jsonb not null check (jsonb_typeof(data) = 'object' and pg_column_size(data) < 4000),
+  status text not null default 'pending' check (status in ('pending', 'approved', 'hidden')),
+  created_by uuid default auth.uid() references auth.users(id) on delete set null,
+  created_at timestamptz not null default now(), updated_at timestamptz not null default now()
+);
+create unique index if not exists products_one_approved on public.products (code) where status <> 'pending';
+create unique index if not exists products_one_pending on public.products (code, created_by) where status = 'pending';
+create index if not exists products_created_by on public.products (created_by);
+alter table public.products enable row level security;
+create policy "products read" on public.products for select to authenticated using (status <> 'pending' or created_by = (select auth.uid()) or public.is_admin());
+create policy "products insert" on public.products for insert to authenticated with check (public.is_admin() or (created_by = (select auth.uid()) and status = 'pending'));
+create policy "products update" on public.products for update to authenticated using (public.is_admin() or (created_by = (select auth.uid()) and status = 'pending')) with check (public.is_admin() or (created_by = (select auth.uid()) and status = 'pending'));
+create policy "products delete admin" on public.products for delete to authenticated using (public.is_admin());
+-- label photos read by AI, for the daily limit (label function only)
+create table if not exists public.label_log (id bigint generated always as identity primary key, uid uuid not null, at timestamptz not null default now());
+create index if not exists label_log_uid_at on public.label_log (uid, at);
+alter table public.label_log enable row level security;
+revoke all on public.label_log from anon, authenticated;

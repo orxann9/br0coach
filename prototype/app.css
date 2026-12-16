@@ -1642,3 +1642,11 @@ i.cd-s { background: #f59332; } i.cd-c { background: #3b82f6; } i.cd-l { backgro
 .ac-bar { display: block; height: 8px; border-radius: 6px; background: var(--glass-2); margin-top: 5px; overflow: hidden; } .ac-bar i { display: block; height: 100%; border-radius: 6px; } .ac-bar .pl { background: rgba(59, 130, 246, .35); } .ac-bar .dn { background: #f59332; }
 .ac-new { display: flex; align-items: center; gap: 8px; margin: 12px 0; font-size: 16px; } .ac-new b { font-size: 20px; }
 .ac-r small { display: block; font-size: 11.5px; } .ac-r b { white-space: nowrap; }
+
+/* 2026-12-17e: challenge */
+.ch-nums { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; text-align: center; margin: 14px 0 4px; } .ch-nums b { display: block; font-size: 26px; letter-spacing: -.02em; } .ch-nums small { font-size: 14px; color: var(--muted); font-weight: 500; } .ch-nums span { font-size: 12px; color: var(--muted); }
+.ch-it { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 10px; } .ch-it span { text-align: center; font-size: 12.5px; padding: 7px 2px; border-radius: 10px; background: var(--glass-2); white-space: nowrap; } .ch-it .half { background: rgba(245, 147, 50, .18); } .ch-it .on { background: rgba(47, 168, 102, .2); font-weight: 650; }
+.ch-p { font-size: 16px; }
+.ch-cal { display: grid; grid-template-columns: repeat(10, 1fr); gap: 5px; margin-top: 12px; } .ch-cal i { font-style: normal; font-size: 11.5px; aspect-ratio: 1; border-radius: 8px; display: grid; place-items: center; background: var(--glass-2); color: var(--faint, var(--muted)); }
+.ch-cal .p0 { background: rgba(224, 82, 60, .16); color: var(--ink); } .ch-cal .p1 { background: rgba(245, 147, 50, .25); color: var(--ink); } .ch-cal .p2 { background: rgba(47, 168, 102, .22); color: var(--ink); } .ch-cal .p3 { background: rgba(47, 168, 102, .5); color: var(--ink); } .ch-cal .p4 { background: #2fa866; color: #fff; font-weight: 700; } .ch-cal .now { box-shadow: 0 0 0 2px var(--ink); }
+.ch-r { display: flex; align-items: center; gap: 10px; padding: 10px 8px; border-bottom: 1px solid var(--hair); } .ch-r:last-child { border-bottom: 0; } .ch-r.me { background: rgba(47, 168, 102, .12); border-radius: 12px; border-bottom-color: transparent; } .ch-n { width: 26px; text-align: center; font-weight: 650; }

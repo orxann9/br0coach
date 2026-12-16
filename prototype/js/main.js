@@ -20,7 +20,7 @@ function applyTheme() {
   const meta = $('meta[name="theme-color"]'); if (meta) meta.content = dark ? '#0c1a13' : '#ffffff';
 }
 const NAV = [['home', 'home', 'nav_home'], ['workout', 'dumbbell', 'nav_workout'], ['atlas', 'body', 'nav_atlas'], ['food', 'apple', 'nav_food'], ['checkin', 'clip', 'nav_checkin'], ['profile', 'user', 'nav_profile']];
-const TAB_OF = { home: 'home', bell: 'home', workout: 'workout', session: 'workout', log: 'workout', flog: 'workout', atlas: 'atlas', food: 'food', checkin: 'checkin', profile: 'profile', chat: 'checkin', body: 'profile' };
+const TAB_OF = { home: 'home', bell: 'home', workout: 'workout', session: 'workout', log: 'workout', flog: 'workout', atlas: 'atlas', food: 'food', checkin: 'checkin', profile: 'profile', chat: 'checkin', body: 'profile', challenge: 'home' };
 function renderNav(active) {
   const nav = $('#nav');
   nav.classList.remove('hidden');
@@ -143,6 +143,7 @@ function render() {
       case 'chat': html = scrChat(u); break;
       case 'workout': html = r.args[0] === 'day' ? scrDay(u) : r.args[0] === 'edit' ? scrMyProg(u) : scrWorkout(u); break;
       case 'session': html = scrSession(u); break;
+      case 'challenge': html = scrChallenge(u, r.args[0]); break;
       case 'log': html = scrLog(u, Number(r.args[0]), Number(r.args[1]), r.args[2]); break;
       case 'flog': html = scrFreeLog(u, r.args[0], r.args[1]); break;
       case 'atlas': html = scrAtlas(u); break;

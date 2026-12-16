@@ -57,6 +57,7 @@ function scrHome(u) {
     ${balanceCard(u, weekMon(td), { open: true })}
     ${installCard()}${pushCard()}
     ${trainCard}
+    ${chCard(u)}
     ${mealCards}
     ${habits}
     ${progressPanel(u, { acts: true, more: true })}

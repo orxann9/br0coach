@@ -50,7 +50,7 @@ function admStudents() {
   const tpls = S.templates || [];
   const tplCard = `<div class="card row between" style="flex-wrap:wrap;gap:10px"><div class="row" style="gap:12px"><div class="ic-sq">${ic('clip', 'sm')}</div><div><h3>${t('a_templates')} · ${tpls.length}</h3><div class="small muted">${t('tplSub')}</div></div></div>
     <div class="row" style="gap:8px"><button class="btn sm ghost" data-act="admTab" data-v="templates">${t('tplOpenLib')}</button><button class="btn sm" data-act="tplNewHome">${ic('plus', 'sm')} ${t('tplNew')}</button></div></div>`;
-  return `${inviteCard()}${pwRequestsCard()}${tplCard}${reqs.length ? `<div class="card"><div class="card-h"><h3>${t('a_requests')} <span class="pill warn">${reqs.length}</span></h3></div>${reqs.map((r) => { const u = getUser(r.userId); return `<div class="list-item" style="flex-wrap:wrap"><div class="avatar sm">${esc(initials(u))}</div><div class="grow" style="min-width:160px"><b>${esc(fullName(u))}</b> <span class="tiny faint">${u.id}</span><div class="small muted">${esc(contactOf(u))} · ${esc(fmtDate(r.at))}</div></div><button class="btn sm" data-act="reqApprove" data-id="${r.id}">${t('approve')}</button><button class="btn sm line" data-act="reqReject" data-id="${r.id}">${t('reject')}</button></div>`; }).join('')}</div>` : ''}
+  return `${pushCard()}${inviteCard()}${pwRequestsCard()}${tplCard}${reqs.length ? `<div class="card"><div class="card-h"><h3>${t('a_requests')} <span class="pill warn">${reqs.length}</span></h3></div>${reqs.map((r) => { const u = getUser(r.userId); return `<div class="list-item" style="flex-wrap:wrap"><div class="avatar sm">${esc(initials(u))}</div><div class="grow" style="min-width:160px"><b>${esc(fullName(u))}</b> <span class="tiny faint">${u.id}</span><div class="small muted">${esc(contactOf(u))} · ${esc(fmtDate(r.at))}</div></div><button class="btn sm" data-act="reqApprove" data-id="${r.id}">${t('approve')}</button><button class="btn sm line" data-act="reqReject" data-id="${r.id}">${t('reject')}</button></div>`; }).join('')}</div>` : ''}
     <div class="card"><div class="row between wrap" style="margin-bottom:10px"><div class="row" style="gap:8px;flex-wrap:wrap"><h3>${t(AD.showHidden ? 'hiddenStudents' : 'a_students')} · ${users.length}</h3><div class="seg sm"><button class="${AD.sort !== 'comp' ? 'on' : ''}" data-act="admSort" data-v="status">${t('status')}</button><button class="${AD.sort === 'comp' ? 'on' : ''}" data-act="admSort" data-v="comp">${t('rv_compliance')}</button></div>${AD.showHidden ? `<button class="btn sm ghost" data-act="hiddenClose">${ic('back', 'sm')} ${t('a_students')}</button>` : hiddenN ? `<button class="btn sm line" data-act="hiddenOpen">${ic('lock', 'sm')} ${t('hiddenStudents')} · ${hiddenN}</button>` : ''}</div><div class="input-wrap" style="max-width:320px;flex:1"><input class="input" id="adm-q" data-in="admSearch" placeholder="${esc(t('a_search'))}" value="${esc(AD.q)}"><span class="suffix-btn">${ic('search')}</span></div></div>
       ${users.length ? `<div class="adm-table"><table class="tbl"><thead><tr><th>${t('name')}</th><th>ID</th><th>${t('status')}</th><th>${t('rv_compliance')}</th><th>${t('lastCi')}</th><th>${t('lastWo')}</th><th>${t('contact')}</th></tr></thead><tbody>
         ${users.map((u) => `<tr class="tap" data-act="go" data-to="#/admin/u/${u.id}"><td><div class="row"><div class="avatar sm">${esc(initials(u))}</div><b>${esc(fullName(u))}</b>${unreadCi(u) ? ' <span class="pill warn">' + t('ciNew') + '</span>' : ''}${newFc(u) ? ' <span class="pill warn">' + t('fcNewPill') + '</span>' : ''}</div></td><td class="small">${u.id}</td><td>${statusPill(status(u))}</td><td>${compPill(u)}</td><td class="small">${esc(fmtDate(lastCheckin(u)))}</td><td class="small">${esc(fmtDate(lastWorkout(u)))}</td><td class="small muted">${esc(contactOf(u))}</td></tr>`).join('')}
@@ -459,13 +459,13 @@ A.fcReply = (el) => {
   const u = curUser(), x = (u.formChecks || []).find((y) => y.id === el.dataset.id); if (!x) return;
   const v = ($('#fcr-' + x.id).value || '').trim(); if (!v) return toast(t('errFill'), 'err');
   x.reply = v; x.replyAt = today();
-  pushNote(u, { kind: 'checkin', tkey: 'nfFcReply', route: '#/checkin' }); save(); toast(t('replySent')); render();
+  pushNote(u, { kind: 'checkin', tkey: 'nfFcReply', route: '#/checkin' }, v); save(); toast(t('replySent')); render();
 };
 A.ciReply = (el) => {
   const u = curUser(), c = u.checkins.find((x) => x.id === el.dataset.id); const v = $('#rep-' + c.id).value.trim();
   if (!v) return toast(t('errFill'), 'err');
   c.reply = v; c.status = 'reviewed'; c.replyAt = today();
-  pushNote(u, { kind: 'checkin', tkey: 'nfCiReply', route: '#/checkin' }); save(); toast(t('replySent')); render();
+  pushNote(u, { kind: 'checkin', tkey: 'nfCiReply', route: '#/checkin' }, v); save(); toast(t('replySent')); render();
 };
 /* workout log as comparison tables: one table per program day, rows = exercises, columns = the dates that day was done
    (newest first), so the same workout can be compared session by session. Exercises outside the plan get their own table. */
@@ -634,7 +634,7 @@ function auChat(u) {
   return `<div class="card" style="max-width:720px"><div class="chat" id="chat">${u.chat.length ? u.chat.map((m) => `<div class="msg ${m.from === 'c' ? 'me' : 'them'}">${esc(m.text)}<span class="tm">${esc(fmtDate(m.at.slice(0, 10), { short: true }))} ${fmtTime(m.at)}</span></div>`).join('') : `<div class="empty">${t('chatEmpty')}</div>`}</div>
     <div class="composer" style="position:static"><input id="achat-in" placeholder="${esc(t('typeMsg'))}" data-enter="admSend" autocomplete="off"><button class="icon-btn dark sm" data-act="admSend">${ic('send', 'sm')}</button></div></div>`;
 }
-A.admSend = () => { const u = curUser(), i = $('#achat-in'), v = i.value.trim(); if (!v) return; u.chat.push({ from: 'c', text: v, at: new Date().toISOString() }); pushNote(u, { kind: 'chat', tkey: 'nfChat', route: '#/chat' }); save(); render(); setTimeout(() => { const c = $('#achat-in'); c && c.focus(); }, 30); };
+A.admSend = () => { const u = curUser(), i = $('#achat-in'), v = i.value.trim(); if (!v) return; u.chat.push({ from: 'c', text: v, at: new Date().toISOString() }); pushNote(u, { kind: 'chat', tkey: 'nfChat', route: '#/chat' }, v); save(); render(); setTimeout(() => { const c = $('#achat-in'); c && c.focus(); }, 30); };
 
 /* ---------- broadcasts ---------- */
 function admBroadcasts() {
@@ -653,7 +653,7 @@ function admBroadcasts() {
       <p class="tiny muted" style="margin:10px 0 0">${t('bcMultiNote')}</p></div>
     <div class="card"><h3 style="margin-bottom:6px">${t('sent')}</h3>${list.length ? list.map((x) => `<div class="list-item">${x.image ? `<div class="thumb"><img src="${x.image}" alt=""></div>` : `<div class="thumb">${ic('megaphone')}</div>`}<div class="grow"><div class="small" style="font-weight:600">${esc(x.text)}</div><div class="tiny muted">${esc(fmtDate(x.date))} · ${esc(audLabel(x))}${x.promo ? ' · ' + t('promo') : ''}</div>
         <div class="row" style="gap:6px;margin-top:6px;flex-wrap:wrap">${bcActive(x) ? `<span class="pill good">${t('bcActive')}${bcDaysLeft(x) !== Infinity ? ' · ' + t('bcLeft', { n: bcDaysLeft(x) }) : ''}</span>` : x.date > today() ? `<span class="pill">${t('bcScheduled')}</span>` : `<span class="pill">${t('bcEnded')}</span>`}
-          <button class="btn sm ghost" data-act="bcExtend" data-id="${x.id}">+7 ${plural(7, 'dayPl')}</button>${bcActive(x) ? `<button class="btn sm line" data-act="bcStop" data-id="${x.id}">${t('bcStop')}</button>` : ''}</div></div><button class="icon-btn sm" data-act="bcDel" data-id="${x.id}" aria-label="${esc(t('delete'))}">${ic('trash', 'sm')}</button></div>`).join('') : `<p class="small muted">${t('noBroadcasts')}</p>`}</div></div>`;
+          <button class="btn sm ghost" data-act="bcExtend" data-id="${x.id}">+7 ${plural(7, 'dayPl')}</button>${bcActive(x) ? `<button class="btn sm line" data-act="bcStop" data-id="${x.id}">${t('bcStop')}</button>` : ''}</div></div><button class="icon-btn sm" data-act="bcDel" data-id="${x.id}" aria-label="${esc(t('delete'))}">${ic('trash', 'sm')}</button></div>`).join('') : `<p class="small muted">${t('noBroadcasts')}</p>`}</div></div>${autoCard()}`;
 }
 IN.bcText = (el) => { AD.bc.text = el.value; };
 IN.bcAud = (el) => { AD.bc.aud = el.value; render(); };
@@ -666,6 +666,7 @@ A.bcSend = () => {
   if (b.aud === 'user' && !b.user) return toast(t('errPickUser'), 'err');
   const days = Math.max(0, Math.round(Number(b.days) || 0));
   S.broadcasts.push({ id: rid('b'), text: b.text.trim(), image: b.img, audience: b.aud, userId: b.aud === 'user' ? b.user : null, promo: b.promo, date: today(), days });
+  { const tu = b.aud === 'user' && getUser(b.user); if (b.aud !== 'user' || (tu && tu.uid)) pushQueue(Object.assign({ action: 'send', kind: 'broadcast', text: b.text.trim(), route: '#/home' }, tu ? { to: [tu.uid] } : { aud: b.aud })); }
   AD.bc = { text: '', img: null, aud: 'all', user: '', promo: false, days: 7 }; save(); toast(t('bcSent')); render();
 };
 A.bcDaysPick = (el) => { AD.bc.days = Number(el.dataset.v); render(); };
@@ -678,7 +679,7 @@ A.bcDel = (el) => { if (!confirm(t('confirmDelete'))) return; S.broadcasts = S.b
 
 /* ---------- settings / demo ---------- */
 function admSettings() {
-  return `<div class="adm-grid two"><div class="card"><h3 style="margin-bottom:6px">${t('adminPwTitle')}</h3><p class="small muted" style="margin:0 0 12px">${t(BACKEND ? 'adminPwSub' : 'adminPwLocal')}</p>
+  return `${BACKEND ? `<div class="card"><h3>${t('notifications')}</h3>${pushState()}</div>` : ''}<div class="adm-grid two"><div class="card"><h3 style="margin-bottom:6px">${t('adminPwTitle')}</h3><p class="small muted" style="margin:0 0 12px">${t(BACKEND ? 'adminPwSub' : 'adminPwLocal')}</p>
       ${BACKEND ? `<label class="field"><span>${t('pwOld')}</span><input class="input" id="ap-old" type="password" autocomplete="current-password"></label>
       <label class="field"><span>${t('newPw')}</span><input class="input" id="ap-new" type="password" autocomplete="new-password" placeholder="${esc(t('adminPwMin'))}"></label>
       <label class="field"><span>${t('pwConfirm')}</span><input class="input" id="ap-new2" type="password" autocomplete="new-password"></label>

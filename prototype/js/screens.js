@@ -224,9 +224,9 @@ A.subscribe = () => {
     if (BACKEND) u.request = { at: today(), ts: new Date().toISOString(), status: 'pending' };
     else S.requests.push({ id: rid('r'), userId: u.id, at: today(), status: 'pending' });
     u.chat.push({ from: 'u', text: t('subscribeMsg'), at: new Date().toISOString() });
-    save(); toast(t('requestSent'));
+    pushCoach('request'); save(); toast(t('requestSent'));
   } else if (st === 'pending') toast(t('requestAlready'));
-  else if (st === 'overdue' || st === 'grace') { u.chat.push({ from: 'u', text: t('renewMsg'), at: new Date().toISOString() }); save(); toast(t('requestSent')); }
+  else if (st === 'overdue' || st === 'grace') { u.chat.push({ from: 'u', text: t('renewMsg'), at: new Date().toISOString() }); pushCoach('request'); save(); toast(t('requestSent')); }
   go('#/chat');
 };
 function waCard() {
@@ -243,7 +243,7 @@ function scrChat(u) {
 }
 A.sendChat = () => {
   const u = me(), i = $('#chat-in'); const v = i.value.trim(); if (!v) return;
-  u.chat.push({ from: 'u', text: v, at: new Date().toISOString() }); save(); render();
+  u.chat.push({ from: 'u', text: v, at: new Date().toISOString() }); pushCoach('chat', v); save(); render();
   setTimeout(() => { const c = $('#chat-in'); c && c.focus(); }, 30);
 };
 
@@ -1019,7 +1019,7 @@ A.ciSend = async () => {
   CI_BIO.forEach((k) => { ci[k] = c[k] || null; });
   u.checkins.push(ci);
   u.weights = u.weights.filter((x) => x.date !== today()); u.weights.push({ date: today(), kg: w });
-  UI.ci = null; UI.ciFull = false; save(); toast(t('ciSent')); render(); window.scrollTo({ top: 0, behavior: 'smooth' });
+  UI.ci = null; UI.ciFull = false; pushCoach('checkin'); save(); toast(t('ciSent')); render(); window.scrollTo({ top: 0, behavior: 'smooth' });
 };
 
 /* =================== PROFILE =================== */
@@ -1043,7 +1043,7 @@ function scrProfile(u) {
     <div class="card">
       <div class="set-row">${ic('globe')}<span class="grow">${t('language')}</span></div>${seg('setLang', lang(), [['az', 'Azərbaycan'], ['ru', 'Русский'], ['en', 'English']])}
       <div class="set-row" style="margin-top:8px">${ic('bell')}<span class="grow">${t('notifications')}</span><button class="toggle${u.notif !== false ? ' on' : ''}" data-act="toggleNotif" aria-label="${esc(t('notifications'))}"></button></div>
-      ${u.notif !== false && 'Notification' in window && Notification.permission !== 'granted' ? `<div class="notif-hint"><p class="tiny muted" style="margin:0 0 8px">${t('notifPhoneHint')}</p>${Notification.permission === 'default' ? `<button class="btn sm ghost" data-act="notifAllow">${ic('bell', 'sm')} ${t('notifAllow')}</button>` : `<span class="tiny warn-t">${t('notifDenied')}</span>`}</div>` : ''}
+      ${u.notif !== false && BACKEND ? pushState() : ''}
     </div>
     ${installCard({ always: true })}
     <div class="card">
@@ -1130,7 +1130,7 @@ A.fcSend = async () => {
     else { path = 'local:' + id; LOCAL_VIDEOS[path] = URL.createObjectURL(file); }
     u.formChecks = u.formChecks || [];
     u.formChecks.push({ id, date: today(), at: new Date().toISOString(), exId, note, path, size: file.size });
-    save(); closeSheet(); toast(t('fcSent')); render();
+    pushCoach('form'); save(); closeSheet(); toast(t('fcSent')); render();
   } catch (e) {
     console.warn('form check upload', e);
     if (btn) { btn.disabled = false; btn.innerHTML = esc(t('fcSend')); }
@@ -1222,7 +1222,7 @@ function bodyCard(u, opts) {
   </div>`;
 }
 A.setTheme = (el) => { S.prefs.theme = el.dataset.v; save(); render(); };
-A.toggleNotif = async () => { const u = me(); u.notif = u.notif === false; save(); render(); if (u.notif) { const ok = await askNotifyPermission(); if (ok) toast(t('notifOn')); } };
+A.toggleNotif = async () => { const u = me(); u.notif = u.notif === false; save(); render(); if (u.notif) { const ok = await askNotifyPermission(); if (ok) { toast(t('notifOn')); await pushSync(); render(); } } else pushOff(); };
 A.notifAllow = async () => { const ok = await askNotifyPermission(); toast(t(ok ? 'notifOn' : 'notifDenied'), ok ? '' : 'err'); render(); };
 A.logout = async () => {
   UI.log = null; UI.logKeep = {}; UI.ci = null;

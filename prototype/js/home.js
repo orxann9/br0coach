@@ -55,7 +55,7 @@ function scrHome(u) {
     ${tiles}
     ${calHero(u, tot, tg, { act: '#/food', week: true })}
     ${balanceCard(u, weekMon(td), { open: true })}
-    ${installCard()}
+    ${installCard()}${pushCard()}
     ${trainCard}
     ${mealCards}
     ${habits}

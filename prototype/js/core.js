@@ -753,14 +753,16 @@ function feed(u) {
     if (st === 'grace' || st === 'overdue') items.push({ id: 'pay_' + end + '_grace', kind: 'payment', text: t('nfPayGrace', { date: fmtDate(addDays(end, 3)) }), date: addDays(end, 1), route: '#/profile' });
     if (st === 'overdue') items.push({ id: 'pay_' + end + '_off', kind: 'payment', text: t('nfPayOff'), date: addDays(end, 4), route: '#/profile' });
   }
+  if (BACKEND && BE.role === 'user') items.push(...inboxItems());
   items.sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
   items.forEach((i) => { i.unread = !(u.read && u.read[i.id]); });
   return items;
 }
 function unreadCount(u) { return feed(u).filter((i) => i.unread).length; }
-function pushNote(u, note) {
+function pushNote(u, note, text) {
   u.notes = u.notes || [];
   const n = Object.assign({ id: rid('n'), date: today() }, note);
   if (BACKEND) n.by = BE.role === 'admin' ? 'c' : 'u'; // decides which document the note is stored in
   u.notes.push(n);
+  if (typeof pushNoteOut === 'function') pushNoteOut(u, n, text);
 }

@@ -120,7 +120,7 @@ A.rvToForm = () => { AD.utab = 'form'; render(); };
 function rvClose(u, c, reply, acts, video) {
   c.reply = reply; c.actions = acts; c.video = video || ''; c.reviewed = true; c.status = 'reviewed'; c.replyAt = today();
   if (reply || video) u.chat.push({ from: 'c', text: (reply ? reply : '') + (video ? (reply ? '\n' : '') + video : ''), at: new Date().toISOString() });
-  pushNote(u, { kind: 'checkin', tkey: 'nfCiReply', route: '#/checkin' });
+  pushNote(u, { kind: 'checkin', tkey: 'nfCiReply', route: '#/checkin' }, reply);
 }
 A.rvSend = () => {
   const u = curUser(), c = rvCurrent(u), st = AD.rv; if (!c) return;

@@ -39,7 +39,7 @@ function updateBadge(n) {
 }
 function sysNotify(item) {
   try {
-    if (!('Notification' in window) || Notification.permission !== 'granted') return;
+    if (PUSH.on || !('Notification' in window) || Notification.permission !== 'granted') return; // the server's push already shows it
     const opts = { body: item.text || '', icon: 'assets/app-icon-192.png', badge: 'assets/app-icon-192.png', tag: item.id, data: { route: item.route || '#/bell' } };
     if (navigator.serviceWorker && navigator.serviceWorker.getRegistration) {
       navigator.serviceWorker.getRegistration().then((r) => { if (r) r.showNotification('brocoach', opts); else new Notification('brocoach', opts); }).catch(() => {});

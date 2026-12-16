@@ -130,6 +130,7 @@ function beReset() {
   clearTimeout(BE.timer); BE.timer = null;
   BE.uid = BE.email = BE.role = null; BE.synced = {}; BE.bcSynced = {}; BE.tplSynced = {}; S.templates = []; S.pwRequests = []; BE.failed = false; BE.urls = {}; BE.previewWarned = false; BE.mustChange = false;
   S.users = []; S.broadcasts = []; S.requests = []; S.session = null;
+  BE_MORE.forEach((m) => m.reset());
 }
 /* after sign-in / sign-up / restored session */
 async function beStart(session) {
@@ -149,6 +150,7 @@ async function beStart(session) {
     if (!S.users.length) throw new Error('user_docs row not readable');
   }
   S.session = BE.role === 'admin' ? { admin: true } : { userId: S.users[0].id };
+  pushSync().then((ok) => { if (ok && /^#\/(profile|admin)/.test(location.hash)) renderKeep(); });
 }
 const tplData = (tp) => ({ name: tp.name || '', days: tp.days || [], autoNew: !!tp.autoNew });
 function beApply(users, crows, brows, trows) {
@@ -177,6 +179,7 @@ async function beLoad() {
   const err = q.find((x) => x.error); if (err) throw err.error;
   beApply(q[0].data, q[1].data, q[2].data, q[3] ? q[3].data : null);
   if (q[4]) S.pwRequests = q[4].data || [];
+  await beMore();
 }
 
 /* login screen → Supabase */
@@ -214,7 +217,7 @@ async function beRegister(u, pw) {
   } finally { beBusy(-1); const b = $('[data-act="regFinish"]'); if (b) b.disabled = false; }
 }
 async function beLogout() {
-  try { await beFlush(); } catch (e) { /* keep going */ }
+  try { await beFlush(); await pushOff(); } catch (e) { /* keep going */ }
   const sb = BE.sb; beReset();
   try { await sb.auth.signOut(); } catch (e) { /* local session is cleared anyway */ }
 }
@@ -261,6 +264,7 @@ async function beFlush() {
     let ok = true;
     do { BE.again = false; ok = await beWrite(); } while (BE.again && ok);
     BE.saving = null; BE.failed = !ok;
+    if (ok) pushFlush();
     return ok;
   })();
   return BE.saving;
@@ -327,12 +331,12 @@ async function beRefresh(force) {
   BE.refreshing = (async () => {
     try {
       if (!(await beFlush())) return; // unsynced local edits: keep them, don't overwrite with server copy
-      const before = stableStr([S.users, S.broadcasts, S.templates, S.pwRequests]);
+      const before = beSnap();
       beBusy(1);
       try { await beLoad(); } finally { beBusy(-1); }
       BE.lastRefresh = Date.now();
       if (S.session && S.session.userId && !getUser(S.session.userId)) S.session = BE.role === 'admin' ? { admin: true } : null;
-      if (stableStr([S.users, S.broadcasts, S.templates, S.pwRequests]) !== before) renderKeep();
+      if (beSnap() !== before) renderKeep();
     } catch (e) { console.warn('refresh', e); } finally { BE.refreshing = null; }
   })();
   return BE.refreshing;

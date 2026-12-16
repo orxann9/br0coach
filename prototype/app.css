@@ -1585,3 +1585,9 @@ html[data-theme="dark"] .hb-tile { color: #10231a; }
 .warm-box .input { background: #fff; }
 .sets tr.drop .input { min-height: 38px; } .sets tr.drop td:first-child { color: var(--c-train, #4257c9); }
 .set-chips .sc.wu, .ex-row.done .set-chips .sc.wu { background: #fff0d6; color: #7a4b00; border-color: transparent; }
+
+/* 2026-12-17b — automatic messages */
+.au-row { padding: 12px 0; border-bottom: 1px solid var(--hair); }
+.au-row:last-child { border-bottom: 0; }
+.au-row b { white-space: normal; }
+.au-row .link-plain { white-space: normal; overflow: visible; }

@@ -719,7 +719,7 @@ function setPlanOv(u, date, idx) {
 }
 function dayLogs(u, date, dayIdx) { return (u.workouts || []).filter((w) => w.date === date && (dayIdx === undefined || w.dayIdx === dayIdx)); }
 function logFor(u, date, dayIdx, exId) { return (u.workouts || []).find((w) => w.date === date && w.exId === exId && (dayIdx == null ? w.dayIdx == null : w.dayIdx === dayIdx)) || null; }
-function logVolume(w) { return sum((w.sets || []).map((s) => (Number(s.kg) || 0) * (Number(s.reps) || 0))); }
+function logVolume(w) { return sum((w.sets || []).map((s) => (Number(s.kg) || 0) * (Number(s.reps) || 0) + dropVol(s))); }
 
 /* ---------- check-in cycle ---------- */
 function nextCheckin(u) {

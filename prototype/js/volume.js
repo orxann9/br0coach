@@ -209,7 +209,7 @@ function topSet(w) { return setsOf(w).reduce((b, s) => (!b || Number(s.kg) > Num
 function bestE1(w) { const v = setsOf(w).filter((s) => Number(s.kg) > 0 && Number(s.reps) <= 15).map((s) => epley(Number(s.kg), Number(s.reps))); return v.length ? Math.max(...v) : 0; }
 /* compare with the previous session: weighted volume first, then what else went up (load, e1RM, reps) */
 /* total volume of a session: kg × reps over all sets (reps alone for bodyweight) */
-function totVol(w) { const ss = setsOf(w), byKg = ss.some((s) => Number(s.kg) > 0); return ss.reduce((a, s) => a + (byKg ? (Number(s.kg) || 0) * Number(s.reps) : Number(s.reps)), 0); }
+function totVol(w) { const ss = setsOf(w), byKg = ss.some((s) => Number(s.kg) > 0); return ss.reduce((a, s) => a + (byKg ? (Number(s.kg) || 0) * Number(s.reps) : Number(s.reps)) + dropVol(s, byKg), 0); }
 function progDelta(w, prev, lvl) {
   if (!prev || !setsOf(w).length || !setsOf(prev).length) return null;
   const a = totVol(w), b = totVol(prev); if (!b) return null;

@@ -225,7 +225,7 @@ function daysEditor(p) {
         <select class="input" data-ch="itSet" data-d="${i}" data-j="${j}" data-k="region">${['upper', 'lower', 'core'].map((r) => `<option value="${r}"${it.region === r ? ' selected' : ''}>${t('reg_' + r)}</option>`).join('')}</select>
         <input class="input" inputmode="decimal" data-ch="itSet" data-d="${i}" data-j="${j}" data-k="step" value="${inNum(it.step)}" aria-label="${esc(t('step'))}">
         <button class="icon-btn sm" data-act="delIt" data-d="${i}" data-j="${j}" aria-label="${esc(t('delete'))}">${ic('x', 'sm')}</button></div>
-        <div class="prog-ex2"><label>${t('pl_rir')}<select class="input" data-ch="itSet2" data-d="${i}" data-j="${j}" data-k="rir"><option value="">—</option>${[0, 1, 2, 3, 4].map((r) => `<option value="${r}"${it.rir === r ? ' selected' : ''}>${r}</option>`).join('')}</select></label><label>${t('pl_load')}<input class="input" inputmode="decimal" data-ch="itSet2" data-d="${i}" data-j="${j}" data-k="load" value="${inNum(it.load)}" placeholder="${esc(t('kg'))}"></label></div></div></div>`).join('')}</div>
+        <div class="prog-ex2"><label>${t('pl_rir')}<select class="input" data-ch="itSet2" data-d="${i}" data-j="${j}" data-k="rir"><option value="">—</option>${[0, 1, 2, 3, 4].map((r) => `<option value="${r}"${it.rir === r ? ' selected' : ''}>${r}</option>`).join('')}</select></label><label>${t('pl_load')}<input class="input" inputmode="decimal" data-ch="itSet2" data-d="${i}" data-j="${j}" data-k="load" value="${inNum(it.load)}" placeholder="${esc(t('kg'))}"></label>${d.items.length > 1 ? ssSelect(i, j, it) : ''}</div></div></div>`).join('')}</div>
       <button class="btn sm ghost" data-act="exPick" data-d="${i}" data-j="-1">${ic('search', 'sm')} ${t('addExercise')}</button></div>`).join('')}
     <button class="btn" data-act="addDay">${ic('plus', 'sm')} ${t('addDay')}</button>`;
 }
@@ -568,7 +568,7 @@ function dtSets(w) {
   const e = ex(w.exId) || {};
   if (e.cat === 'cardio') return [w.dur ? fmtS(w.dur) + ' ' + t('minShort') : '', w.dist ? fmtS(w.dist, 2) + ' ' + t('km') : ''].filter(Boolean).join(', ');
   if (e.cat === 'time') return (w.sets || []).map((x) => x.reps + t('secShort')).join(' · ');
-  return (w.sets || []).map((x) => (Number(x.kg) ? (e.cat === 'bodyweight' ? '+' : '') + fmtS(x.kg, 2) + '×' : '') + x.reps).join(' · ');
+  return (w.sets || []).map((x) => (Number(x.kg) ? (e.cat === 'bodyweight' ? '+' : '') + fmtS(x.kg, 2) + '×' : '') + x.reps + dropText(x)).join(' · ') + (w.warm && w.warm.length ? ' (' + t('wu_chip', { n: w.warm.length }) + ')' : '');
 }
 function dtRows(u) {
   const all = diaryDays(u), td = today(), rng = AD.dtRange == null ? 14 : AD.dtRange;

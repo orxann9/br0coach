@@ -113,7 +113,7 @@ A.exNote = () => {
 };
 A.exNoteSave = () => { const u = me(), id = UI.log.exId, v = $('#exn-in').value.trim(); u.exNotes = u.exNotes || {}; if (v) u.exNotes[id] = v; else delete u.exNotes[id]; save(); closeSheet(); toast(t('saved')); render(); };
 A.exSwap = () => {
-  const L = UI.log, m = L && /^p(d+)_(d+)$/.exec(L.key || '');
+  const L = UI.log, m = L && /^p(\d+)_(\d+)$/.exec(L.key || '');
   if (m) return A.daySwap({ dataset: { d: m[1], j: m[2] } }); // a program exercise: swap it in the program
   const d = L && L.date; A.openCatalog(); UI.catDate = d;
 };

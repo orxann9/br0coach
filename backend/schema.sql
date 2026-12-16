@@ -129,3 +129,47 @@ create policy "formcheck videos upload own" on storage.objects for insert to aut
   with check (bucket_id = 'formchecks' and (storage.foldername(name))[1] = auth.uid()::text);
 create policy "formcheck videos delete own or admin" on storage.objects for delete to authenticated
   using (bucket_id = 'formchecks' and ((storage.foldername(name))[1] = auth.uid()::text or public.is_admin()));
+
+-- push notifications + automatic messages (added 2026-12-17), used by backend/functions/push
+create extension if not exists pg_net;
+create extension if not exists pg_cron;
+-- server-only secrets (VAPID key pair made by the function, cron key): RLS on, no policies, no grants
+create table if not exists public.app_private (key text primary key, value text not null);
+alter table public.app_private enable row level security;
+revoke all on public.app_private from anon, authenticated;
+insert into public.app_private (key, value) values ('cron', encode(extensions.gen_random_bytes(32), 'hex')) on conflict (key) do nothing;
+-- one row per device, written and read only by the function
+create table if not exists public.push_subs (
+  endpoint text primary key,
+  uid uuid not null references auth.users(id) on delete cascade,
+  p256dh text not null, auth text not null,
+  lang text not null default 'az' check (lang in ('az', 'ru', 'en')),
+  is_admin boolean not null default false,
+  created_at timestamptz not null default now(), seen_at timestamptz not null default now()
+);
+create index if not exists push_subs_uid on public.push_subs (uid);
+alter table public.push_subs enable row level security;
+revoke all on public.push_subs from anon, authenticated;
+-- reminders and automatic messages that were sent; the person sees their own in the bell
+create table if not exists public.inbox (
+  id uuid primary key default gen_random_uuid(),
+  uid uuid not null references auth.users(id) on delete cascade,
+  rule text not null, day date not null, text text not null, route text not null default '#/bell',
+  created_at timestamptz not null default now(), unique (uid, rule, day)
+);
+alter table public.inbox enable row level security;
+revoke insert, update, delete on public.inbox from anon, authenticated;
+create policy "inbox read own or admin" on public.inbox for select to authenticated using (uid = (select auth.uid()) or public.is_admin());
+-- student → coach pushes, for the hourly limit (function only)
+create table if not exists public.push_log (id bigint generated always as identity primary key, uid uuid not null, at timestamptz not null default now());
+create index if not exists push_log_uid_at on public.push_log (uid, at);
+alter table public.push_log enable row level security;
+revoke all on public.push_log from anon, authenticated;
+-- coach settings (automatic message texts and switches)
+create table if not exists public.app_settings (key text primary key, value jsonb not null default '{}'::jsonb, updated_at timestamptz not null default now());
+alter table public.app_settings enable row level security;
+create policy "app_settings admin all" on public.app_settings for all to authenticated using (public.is_admin()) with check (public.is_admin());
+-- every hour at :05 (the function itself decides by Baku time who gets what). Replace <project> with the project ref:
+-- select cron.schedule('push-hourly', '5 * * * *', $$ select net.http_post(
+--   url := 'https://<project>.supabase.co/functions/v1/push', body := '{"action":"cron"}'::jsonb,
+--   headers := jsonb_build_object('Content-Type', 'application/json', 'x-cron-key', (select value from public.app_private where key = 'cron'))) $$);

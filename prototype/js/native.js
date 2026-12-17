@@ -28,7 +28,9 @@
     g = { x: p.clientX, y: p.clientY, kind: null, dx: 0, dy: 0, t: Date.now() };
     if (sh) {
       // drag a sheet down from its top (grab handle, or anywhere while it's scrolled to the top)
-      if (sh.scrollTop <= 0 && !e.target.closest('input,textarea,select,.hscroll,.chips')) { g.kind = 'sheet?'; g.el = sh; }
+      let inner = false; // a list with its own scroll inside the sheet (cardio types…) that is not at its top scrolls, not the sheet
+      for (let n = e.target; n && n !== sh; n = n.parentElement) if (n.scrollTop > 0 && n.scrollHeight > n.clientHeight) { inner = true; break; }
+      if (sh.scrollTop <= 0 && !inner && !e.target.closest('input,textarea,select,.hscroll,.chips')) { g.kind = 'sheet?'; g.el = sh; }
     } else if (p.clientX < 26 && standalone() && !atRoot()) {
       g.kind = 'back?'; // the browser has its own edge swipe, so only in the installed app
     } else if (standalone() && window.scrollY <= 0 && !e.target.closest('.hscroll,.chips,input,textarea,select,.dt-wrap')) {

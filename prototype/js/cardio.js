@@ -7,11 +7,10 @@
      steps             distance from height, 0.5 kcal per kg per km; steps made inside a logged run / walk are taken out;
      lifting           3.5 kcal per kg per hour (rests included), time from the session or ≈ 2.8 min per set.
 
-   WEEK CORRECTION. Each activity level of the profile stands for a usual week (ACT_WEEK: steps a day, hours of training).
-   actWeek() counts the energy of that usual week and of the real one with the same formulas and body weight, and compares them
-   (+ 10 % for the thermic effect of the food that covers it). Only 70 % of the difference is used, because the body makes up
-   for a part of extra activity by burning less elsewhere (Careau 2021: about 28 %). The weekly balance uses it by itself; the
-   daily calorie target moves only when the person accepts it (profile.actAdj, −300…+500 kcal). */
+   WHAT COUNTS FOR THE CALORIES. The activity level of the profile already holds the usual steps (ACT_STEPS) and the
+   training days, so lifting and ordinary walking add nothing. Extra cardio counts at half (ACT_SHARE). Steps count only
+   when they are logged regularly, and only what is left above the level after low and high days cancel out, also at half.
+   The daily target does not move: the day shows a note, the weekly balance takes it in once the day is over. */
 'use strict';
 const CD = {
   walk: { e: '🚶', met: [3.5, 4.3, 5], km: 0.5, spm: 110 }, treadmill_walk: { e: '🚶', met: [4.3, 5.3, 8], spm: 105 }, run: { e: '🏃', met: [8.3, 9.8, 11.5], km: 0.95, spm: 160 }, treadmill: { e: '🏃', met: [8.3, 9.8, 11.5], km: 0.95, spm: 160 },
@@ -43,16 +42,29 @@ function dayAct(u, d) {
   const cardioK = sum(dayLogs(u, d).filter(isCardio).map((w) => cdOf(u, w))), liftK = Math.round(liftMin(u, d) / 60 * 3.5 * kg);
   return { d, steps, own, stepK, cardioK, liftK, total: stepK + cardioK + liftK };
 }
-const ACT_MIN_DAYS = 4;
-const ACT_WEEK = [[4000, 0], [6000, 2], [8000, 4], [10500, 6], [13000, 8.5]]; // profile.activity → [steps a day, training hours a week]
-/* the 7 days that end yesterday (current week) or a finished calendar week: { ok, n, real, plan, corr } in kcal a day */
-function actWeek(u, mon) {
-  const td = today(), days = mon && addDays(mon, 6) < td ? rangeDays(mon, 7) : rangeDays(addDays(td, -7), 7), as = days.map((d) => dayAct(u, d)), st = as.filter((a) => a.steps != null);
-  const [ps, ph] = ACT_WEEK[u.profile.activity == null ? 1 : u.profile.activity], kg = currentWeight(u) || 70;
-  const plan = (walkStats(u, ps).kcal + ph * 3.5 * kg / 7) / 0.9, stepD = st.length ? avg(st.map((a) => a.stepK)) : 0, real = (stepD + sum(as.map((a) => a.cardioK + a.liftK)) / 7) / 0.9;
-  const ok = st.length >= ACT_MIN_DAYS;
-  const hours = Math.round(sum(days.map((d) => liftMin(u, d) + sum(dayLogs(u, d).filter(isCardio).map((w) => Number(w.dur) || 0)))) / 30) / 2;
-  return { ok, hours, n: st.length, days, as, real, plan, corr: ok ? Math.max(-300, Math.min(500, (real - plan) * 0.7)) : 0, steps: st.length ? avg(st.map((a) => a.steps)) : null };
+/* the steps a day each activity level already counts on (profile.activity 0…4); its training days are inside it too */
+const ACT_STEPS = [4000, 5000, 6000, 8000, 10000];
+const ACT_SHARE = 0.5;   // only half of the extra burn is counted (watches and formulas overestimate, the body makes up for part of it)
+const stepBase = (u) => ACT_STEPS[u.profile.activity == null ? 1 : u.profile.activity];
+/* extra cardio of a day, counted part */
+const cdExtra = (u, d) => Math.round(sum(dayLogs(u, d).filter(isCardio).map((w) => cdOf(u, w))) * ACT_SHARE);
+/* steps above the level, over finished days. Counted only when steps are logged regularly (every finished day, one may be
+   missing, at least 3 days): then low and high days cancel out and only what is left above the level counts, half of it.
+   { reg, n, of, avg, base, kcal, by: { date: kcal share } } */
+function stepExtra(u, days) {
+  const td = today(), fin = days.filter((d) => d < td), base = stepBase(u), as = fin.map((d) => dayAct(u, d)).filter((a) => a.steps != null);
+  const reg = as.length >= Math.max(3, fin.length - 1), r = { reg, n: as.length, of: fin.length, base, avg: as.length ? avg(as.map((a) => a.steps)) : null, kcal: 0, by: {} };
+  if (!reg) return r;
+  const net = sum(as.map((a) => a.own - base)), over = as.map((a) => Math.max(0, a.own - base)), tot = sum(over);
+  r.kcal = net > 0 ? Math.round(walkStats(u, net).kcal * ACT_SHARE) : 0;
+  if (r.kcal) as.forEach((a, i) => { if (over[i]) r.by[a.d] = Math.round(r.kcal * over[i] / tot); });
+  return r;
+}
+/* the extra of the days (the 7 days that end yesterday, or the given ones): { cd, cdBurn, st, total, days } in kcal */
+function actWeek(u, days) {
+  const ds = days || rangeDays(addDays(today(), -7), 7), st = stepExtra(u, ds), cds = ds.map((d) => cdExtra(u, d));
+  const burn = sum(ds.map((d) => sum(dayLogs(u, d).filter(isCardio).map((w) => cdOf(u, w)))));
+  return { days: ds, st, cd: sum(cds), cdBurn: burn, total: sum(cds) + st.kcal, by: Object.fromEntries(ds.map((d, i) => [d, cds[i] + (st.by[d] || 0)])) };
 }
 const actAdj = (u) => Number(u.profile.actAdj && u.profile.actAdj.v) || 0;
 
@@ -62,9 +74,9 @@ function cardioTab(u) {
   const part = (k, v, l) => `<div><i class="cd-${k}"></i><span>${l}</span><b class="num">${v ? fmtNum(v) : '—'}</b></div>`;
   return `<div class="card hero cd-day"><div class="row between"><button class="icon-btn sm" data-act="cdDay" data-v="-1" aria-label="${esc(t('back'))}">${ic('chevL', 'sm')}</button><div style="text-align:center"><b>${esc(fmtDate(d, { wd: true }))}</b>${d === td ? `<div class="tiny muted">${t('today')}</div>` : `<div><button class="link tiny" data-act="cdDay" data-v="0">${t('backToToday')}</button></div>`}</div><button class="icon-btn sm" data-act="cdDay" data-v="1"${d === td ? ' disabled' : ''} aria-label="${esc(t('next'))}">${ic('chev', 'sm')}</button></div>
       <div class="cd-tot"><b class="num serif">≈ ${fmtNum(a.total)}</b> ${t('kcal')}<div class="tiny muted">${t('cd_burn')}</div></div>
-      <div class="cd-parts">${part('s', a.stepK, t('h_steps'))}${part('c', a.cardioK, t('cat_cardio'))}${part('l', a.liftK, t('cd_lift'))}</div></div>
+      <div class="cd-parts">${part('s', a.stepK, t('h_steps'))}${part('c', a.cardioK, t('cat_cardio'))}${part('l', a.liftK, t('cd_lift'))}</div>${actDayNote(u, d)}</div>
     <div class="card hb-tile hb-steps cd-steps tap" data-act="cdSteps"><div class="row between"><div class="row" style="gap:10px"><span class="hb-emo">👟</span><div><div class="hb-lab" style="margin:0">${t('h_steps')}</div><b class="num hb-v">${a.steps != null ? fmtNum(a.steps) : '—'}<small> / ${fmtNum(goal)}</small></b></div></div><span class="btn xs">${a.steps != null ? t('edit') : t('cd_write')}</span></div><span class="hb-bar"><i style="width:${pc.toFixed(0)}%"></i></span>
-      <div class="hb-sub" style="margin-top:6px">${a.steps != null ? `≈ ${fmtNum(a.stepK)} ${t('kcal')} · ${t('hb_byW', { kg: fmtS(weightOn(u, d), 1) })}${a.own < a.steps ? ' · ' + t('cd_inCardio', { n: fmtNum(a.steps - a.own) }) : ''}` : t('cd_stepsHint', { kg: fmtS(weightOn(u, d), 1), k: fmtNum(walkStats(u, 10000, d).kcal) })}</div></div>
+      <div class="hb-sub" style="margin-top:6px">${a.steps != null && !actWeek(u).st.reg ? t('cd_stNo', { s: fmtNum(stepBase(u)) }) : a.steps != null ? `≈ ${fmtNum(a.stepK)} ${t('kcal')} · ${t('hb_byW', { kg: fmtS(weightOn(u, d), 1) })}${a.own < a.steps ? ' · ' + t('cd_inCardio', { n: fmtNum(a.steps - a.own) }) : ''}` : t('cd_stNo', { s: fmtNum(stepBase(u)) })}</div></div>
     <div class="card"><div class="row between"><h3 class="serif" style="font-size:20px">${t('cat_cardio')}</h3>${list.length ? `<span class="tiny muted num">≈ ${fmtNum(a.cardioK)} ${t('kcal')}</span>` : ''}</div>
       ${list.map((w) => `<div class="list-item tap" data-act="cdEdit" data-id="${w.id}"><span class="cd-emo">${(CD[w.exId] || {}).e || '❤️'}</span><div class="grow"><b>${esc(cdName(ex(w.exId)))}</b><div class="tiny muted">${esc(workSummary(w))}${w.feel ? ' · ' + t('cd_' + w.feel) : ''}</div></div><b class="num small">≈ ${fmtNum(cdOf(u, w))} ${t('kcal')}</b>${ic('chev', 'sm')}</div>`).join('') || `<p class="small muted" style="margin:6px 0 0">${t('cd_none')}</p>`}
       <button class="btn block" style="margin-top:12px" data-act="cdAdd">${ic('plus', 'sm')} ${t('cd_add')}</button></div>
@@ -87,26 +99,23 @@ function cdChart(u, sel) {
 
 /* ---------- what the week's activity does to the calories ---------- */
 function actCard(u, coachView) {
-  const W = actWeek(u), p = u.profile, tg = targets(u), lv = t('act' + (p.activity == null ? 1 : p.activity)), cur = actAdj(u);
-  const head = `<div class="label">${t('ac_label')}</div><h3 class="serif" style="margin:3px 0 8px;font-size:20px">${t('ac_title')}</h3>`;
-  if (!W.ok) return `<div class="card">${head}<p class="small muted" style="margin:0">${t('ac_need', { n: ACT_MIN_DAYS, a: W.n })}</p></div>`;
-  const corr = Math.abs(W.corr) < 75 ? 0 : Math.round(W.corr / 50) * 50, step = Math.abs(W.corr - cur) < 75 ? 0 : corr - cur, dir = Math.abs(W.corr) < 75 ? 0 : Math.sign(W.corr), own = !!(p.tgOwn && p.tgOwn.kcal);
-  // what happens to the weight in a week if the food stays as it is
-  const wk = Math.abs((W.corr - cur) * 7 / KCAL_PER_KG), left = W.corr - cur, eff = Math.abs(left) < 75 ? '' : t(p.goal === 'gain' ? (left > 0 ? 'ac_gLess' : 'ac_gMore') : p.goal === 'lose' ? (left > 0 ? 'ac_lMore' : 'ac_lLess') : (left > 0 ? 'ac_kLess' : 'ac_kMore'), { n: fmtS(wk, 2) });
-  const bar = (v, c) => `<span class="ac-bar"><i class="${c}" style="width:${Math.min(100, v / Math.max(W.real, W.plan, 1) * 100).toFixed(0)}%"></i></span>`;
-  const nk = tg.kcal + step, can = Math.abs(step) >= 50 && !tg.coach && !own;
-  return `<div class="card ac-card">${head}
-    <div class="ac-r"><span>${t('ac_plan', { l: lv })}<small class="muted">${t('ac_planS', { s: fmtNum(ACT_WEEK[p.activity == null ? 1 : p.activity][0]), h: fmtS(ACT_WEEK[p.activity == null ? 1 : p.activity][1]) })}</small></span><b class="num">${fmtNum(W.plan)} ${t('kcal')}</b></div>${bar(W.plan, 'pl')}
-    <div class="ac-r"><span>${t('ac_real')}<small class="muted">${t('ac_planS', { s: fmtNum(Math.round(W.steps / 100) * 100), h: fmtS(W.hours) })}</small></span><b class="num">${fmtNum(W.real)} ${t('kcal')}</b></div>${bar(W.real, 'dn')}
-    <p class="small" style="margin:12px 0 0"><b>${t(dir > 0 ? 'ac_more' : dir < 0 ? 'ac_less' : 'ac_same')}</b> ${eff}</p>
-    ${cur ? `<p class="tiny muted" style="margin:6px 0 0">${t('ac_on', { n: (cur > 0 ? '+' : '−') + Math.abs(cur) })}</p>` : ''}
-    ${Math.abs(step) >= 50 ? `<div class="ac-new"><span class="num">${fmtNum(tg.kcal)}</span>${ic('arrowRight', 'sm')}<b class="num">${fmtNum(nk)} ${t('kcal')}</b><span class="tiny muted">${t('ac_perDay')}</span></div>` : ''}
-    ${coachView ? '' : can ? `<button class="btn block" data-act="acApply" data-v="${corr}">${t('ac_apply', { n: fmtNum(nk) })}</button>` : Math.abs(step) >= 50 ? `<p class="tiny muted">${t(tg.coach ? 'ac_coach' : 'ac_own')}</p>` : ''}
-    ${!coachView && cur && !tg.coach ? `<button class="btn block line" style="margin-top:8px" data-act="acApply" data-v="0">${t('ac_undo')}</button>` : ''}
-    <p class="tiny muted" style="margin:10px 0 0">${t('ac_note')}</p></div>`;
+  const W = actWeek(u), p = u.profile, lv = t('act' + (p.activity == null ? 1 : p.activity)), cur = actAdj(u), st = W.st;
+  const row = (l, s2, v) => `<div class="ac-r"><span>${l}${s2 ? `<small class="muted">${s2}</small>` : ''}</span><b class="num">${v}</b></div>`;
+  const plus = (n) => (n ? '+' + fmtNum(n) + ' ' + t('kcal') : '0');
+  return `<div class="card ac-card"><div class="label">${t('ac_label')}</div><h3 class="serif" style="margin:3px 0 8px;font-size:20px">${t('ac_title')}</h3>
+    <p class="small" style="margin:0 0 6px">${t('ac2_lvl', { l: lv, s: fmtNum(stepBase(u)) })}</p>
+    ${row(t('ac2_cd'), W.cdBurn ? t('ac2_cdS', { n: fmtNum(W.cdBurn) }) : t('ac2_cdNone'), plus(W.cd))}
+    ${row(t('h_steps'), st.reg ? t('ac2_stS', { a: fmtNum(Math.round(st.avg / 100) * 100), b: fmtNum(st.base) }) : t('ac2_stNo', { n: st.n, of: st.of }), st.reg ? plus(st.kcal) : '—')}
+    <div class="ac-new" style="justify-content:space-between"><span class="small">${t('ac2_tot')}</span><b class="num">${plus(W.total)}</b></div>
+    <p class="tiny muted" style="margin:8px 0 0">${t('ac2_note')}</p>
+    ${!coachView && cur && !targets(u).coach ? `<p class="tiny muted" style="margin:8px 0 0">${t('ac_on', { n: (cur > 0 ? '+' : '−') + Math.abs(cur) })}</p><button class="btn block line" style="margin-top:8px" data-act="acApply" data-v="0">${t('ac_undo')}</button>` : ''}</div>`;
 }
-A.acApply = (el) => { const u = me(), v = Number(el.dataset.v); if (v) u.profile.actAdj = { v, d: today() }; else delete u.profile.actAdj; save(); toast(t(v ? 'ac_done' : 'ac_undone', { n: fmtNum(targets(u).kcal) })); render(); };
-
+/* the small line of the day: what today's extra cardio adds to the need, the target itself stays */
+A.acApply = () => { const u = me(); delete u.profile.actAdj; save(); toast(t('ac_undone', { n: fmtNum(targets(u).kcal) })); render(); };
+function actDayNote(u, d) {
+  const b = sum(dayLogs(u, d).filter(isCardio).map((w) => cdOf(u, w))); if (!b) return '';
+  return `<div class="ac-day tiny">🔥 ${t('ac2_day', { n: fmtNum(Math.round(b * ACT_SHARE)), b: fmtNum(b) })}</div>`;
+}
 /* ---------- add / edit ---------- */
 A.cdAdd = () => { UI.cd = { id: null, exId: 'walk', dur: '', dist: '', feel: 'normal' }; openSheet(cdSheet(), { wide: true }); };
 A.cdEdit = (el) => { const w = (me().workouts || []).find((x) => x.id === el.dataset.id); if (!w) return; UI.cd = { id: w.id, exId: w.exId, dur: w.dur || '', dist: w.dist || '', feel: w.feel || 'normal' }; openSheet(cdSheet(), { wide: true }); };

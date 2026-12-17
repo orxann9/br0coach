@@ -729,7 +729,7 @@ function scrFood(u) {
   return `<div class="view">
     <div class="subtop"><h2 class="serif" style="font-size:28px">${t('nav_food')}</h2></div>${vSeg}
     <div class="card solid row between" style="padding:8px"><button class="icon-btn sm" data-act="foodDate" data-v="-1">${ic('chevL', 'sm')}</button><div style="text-align:center"><div style="font-weight:700">${esc(fmtDate(d, { wd: true }))}</div>${!isToday ? `<button class="link tiny" data-act="foodDate" data-v="0">${t('backToToday')}</button>` : `<div class="tiny muted">${t('today')}</div>`}</div><button class="icon-btn sm" data-act="foodDate" data-v="1">${ic('chev', 'sm')}</button></div>
-    ${calHero(u, tot, tg, { week: isToday })}
+    ${calHero(u, tot, tg, { week: isToday, d })}
     ${isToday ? adviceSummary(u, adv) : ''}
     ${menuHtml}
     ${qaCardHtml(u)}

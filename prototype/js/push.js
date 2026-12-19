@@ -60,7 +60,7 @@ function pushCoach(kind, text) { if (BACKEND && BE.role === 'user') pushQueue({ 
 /* ---------- extra tables loaded with the main data: [{ load, reset }] ---------- */
 const BE_MORE = [];
 async function beMore() { await Promise.all(BE_MORE.map((m) => m.load().catch((e) => console.warn('extra', e)))); }
-const beSnap = () => stableStr([S.users, S.broadcasts, S.templates, S.pwRequests, S.inbox, S.auto, S.challenges, S.chRows, S.products]);
+const beSnap = () => stableStr([S.users, S.broadcasts, S.templates, S.pwRequests, S.inbox, S.auto, S.payLog, S.challenges, S.chRows, S.products]);
 BE_MORE.push({
   load: async () => {
     if (BE.role === 'user') { const { data, error } = await BE.sb.from('inbox').select('id,rule,day,text,route').eq('uid', BE.uid).order('created_at', { ascending: false }).limit(40); if (error) throw error; S.inbox = data || []; }
@@ -69,10 +69,10 @@ BE_MORE.push({
   reset: () => { S.inbox = []; S.auto = {}; PUSH.on = false; PUSH.q = []; }
 });
 /* automatic messages in the bell (the training-day and payment reminders are already on screen elsewhere) */
-function inboxItems() { return (S.inbox || []).filter((x) => x.rule !== 'train' && x.rule !== 'pay').map((x) => ({ id: 'in_' + x.id, kind: x.rule === 'checkin' ? 'checkin' : 'broadcast', text: x.text, date: x.day, route: x.route })); }
+function inboxItems() { return (S.inbox || []).filter((x) => !['train', 'pay', 'payEnd', 'payOff'].includes(x.rule)).map((x) => ({ id: 'in_' + x.id, kind: x.rule === 'checkin' ? 'checkin' : 'broadcast', text: x.text, date: x.day, route: x.route })); }
 
 /* ---------- coach: automatic messages ---------- */
-const AUTO = [['train', 1, 9], ['checkin', 1, 9], ['pay', 1, 10], ['d1', 0, 12], ['d3', 0, 12], ['d7', 0, 12], ['missed', 0, 9], ['idle', 0, 18]];
+const AUTO = [['train', 1, 9], ['checkin', 1, 9], ['pay', 1, 10], ['payEnd', 1, 10], ['payOff', 1, 10], ['d1', 0, 12], ['d3', 0, 12], ['d7', 0, 12], ['missed', 0, 9], ['idle', 0, 18]];
 const autoOn = (id, def) => { const c = (S.auto || {})[id]; return c && c.on != null ? !!c.on : !!def; };
 function autoCard() {
   if (!BACKEND) return '';

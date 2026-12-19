@@ -1038,7 +1038,7 @@ A.ciSend = async () => {
 function scrProfile(u) {
   const st = status(u), end = payEnd(u);
   let sub;
-  if (st === 'active' || st === 'grace') sub = `<div class="row"><div class="grow"><div class="label">${t('coachSubShort')}</div><div style="font-weight:650;margin-top:3px">${st === 'grace' ? t('subGrace', { d: fmtDate(addDays(end, 3)) }) : t('subUntil', { d: fmtDate(end) })}</div></div>${statusPill(st)}</div>`;
+  if (st === 'active' || st === 'grace') sub = `<div class="row"><div class="grow"><div class="label">${t('coachSubShort')}</div><div style="font-weight:650;margin-top:3px">${st === 'grace' ? t('subGrace', { d: fmtDate(addDays(end, 3)) }) : t('subUntil', { d: fmtDate(addDays(end, -1)) })}</div></div>${statusPill(st)}</div>`;
   else if (st === 'pending') sub = `<div class="row"><div class="grow"><div class="label">${t('coachSubShort')}</div><div class="small" style="margin-top:3px">${t('subPending')}</div></div>${statusPill(st)}</div>`;
   else sub = `<div class="label">${t('coachSubShort')}</div><p class="small muted" style="margin:6px 0 12px">${st === 'overdue' ? t('subOverdue') : t('subFree')}</p><button class="btn block" data-act="subscribe">${st === 'overdue' ? t('renew') : t('wantSub')}</button>`;
   const theme = S.prefs.theme;

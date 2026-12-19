@@ -12,6 +12,8 @@ export const RULES = {
   train: { kind: 'sys', hour: 9, route: '#/workout' },
   checkin: { kind: 'sys', hour: 9, route: '#/checkin' },
   pay: { kind: 'sys', hour: 10, route: '#/profile' },
+  payEnd: { kind: 'sys', hour: 10, route: '#/profile' },
+  payOff: { kind: 'sys', hour: 10, route: '#/profile' },
   d1: { kind: 'msg', hour: 12, route: '#/home' },
   d3: { kind: 'msg', hour: 12, route: '#/food' },
   d7: { kind: 'msg', hour: 12, route: '#/home' },
@@ -19,13 +21,13 @@ export const RULES = {
   idle: { kind: 'msg', hour: 18, route: '#/food' }
 };
 export const TEXT = {
-  az: { train: '{ad}, bu gün məşq günüdür: {gun}', checkin: '{ad}, check-in vaxtıdır. Çəkini və şəkilləri göndər', pay: 'Abunəliyin {tarix} tarixində bitir',
+  az: { train: '{ad}, bu gün məşq günüdür: {gun}', checkin: '{ad}, check-in vaxtıdır. Çəkini və şəkilləri göndər', pay: 'Aylıq abunəliyinizin bitməsinə 3 gün qalıb ({tarix}).', payEnd: 'Aylıq abunəliyiniz bitdi. Premium imkanlar daha 3 gün açıq qalacaq.', payOff: 'Güzəşt müddəti bitdi. Ödənişlə premium imkanlar yenidən açılacaq.',
     d1: '{ad}, xoş gəldin! Bu gün yediklərini yazmağa başla, qalanını birlikdə quracağıq.', d3: '{ad}, necə gedir? Hər gün yazmaq nəticənin yarısıdır. Sualın varsa, mənə yaz.', d7: '{ad}, ilk həftən tamamdır! Çəkini yenilə, gör nə dəyişib.',
     missed: '{ad}, dünənki məşq qaldı. Narahat olma, bu gün edə bilərsən: {gun}', idle: '{ad}, 3 gündür yazmırsan. Hər şey qaydasındadır? Bu gün bir yemək yazmaqla qayıt.' },
-  ru: { train: '{ad}, сегодня тренировка: {gun}', checkin: '{ad}, пора сделать check-in. Отправьте вес и фото', pay: 'Подписка заканчивается {tarix}',
+  ru: { train: '{ad}, сегодня тренировка: {gun}', checkin: '{ad}, пора сделать check-in. Отправьте вес и фото', pay: 'До окончания вашей месячной подписки осталось 3 дня ({tarix}).', payEnd: 'Месячная подписка закончилась. Премиум открыт ещё 3 дня.', payOff: 'Льготный период закончился. После оплаты премиум откроется снова.',
     d1: '{ad}, добро пожаловать! Начните записывать еду сегодня, остальное настроим вместе.', d3: '{ad}, как дела? Записи каждый день — половина результата. Есть вопрос — пишите мне.', d7: '{ad}, первая неделя позади! Обновите вес и посмотрите, что изменилось.',
     missed: '{ad}, вчерашняя тренировка осталась. Не страшно, сделайте сегодня: {gun}', idle: '{ad}, вы не записываете уже 3 дня. Всё в порядке? Начните снова с одного приёма пищи.' },
-  en: { train: '{ad}, today is a training day: {gun}', checkin: '{ad}, time for your check-in. Send your weight and photos', pay: 'Your subscription ends on {tarix}',
+  en: { train: '{ad}, today is a training day: {gun}', checkin: '{ad}, time for your check-in. Send your weight and photos', pay: 'Your monthly subscription ends in 3 days ({tarix}).', payEnd: 'Your monthly subscription has ended. Premium features stay open for 3 more days.', payOff: 'The grace period has ended. Premium features will reopen after payment.',
     d1: '{ad}, welcome! Start logging your food today, we will set up the rest together.', d3: '{ad}, how is it going? Logging every day is half of the result. Message me with any question.', d7: '{ad}, your first week is done! Update your weight and see what changed.',
     missed: '{ad}, yesterday\'s workout is still waiting. No worries, do it today: {gun}', idle: '{ad}, you have not logged for 3 days. Everything all right? Come back with one meal today.' }
 };
@@ -37,7 +39,7 @@ export function payEnd(c) {
   else for (const p of ps) end = end && p.date <= end ? addDays(end, 30) : addDays(p.date, 30);
   return end && c.daysAdj ? addDays(end, Number(c.daysAdj) || 0) : end;
 }
-export function isStudent(c, td) { const e = c.approved && payEnd(c); return !!e && diff(td, e) <= 3; }
+export function isStudent(c, td) { const e = c.approved && payEnd(c); return !!e && diff(td, e) <= 2; } // the end day + 2 more, day 33 closes
 function program(u, c, td) {
   const E = { days: [], schedule: [-1, -1, -1, -1, -1, -1, -1] }, own = u.myProgram || E;
   if (!isStudent(c, td)) return { days: own.days || [], schedule: own.schedule || E.schedule };
@@ -82,7 +84,10 @@ export function dueFor(u, c, now, cfg, lang) {
     const base = cs.length ? cs[cs.length - 1] : ps[0] || c.approvedAt;
     if (base) { const late = diff(td, addDays(base, 7)); if (late === 0 || late === 2) add('checkin'); }
   }
-  if (end && due('pay') && [3, 0].includes(diff(end, td))) add('pay', { tarix: end.slice(8) + '.' + end.slice(5, 7) });
+  if (end) { // 3 days before, the end day (grace starts), day 33 (premium closed)
+    const dd = diff(end, td), tarix = end.slice(8) + '.' + end.slice(5, 7);
+    if (dd === 3 && due('pay')) add('pay', { tarix }); else if (dd === 0 && due('payEnd')) add('payEnd', { tarix }); else if (dd === -3 && due('payOff')) add('payOff', { tarix });
+  }
   if (age === 1 && due('d1')) add('d1'); if (age === 3 && due('d3')) add('d3'); if (age === 7 && due('d7')) add('d7');
   if (due('idle') && age > 3 && age !== 7) {
     const act = (d) => hasFood(u, d) || ws.some((w) => w.date === d);

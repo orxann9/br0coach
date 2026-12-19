@@ -278,9 +278,9 @@ function status(u) {
   const end = payEnd(u);
   if (!end) return 'pending';
   const d = diffDays(today(), end);
-  if (d <= 0) return 'active';
-  if (d <= 3) return 'grace';
-  return 'overdue';
+  if (d < 0) return 'active';   // the 30 paid days
+  if (d <= 2) return 'grace';   // the end day and 2 more: everything still open
+  return 'overdue';             // day 33: premium closes
 }
 function isStudent(u) { const s = status(u); return s === 'active' || s === 'grace'; }
 
@@ -750,12 +750,12 @@ function feed(u) {
   });
   const end = u.approved ? payEnd(u) : null;
   if (end) {
-    [7, 3, 0].forEach((k) => {
+    [7, 3].forEach((k) => {
       const trig = addDays(end, -k);
-      if (td >= trig && diffDays(td, end) <= 30) items.push({ id: 'pay_' + end + '_' + k, kind: 'payment', text: k ? t('nfPayDays', { n: k, date: fmtDate(end) }) : t('nfPayToday'), date: trig, route: '#/profile' });
+      if (td >= trig && diffDays(td, end) <= 30) items.push({ id: 'pay_' + end + '_' + k, kind: 'payment', text: k === 3 ? payMsg(u, 'pay') : t('nfPayDays', { n: k, date: fmtDate(end) }), date: trig, route: '#/profile' });
     });
-    if (st === 'grace' || st === 'overdue') items.push({ id: 'pay_' + end + '_grace', kind: 'payment', text: t('nfPayGrace', { date: fmtDate(addDays(end, 3)) }), date: addDays(end, 1), route: '#/profile' });
-    if (st === 'overdue') items.push({ id: 'pay_' + end + '_off', kind: 'payment', text: t('nfPayOff'), date: addDays(end, 4), route: '#/profile' });
+    if (td >= end && diffDays(td, end) <= 30) items.push({ id: 'pay_' + end + '_end', kind: 'payment', text: payMsg(u, 'payEnd'), date: end, route: '#/profile' });
+    if (st === 'overdue') items.push({ id: 'pay_' + end + '_off', kind: 'payment', text: payMsg(u, 'payOff'), date: addDays(end, 3), route: '#/profile' });
   }
   if (BACKEND && BE.role === 'user') items.push(...inboxItems());
   items.sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
